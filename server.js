@@ -17,8 +17,9 @@ const TYPES = {
   '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg'
 };
 
-// ce que le navigateur a le droit de demander ; sur le PC, on ajoute « Images histoire » (tournage des bandes-annonces)
-const PUBLIC = process.env.RENDER ? /^(index\.html|manifest\.json|(css|js|assets)\/(?!.*(^|\/)\.).+)$/ : /^(index\.html|manifest\.json|(css|js|assets|Images histoire)\/(?!.*(^|\/)\.).+)$/;
+// ce que le navigateur a le droit de demander (« Images histoire » sert au tournage des bandes-annonces)
+const PUBLIC = /^(index\.html|manifest\.json|(css|js|assets|Images histoire)\/(?!.*(^|\/)\.).+)$/;
+const SITE = 'https://elyesouahrani.github.io/Toy_ultimate/'; // l'adresse du jeu pour les joueurs
 const empreintes = new Map(); // fichier -> empreinte de son contenu
 
 const online = require('./online-server'); // jeu en ligne : salons + temps réel (adresse /ws)
@@ -28,6 +29,8 @@ const server = http.createServer((req, res) => {
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
   // petit état du serveur (utile pour vérifier qu'il tourne en ligne)
   if (p === '/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify(Object.assign({ ok: true }, online.stats()))); }
+  // sur Render, ce serveur ne gère que les combats en ligne : le jeu (40 Mo par joueur) est distribué par GitHub Pages
+  if (process.env.RENDER) { res.writeHead(p === '/' ? 302 : 404, p === '/' ? { Location: SITE } : {}); return res.end(); }
   if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p)), rel = path.relative(ROOT, file).split(path.sep).join('/'), type = TYPES[path.extname(file).toLowerCase()];
   // seuls les fichiers du jeu sont visibles : ni les notes, ni les pages enregistrées, ni le reste du dossier

@@ -1,4 +1,5 @@
-# Ultimate Toy sur Render (offre gratuite) : sert le jeu ET le jeu en ligne.
+# Serveur des combats en ligne d'Ultimate Toy sur Render (offre gratuite).
+# Le jeu lui-même est distribué par GitHub Pages : voir EN-LIGNE.md.
 # Render lit ce fichier tout seul quand tu crées un « Blueprint » depuis ton dépôt GitHub.
 services:
   - type: web
@@ -9,3 +10,9 @@ services:
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /health
+    buildFilter:             # ne redémarre que si le serveur change (pas à chaque image ajoutée au jeu)
+      paths:
+        - server.js
+        - online-server.js
+        - package.json
+        - render.yaml

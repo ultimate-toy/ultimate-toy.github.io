@@ -6,10 +6,9 @@
 // ============================================================
 (function () {
   // Adresse du serveur en ligne.
-  // Vide = la même adresse que le jeu (node server.js en local, ou Render qui sert tout le jeu).
-  // Si le jeu est hébergé ailleurs (ex. Cloudflare Pages), mets l'adresse Render ici :
-  //   const SERVER = 'wss://ultimate-toy.onrender.com/ws';
-  const SERVER = '';
+  // Le jeu est distribué par GitHub Pages ; les combats en ligne passent par Render (voir EN-LIGNE.md).
+  // Sur le PC (node server.js), vide = la même adresse que le jeu.
+  const SERVER = /\.github\.io$/.test(location.hostname) ? 'wss://ultimate-toy.onrender.com/ws' : '';
 
   const ACTS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'special', 'dodge', 'guard', 'taunt', 'mouv'];
   const TAP = 1 << 11;

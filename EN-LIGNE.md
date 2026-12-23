@@ -21,49 +21,35 @@
 2. Ouvre l'adresse affichée sur le PC, et l'adresse « Sur ton téléphone » sur le téléphone.
 3. Sur l'un : **En ligne → Créer un salon**. Sur l'autre : **En ligne → Rejoindre**, puis le code.
 
-## 2. Mettre le jeu sur Internet (gratuit, avec Render)
+## 2. Mettre le jeu sur Internet (gratuit)
 
-Render fait tourner `server.js` tel quel : il sert le jeu **et** le jeu en ligne, à la même adresse.
+Le jeu utilise deux adresses :
 
-1. **GitHub** (pour envoyer le dossier du jeu à Render) :
-   - crée un compte sur github.com ;
-   - installe **GitHub Desktop** (plus simple que les commandes) ;
-   - dans GitHub Desktop : *File → Add local repository* → choisis le dossier `Ultimate Toy` → *create a repository* ;
-   - fais un premier *Commit*, puis *Publish repository*. Le dépôt peut rester privé.
-2. **Render** :
-   - crée un compte sur render.com en te connectant avec GitHub ;
-   - clique *New → Blueprint* et choisis ton dépôt `Ultimate Toy`.
+- **GitHub Pages** distribue le jeu : `https://elyesouahrani.github.io/Toy_ultimate/`. **C'est le lien à partager**, sur PC comme sur téléphone.
+- **Render** relaie seulement les combats en ligne : `https://ultimate-toy.onrender.com`.
 
-   Render lit le fichier `render.yaml` tout seul : offre gratuite, serveur à Francfort, démarrage avec `node server.js`.
-3. Attends la fin du déploiement. Render te donne une adresse du type `https://ultimate-toy.onrender.com`. C'est le lien à partager à tes amis, sur PC comme sur téléphone.
+Pourquoi deux ? L'offre gratuite de Render n'envoie que 5 Go par mois, et chaque nouveau joueur télécharge environ 40 Mo : elle serait vide après 125 joueurs. GitHub Pages permet environ 100 Go par mois, soit autour de 2 500 nouveaux joueurs.
 
-**Mettre à jour le jeu :** dans GitHub Desktop, fais *Commit* puis *Push*. Render redéploie tout seul.
+1. **GitHub Pages** : dans le dépôt, *Settings → Pages → Deploy from a branch*, puis `main` et `/ (root)`, et *Save*.
+2. **Render** : compte créé avec GitHub, puis *New → Blueprint* et le dépôt `Toy_ultimate`. Render lit `render.yaml` tout seul.
 
-## Limites de l'offre gratuite de Render
+**Mettre à jour le jeu :** envoie les changements sur GitHub. Le site se met à jour tout seul en quelques minutes.
 
-- **Le serveur s'endort après 15 minutes sans joueur.**
-  - Au réveil, le premier joueur attend environ 1 minute.
-  - Pendant ce temps, le jeu affiche « Le serveur se réveille… ».
-- 750 heures par mois, de quoi tourner en continu.
-- La bande passante mensuelle est limitée : le tableau de bord Render (Billing) montre ce qui est consommé.
-  - Chaque nouveau joueur télécharge environ 40 Mo d'images au premier lancement.
-- Pour une dizaine de joueurs à la fois, c'est largement suffisant.
+## Limites des offres gratuites
 
-## Si le jeu est hébergé ailleurs
+- **Le dépôt GitHub doit rester public** : avec un compte gratuit, le passer en privé coupe le site.
+- **Le serveur des combats s'endort après 15 minutes sans joueur.** Au réveil, le premier joueur attend environ 1 minute (« Le serveur se réveille… »). Le reste du jeu marche sans attendre.
+- Un combat en ligne consomme environ 1,4 Mo par minute et par invité : les 5 Go de Render font autour de 60 heures de duel par mois. Le tableau de bord Render (Billing) montre ce qui est consommé.
 
-Si le site du jeu est sur un autre hébergeur (ex. Cloudflare Pages), le jeu doit savoir où est le serveur en ligne :
+## Si l'adresse Render change
 
-1. Ouvre `js/net.js`.
-2. Remplis la ligne `const SERVER = '';` avec l'adresse Render :
-   ```js
-   const SERVER = 'wss://ultimate-toy.onrender.com/ws';
-   ```
+Dans `js/net.js`, corrige l'adresse sur la ligne `const SERVER = …`.
 
 ## Fichiers du jeu en ligne
 
 | Fichier | Rôle |
 |---|---|
 | `online-server.js` | Serveur des salons : codes, relais des touches et de l'état des combats. Aucune installation nécessaire. |
-| `server.js` | Sert le jeu et branche le jeu en ligne sur l'adresse `/ws`. `/health` indique si le serveur tourne. |
+| `server.js` | Sert le jeu sur le PC (sur Render : seulement les combats) et branche le jeu en ligne sur l'adresse `/ws`. `/health` indique si le serveur tourne. |
 | `js/net.js` | Côté jeu : connexion, écran du salon, synchro des combats. |
 | `render.yaml`, `package.json` | Réglages pour Render. |
