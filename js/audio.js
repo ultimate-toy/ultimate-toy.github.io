@@ -1,0 +1,314 @@
+// ============================================================
+//  ULTIMATE TOY - Bruitages (assets/sons), musiques (assets/musique), sons synthétisés en secours
+// ============================================================
+UT.Audio = (function () {
+  let ctx = null, master, sfxG, musG, noiseBuf;
+  let musicTrack = null, synth = null, nextNoteTime = 0, step = 0, schedTimer = null;
+
+  function init() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    sfxG = ctx.createGain();
+    musG = ctx.createGain();
+    sfxG.connect(master); musG.connect(master); master.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    applyVolumes(); chargeBruits();
+  }
+
+  function applyVolumes() {
+    if (!ctx) return;
+    const s = UT.Save.data.settings;
+    master.gain.value = s.master;
+    sfxG.gain.value = s.sfx;
+    musG.gain.value = s.music * 0.9;
+  }
+
+  function resume() {
+    const first = !ctx;
+    init();
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    if (first && ctx && musicTrack) { const m = musicTrack; musicTrack = null; music(m); }
+  }
+
+  function tone(freq, dur, type, vol, slideTo, dest, when) {
+    if (!ctx) return;
+    const t = when || ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || sfxG);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function noise(dur, vol, freq, dest, when, type) {
+    if (!ctx) return;
+    const t = when || ctx.currentTime;
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = type || 'lowpass';
+    f.frequency.value = freq || 2000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(dest || sfxG);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+
+  const sfx = {
+    hit(p) { // p entre 0 et 1 : puissance
+      noise(0.07 + p * 0.12, 0.35 + p * 0.4, 900 + p * 2500);
+      tone(220 - p * 90, 0.1 + p * 0.12, 'square', 0.12 + p * 0.1, 50);
+    },
+    whiff() { noise(0.08, 0.12, 3000, null, null, 'bandpass'); },
+    jump() { tone(300, 0.12, 'triangle', 0.15, 600); },
+    airjump() { tone(450, 0.14, 'triangle', 0.13, 900); },
+    land() { noise(0.06, 0.15, 600); },
+    splash() { noise(0.5, 0.4, 1400); noise(0.35, 0.25, 3500, null, null, 'bandpass'); tone(380, 0.25, 'sine', 0.12, 120); },
+    dash() { noise(0.14, 0.2, 1800, null, null, 'bandpass'); },
+    guard() { tone(900, 0.08, 'sine', 0.15, 700); noise(0.05, 0.1, 4000); },
+    parry() { tone(1200, 0.25, 'sine', 0.25, 2400); tone(600, 0.2, 'triangle', 0.15, 1200); },
+    proj() { tone(500, 0.25, 'sawtooth', 0.08, 120); noise(0.2, 0.1, 1500); },
+    mouv() { tone(196, 0.55, 'sawtooth', 0.12, 784); tone(98, 0.6, 'square', 0.1, 392); noise(0.45, 0.2, 2600, null, null, 'bandpass'); },
+    beam() { noise(1.1, 0.5, 1500); tone(95, 1.1, 'sawtooth', 0.22, 48); tone(740, 0.9, 'square', 0.05, 260); },
+    roar() { tone(120, 0.7, 'sawtooth', 0.26, 62); tone(181, 0.6, 'square', 0.08, 80); noise(0.6, 0.35, 700); },
+    gallop() { noise(0.09, 0.3, 320); tone(75, 0.1, 'sine', 0.25, 45); },
+    whip() { noise(0.12, 0.6, 2600, null, null, 'highpass'); tone(1900, 0.12, 'sawtooth', 0.14, 160); noise(0.35, 0.3, 900); },
+    cheer() { noise(1, 0.3, 1100, null, null, 'bandpass'); const t = ctx ? ctx.currentTime : 0; [392, 392, 523, 659].forEach((f, i) => tone(f, 0.15, 'square', 0.07, null, null, t + i * 0.15)); },
+    drum(low) { tone(low ? 120 : 210, 0.14, 'sine', 0.32, low ? 55 : 130); noise(0.04, 0.12, 1800); },
+    klaxon() { const t = ctx ? ctx.currentTime : 0; for (const q of [0, 0.17]) for (const f of [415, 523]) tone(f, q ? 0.32 : 0.11, 'square', 0.11, f, null, t + q); },
+    laugh() { const t = ctx ? ctx.currentTime : 0; for (let i = 0; i < 6; i++) tone(430 - i * 28, 0.09, 'triangle', 0.3, 300 - i * 20, null, t + i * 0.12); },
+    fart() { const t = ctx ? ctx.currentTime : 0; for (let i = 0; i < 9; i++) tone(96 + Math.sin(i * 1.9) * 22 - i * 3, 0.13, 'sawtooth', 0.3, 58 + (i % 3) * 9, null, t + i * 0.085); noise(0.85, 0.22, 420); },
+    whistle() { tone(1500, 0.16, 'sine', 0.16, 2300); tone(2300, 0.3, 'sine', 0.16, 1500, null, ctx ? ctx.currentTime + 0.18 : 0); },
+    bark(big) { const t = ctx ? ctx.currentTime : 0, f = big ? 190 : 520, n = big ? 2 : 4; for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * 0.2), big ? 0.22 : 0.09, 'sawtooth', big ? 0.2 : 0.09, f * 0.45, null, t + i * (big ? 0.2 : 0.11)); },
+    special() { tone(160, 0.3, 'sawtooth', 0.1, 420); },
+    ko() {
+      noise(0.9, 0.6, 1200);
+      tone(140, 0.8, 'sawtooth', 0.3, 30);
+      tone(70, 0.9, 'sine', 0.4, 25);
+    },
+    select() { tone(660, 0.06, 'square', 0.08); tone(990, 0.08, 'square', 0.06, null, null, ctx ? ctx.currentTime + 0.05 : 0); },
+    back() { tone(440, 0.08, 'square', 0.07, 300); },
+    hover() { tone(1200, 0.03, 'sine', 0.04); },
+    coin() { tone(988, 0.08, 'square', 0.08); tone(1319, 0.2, 'square', 0.08, null, null, ctx ? ctx.currentTime + 0.08 : 0); },
+    count() { tone(523, 0.15, 'square', 0.12); },
+    go() { tone(784, 0.4, 'square', 0.14); tone(1046, 0.4, 'square', 0.1); },
+    victory() {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.35, 'square', 0.1, null, null, t + i * 0.12));
+    }
+  };
+
+  // ---------------- Bruitages ----------------
+  // Un seul fichier ; pour chaque son, ses variantes : [début, durée] en secondes.
+  // Un bip au début du fichier (à 0,1 s) sert à recaler ces temps : les navigateurs ne coupent pas tous le MP3 au même endroit.
+  const BRUITS = {
+    coup1: [[0.3, 0.254], [0.6144, 0.289], [0.9638, 0.264], [1.2882, 0.19]],
+    coup2: [[1.5377, 0.329], [1.927, 0.309], [2.2963, 0.374], [2.7304, 0.309]],
+    coup3: [[3.0997, 0.374], [3.5339, 0.269], [3.8633, 0.394], [4.3174, 0.429]],
+    vide: [[4.8064, 0.095], [4.9612, 0.105], [5.1259, 0.11], [5.2957, 0.11]], dash: [[5.4654, 0.22], [5.7449, 0.22]], saut: [[6.0244, 0.21]],
+    saut2: [[6.294, 0.18]], sol: [[6.5336, 0.15], [6.7436, 0.15]], plouf: [[6.9536, 1.267], [8.2807, 0.843]],
+    garde: [[9.1838, 0.175], [9.4184, 0.249], [9.7278, 0.215]], parade: [[10.0023, 0.888], [10.9503, 0.629]],
+    tir: [[11.6389, 0.205], [11.9034, 0.205]], mouv: [[12.1679, 1.068]], rayon: [[13.2955, 1.098], [14.453, 1.2]],
+    rugir: [[15.713, 0.898], [16.671, 0.938]], galop: [[17.6688, 0.16], [17.8888, 0.16], [18.1088, 0.16]], fouet: [[18.3288, 0.424]],
+    bravo: [[18.813, 2.6]], rire: [[21.473, 2.33]], pet: [[23.8627, 0.654], [24.5762, 0.893], [25.5292, 0.95], [26.5392, 0.768]],
+    ouaf: [[27.3674, 0.405]], ouafgros: [[27.832, 0.824]], special: [[28.7161, 0.599]], ko: [[29.3748, 0.778], [30.213, 1.3], [31.573, 1.3]],
+    ok: [[32.933, 0.18]], retour: [[33.1726, 0.153]], survol: [[33.386, 0.03]], piece: [[33.4759, 0.3], [33.8359, 0.3]], gong: [[34.1959, 1.068]],
+    v3: [[35.3235, 0.798]], v2: [[36.1817, 0.639]], v1: [[36.8802, 0.753]], fight: [[37.6935, 0.654]], gagne: [[38.407, 1.043]],
+    perdu: [[39.5097, 1.142]]
+  };
+  let bruits = null, cale = 0;
+  const derniers = {}, quand = {};
+  function chargeBruits() {
+    fetch('assets/sons/bruits.mp3').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+      .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => {
+        const d = b.getChannelData(0), n = Math.floor(b.sampleRate * 0.25);
+        let i = 0; while (i < n && Math.abs(d[i]) < 0.35) i++;
+        if (i < n) { cale = i / b.sampleRate - 0.1; bruits = b; }
+      }).catch(() => { }); // sans le fichier, les sons synthétisés restent
+  }
+  // vol : volume ; fixe : jamais modifié (voix, menus) ; dans : attente en secondes
+  function bruit(nom, vol, fixe, dans) {
+    const V = BRUITS[nom], t = ctx.currentTime + (dans || 0);
+    if (t - (quand[nom] || -1) < 0.025) return true; // le même son au même instant : une fois suffit
+    quand[nom] = t;
+    let k = Math.floor(Math.random() * V.length);
+    if (V.length > 1 && k === derniers[nom]) k = (k + 1) % V.length;
+    derniers[nom] = k;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), v = fixe ? 1 : 0.94 + Math.random() * 0.12;
+    s.buffer = bruits; s.playbackRate.value = v; g.gain.value = vol || 1;
+    s.connect(g); g.connect(sfxG); s.start(t, Math.max(0, V[k][0] + cale), V[k][1] + 0.02);
+    return true;
+  }
+  // nom du jeu -> bruitage (renvoie false : son synthétisé). Tambour, klaxon et sifflet restent synthétisés.
+  const VRAIS = {
+    hit: p => bruit(p > 0.54 ? 'coup3' : p > 0.25 ? 'coup2' : 'coup1', p <= 0.05 ? 0.45 : 0.8 + p * 0.3),
+    whiff: () => bruit('vide'), dash: () => bruit('dash'), jump: () => bruit('saut'), airjump: () => bruit('saut2'), land: () => bruit('sol'),
+    splash: () => bruit('plouf'), guard: () => bruit('garde'), parry: () => bruit('parade'), proj: () => bruit('tir'),
+    mouv: () => bruit('mouv', 1, true), beam: () => bruit('rayon'), special: () => bruit('special'), ko: () => bruit('ko'),
+    roar: () => bruit('rugir'), gallop: () => bruit('galop'), whip: () => bruit('fouet'), cheer: () => bruit('bravo', 1, true),
+    laugh: () => bruit('rire'), fart: () => bruit('pet'), bark: p => bruit(p ? 'ouafgros' : 'ouaf'),
+    select: () => bruit('ok', 1, true), back: () => bruit('retour', 1, true), hover: () => bruit('survol', 1, true), coin: () => bruit('piece'),
+    // l'arbitre : count(3, 2, 1) et go(1) au début d'un combat ; sans nombre, pas de voix
+    count: p => p >= 1 && p <= 3 && bruit('v' + p, 1, true),
+    go: p => bruit('gong', p ? 0.6 : 1, true) && (!p || bruit('fight', 1, true)),
+    victory: p => p === 1 && bruit('perdu', 1, true),
+    voix: () => bruit('gagne', 1, true, 0.25)
+  };
+
+  function play(name, p) {
+    if (!ctx) return;
+    if (name === 'victory' && !p && fanfare()) return;
+    if (name === 'victory' && p === 2) return; // fin triste : pas un bruit
+    try { if (bruits && VRAIS[name] && VRAIS[name](p || 0)) return; sfx[name] && sfx[name](p || 0); } catch (e) { }
+  }
+
+  // ---------------- Musique de secours (séquenceur simple), si un fichier ne se charge pas ----------------
+  const tracks = {
+    menu: {
+      bpm: 96,
+      bass: [45, 0, 45, 0, 48, 0, 50, 0, 41, 0, 41, 0, 43, 0, 48, 0],
+      lead: [69, 0, 72, 0, 76, 0, 74, 72, 65, 0, 69, 0, 72, 0, 71, 0],
+      kick: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      hat: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
+    },
+    battle: {
+      bpm: 142,
+      bass: [40, 40, 52, 40, 40, 52, 43, 45, 40, 40, 52, 40, 38, 50, 43, 47],
+      lead: [64, 0, 67, 0, 71, 0, 69, 67, 64, 0, 0, 62, 64, 0, 67, 69],
+      kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+      hat: [0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1]
+    }
+  };
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function scheduler() {
+    if (!ctx || !synth) return;
+    const tr = tracks[synth];
+    const stepDur = 60 / tr.bpm / 4;
+    while (nextNoteTime < ctx.currentTime + 0.15) {
+      const i = step % 16;
+      const bar = Math.floor(step / 16) % 4;
+      const t = nextNoteTime;
+      if (tr.kick[i]) tone(150, 0.18, 'sine', 0.5, 40, musG, t);
+      if (tr.snare[i]) noise(0.12, 0.25, 2500, musG, t, 'highpass');
+      if (tr.hat[i]) noise(0.03, 0.08, 7000, musG, t, 'highpass');
+      if (tr.bass[i]) tone(mtof(tr.bass[i] + (bar === 3 ? -2 : 0)), stepDur * 1.6, 'sawtooth', 0.09, null, musG, t);
+      if (tr.lead[i] && bar % 2 === 1) tone(mtof(tr.lead[i]), stepDur * 1.8, 'triangle', 0.06, null, musG, t);
+      nextNoteTime += stepDur;
+      step++;
+    }
+  }
+
+  // ---------------- Musiques ----------------
+  // fichier : [début, fin] de la boucle en secondes (la fin d'un tour est déjà mélangée au début du suivant).
+  // Pour changer un morceau : remplacer le MP3 et corriger ses deux temps ici.
+  const BOUCLES = {
+    menu: [0.3, 128.3], 'rues-1': [0.3103, 83.7886], 'rues-2': [1.5602, 118.7695], 'combat-1': [0.3548, 78.577],
+    'menu-2': [0.3646, 59.8994], 'combat-2': [1.8345, 109.8345], 'combat-3': [5.1272, 237.6605], 'combat-4': [0.3, 81.5308],
+    'combat-5': [0.3037, 126.5259], 'combat-6': [0.339, 89.7183], 'combat-7': [0.3, 70.1182], boss: [52, 157.931062],
+    temple: [5.826, 101.826], toyran: [0.3, 123.7286], emotion: [27, 99, 2.1] // le piano : une intro (3e temps : départ, après le silence), puis la boucle
+  };
+  // plusieurs morceaux pour un même moment : chacun son tour (les combats, dans le désordre)
+  const LISTES = {
+    menu: ['menu', 'menu-2'], rues: ['rues-2', 'rues-1'],
+    battle: ['combat-1', 'combat-2', 'combat-3', 'combat-4', 'combat-5', 'combat-6', 'combat-7']
+  }, sacs = {};
+  function prochain(name, prend) {
+    if (!LISTES[name]) return name;
+    const s = sacs[name] || (sacs[name] = { l: [] });
+    if (!s.l.length) {
+      s.l = LISTES[name].slice();
+      if (name === 'battle') {
+        for (let i = s.l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s.l[i], s.l[j]] = [s.l[j], s.l[i]]; }
+        if (s.l[0] === s.der) s.l.push(s.l.shift()); // jamais deux fois de suite le même
+      }
+    }
+    return prend ? (s.der = s.l.shift()) : s.l[0];
+  }
+  // téléphone : son un peu allégé, pour ménager la mémoire
+  const decodeur = () => UT.Input && UT.Input.isTouchDevice && UT.Input.isTouchDevice() ? new OfflineAudioContext(2, 1, 32000) : ctx;
+  const bufs = new Map();
+  let actif = null, jingle = null, demande = 0;
+
+  function charge(f) {
+    let p = bufs.get(f);
+    if (!p) {
+      p = fetch('assets/musique/' + f + '.mp3').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+        .then(b => new Promise((ok, ko) => decodeur().decodeAudioData(b, ok, ko)));
+      p.catch(() => bufs.delete(f));
+      bufs.set(f, p);
+    }
+    return p;
+  }
+  function joue(buf, boucle, fondu) {
+    const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+    src.buffer = buf;
+    if (boucle) { src.loop = true; src.loopStart = boucle[0]; src.loopEnd = Math.min(boucle[1], buf.duration); }
+    g.gain.setValueAtTime(fondu ? 0 : 1, t); if (fondu) g.gain.linearRampToValueAtTime(1, t + fondu);
+    src.connect(g); g.connect(musG); src.start(0, boucle && boucle[2] || 0);
+    return { src, g };
+  }
+  function baisse(o, sec) {
+    if (!o) return;
+    const t = ctx.currentTime, v = o.g.gain.value;
+    o.src.onended = null; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(v, t); o.g.gain.linearRampToValueAtTime(0, t + sec);
+    o.src.stop(t + sec + 0.05);
+  }
+  function lance(name) {
+    const moi = ++demande, f = prochain(name, true);
+    charge(f).then(buf => {
+      if (moi !== demande) return;
+      actif = joue(buf, BOUCLES[f], name === 'menu' || name === 'emotion' ? 0.8 : 0.08); actif.f = f;
+      for (const k of bufs.keys()) if (![f, 'victoire'].includes(k)) bufs.delete(k); // un seul long morceau en mémoire
+      if (name !== 'menu') charge('victoire').catch(() => { });
+    }, () => {
+      if (moi !== demande) return;
+      synth = name === 'menu' || name === 'rues' || name === 'emotion' ? 'menu' : 'battle';
+      step = 0; nextNoteTime = ctx.currentTime + 0.1;
+      if (!schedTimer) schedTimer = setInterval(scheduler, 50);
+    });
+  }
+  function music(name) {
+    if (musicTrack === name) return;
+    musicTrack = name;
+    if (!ctx) return;
+    if (name === 'menu' && jingle) return; // la fanfare finit d'abord
+    baisse(jingle, 0.3); jingle = null;
+    baisse(actif, 0.5); actif = null; synth = null;
+    lance(name);
+  }
+  // fanfare de victoire : la musique se tait, puis celle du menu arrive (false : pas encore chargée)
+  function fanfare() {
+    if (jingle) return true;
+    if (!bufs.has('victoire')) return false;
+    const moi = ++demande;
+    baisse(actif, 0.25); actif = null; synth = null;
+    charge('victoire').then(buf => {
+      if (moi !== demande) return;
+      const j = jingle = joue(buf);
+      charge(prochain('menu')).catch(() => { }); // prête pour la suite
+      j.src.onended = () => { if (jingle !== j) return; jingle = null; if (musicTrack) lance(musicTrack); };
+    }, () => { if (moi === demande && musicTrack) lance(musicTrack); });
+    return true;
+  }
+
+  function stopMusic() { musicTrack = null; synth = null; demande++; if (ctx) { baisse(jingle, 0.3); baisse(actif, 0.3); } jingle = actif = null; }
+
+  // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
+  document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
+
+  return { init, resume, play, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+})();

@@ -1,0 +1,20 @@
+# pages web enregistrées par erreur dans assets : elles contiennent des infos de connexion, NE JAMAIS les envoyer
+assets/*.htm
+assets/*.html
+assets/*_files/
+assets/dgfdgf.png
+assets/sqsd.png
+
+# bande-annonce : vidéos trop lourdes pour GitHub (limite de 100 Mo par fichier) et projets CapCut
+Bande-annonce/*.mp4
+Bande-annonce/medias/
+Bande-annonce/medias-tiktok/
+Bande-annonce/projet-capcut/
+
+# réglages du PC
+.claude/
+.env*
+node_modules/
+*.log
+Thumbs.db
+desktop.ini

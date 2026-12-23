@@ -1,0 +1,1918 @@
+// ============================================================
+//  ULTIMATE TOY - Mode Histoire : couloirs à traverser et cinématiques
+//  Une scène = un combat sans adversaire (même moteur, mêmes touches) dans un décor très long.
+//  - le décor et les objets sont les images du dossier assets/histoire, mises bout à bout
+//  - une cinématique est un scénario (function*) :
+//      yield 60            attendre 60 images (1 seconde)
+//      yield c.dit(...)    une réplique, on attend que le joueur appuie
+//      yield () => test    attendre que ce soit vrai
+// ============================================================
+(function () {
+  const INK = '#120d1a', TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const el = (t, c, h) => UT.Menu.el(t, c, h);
+  const COPY = /^copie:/;
+  let cur = null; // scène en cours
+  // images du mode Histoire : chargées seulement quand on lance une scène
+  const IMGS = {};
+  const img = n => { if (!IMGS[n]) { IMGS[n] = new Image(); IMGS[n].src = `assets/histoire/${n}.webp`; } return IMGS[n]; };
+  const pret = n => { const i = img(n); return i.complete && i.naturalWidth ? i : null; };
+  const attend = noms => Promise.all(noms.map(n => new Promise(ok => { const i = img(n); if (i.complete) return ok(); i.addEventListener('load', ok); i.addEventListener('error', ok); setTimeout(ok, 8000); })));
+  // les images de combat de Toyran sont les dernières à se charger
+  const toyran = async forme => { for (let i = 0; i < 100 && !UT.Sprites.chars[forme || 'toyran']; i++) await new Promise(ok => setTimeout(ok, 100)); };
+  const COMMUNS = ['cle', 'cle-tranche', 'piece', 'coffre', 'caisse', 'caisses', 'barricade', 'debris', 'passerelle', 'socle'];
+  // image posée au sol : x = milieu, y = bas
+  function pose(ctx, n, x, y, w, rot) {
+    const i = pret(n); if (!i) return; const h = w * i.naturalHeight / i.naturalWidth;
+    if (!rot) { ctx.drawImage(i, x - w / 2, y - h, w, h); return; }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(i, -w / 2, -h, w, h); ctx.restore();
+  }
+
+  // quelqu'un qui n'est pas un Toy (Aubin) : une seule image, qui sautille quand il marche
+  function pnj(ctx, id, x, y, dir, pas) {
+    const i = pret(UT.PNJ[id].pic); if (!i) return; const w = 64, h = w * i.naturalHeight / i.naturalWidth, s = pas ? Math.abs(Math.sin(pas * 0.22)) * 9 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 34, 8, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(x, y - s); ctx.scale(dir < 0 ? -1 : 1, 1); if (pas) ctx.rotate(Math.sin(pas * 0.22) * 0.05); ctx.drawImage(i, -w / 2, -h, w, h); ctx.restore();
+  }
+  function tete(id) { // son portrait dans la bulle
+    const c = document.createElement('canvas'), i = img(UT.PNJ[id].pic), f = () => c.getContext('2d').drawImage(i, 10, 0, 570, 570, 6, 8, 180, 180);
+    c.width = c.height = 192; if (i.complete) f(); else i.addEventListener('load', f); return c;
+  }
+
+  // ---------------- Décor : bouts d'image mis bout à bout ----------------
+  // bouts : [image, début, fin] en pixels de l'image
+  // entre deux images, le sol de la première se fond dans celui de la suivante (plus de coupure dans les dalles)
+  const FONDU = 80;
+  function fondu(o, i) {
+    const c = o._f || (o._f = {}); if (c[i] !== undefined) return c[i];
+    const [n, , fin] = o.bouts[i], im = pret(n), larg = Math.min(FONDU, o.iw - fin);
+    if (!im) return null;
+    if (larg < 20) return (c[i] = null);
+    const k = im.naturalWidth / o.iw, y0 = o.ih * (o.fondu || 0.772), cv = document.createElement('canvas'); cv.width = Math.round(larg * k); cv.height = Math.round((o.ih - y0) * k);
+    const x = cv.getContext('2d'); x.drawImage(im, fin * k, y0 * k, larg * k, (o.ih - y0) * k, 0, 0, cv.width, cv.height);
+    const g = x.createLinearGradient(0, 0, cv.width, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent');
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, cv.width, cv.height);
+    return (c[i] = { cv, larg, y0 });
+  }
+  function decor(o) {
+    const base = UT.STAGES[o.lieu], sc = o.echelle, H = o.ih * sc, t = -Math.round(H * o.sol);
+    const L = o.bouts.reduce((a, b) => a + b[2] - b[1], 0) * sc;
+    const ground = { x: 0, y: 0, w: L, h: 260, solid: true, hidden: true };
+    return {
+      id: o.lieu, name: o.nom || base.name, main: ground, style: base.style, long: L,
+      platforms: [ground, { x: -200, y: -2500, w: 200, h: 2500, solid: true, hidden: true }, { x: L, y: -2500, w: 200, h: 2500, solid: true, hidden: true }],
+      hazards: [], view: { l: 0, r: L, t, b: t + H }, spawns: [[o.depart, 0]], respawn: [o.depart, -400], camSpan: 0,
+      blast: { l: -900, r: L + 900, t: -3500, b: 900 },
+      bg(ctx, W, Hc, cam) {
+        const z = cam.z;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = base.preview[0]; ctx.fillRect(0, 0, W, Hc);
+        const y = Hc / 2 + (t - cam.y) * z, dh = H * z;
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = UT.Screen && UT.Screen.mobile ? 'medium' : 'high';
+        let px = 0, i = -1;
+        for (const [n, a, b, miroir] of o.bouts) {
+          i++;
+          const w = (b - a) * sc, x = W / 2 + (px - cam.x) * z, dw = w * z, im = pret(n);
+          px += w;
+          if (!im || x > W || x + dw < 0) continue;
+          const k = im.naturalWidth / o.iw;
+          if (miroir) { ctx.save(); ctx.translate(x + dw + 0.8, 0); ctx.scale(-1, 1); ctx.drawImage(im, a * k, 0, (b - a) * k, im.naturalHeight, 0, y, dw + 0.8, dh); ctx.restore(); continue; }
+          ctx.drawImage(im, a * k, 0, (b - a) * k, im.naturalHeight, x, y, dw + 0.8, dh);
+          const f = i > 0 && fondu(o, i - 1);
+          if (f) ctx.drawImage(f.cv, x, y + f.y0 * sc * z, f.larg * sc * z, (o.ih - f.y0) * sc * z);
+        }
+      }
+    };
+  }
+
+  // ---------------- L'arène « Picasso » : on se bat sur le toit, la route défile ----------------
+  // le toit est à y = 0 ; en tombant sur la route, on perd une vie
+  const AUTO = { k: 0.95, cx: 560, toit: 42, roues: [[227, 545], [1112, 543]], r: 79 }, ROUTE = { k: 1.6, sol: 930, larg: 1405, coupe: 616 };
+  let tuile = null;
+  function route() { // le bord droit de l'image fondu dans le bord gauche : elle défile sans trait
+    if (tuile) return tuile;
+    const i = pret('3f'); if (!i) return null;
+    const q = i.naturalWidth / 1536, L = Math.round(ROUTE.larg * q), W = i.naturalWidth, H = i.naturalHeight, d = W - L;
+    const c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = L; b.width = d; c.height = b.height = H;
+    const x = b.getContext('2d'); x.drawImage(i, L, 0, d, H, 0, 0, d, H);
+    const g = x.createLinearGradient(0, 0, d, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent');
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, d, H);
+    const y = c.getContext('2d'); y.drawImage(i, 0, 0); y.drawImage(b, 0, 0);
+    return (tuile = c);
+  }
+  const sol = { x: (245 - AUTO.cx) * AUTO.k, y: 0, w: 645 * AUTO.k, h: 90, solid: true, hidden: true };
+  // le pare-brise, le capot et la vitre arrière : des petites marches pour suivre la pente
+  const marches = (pts, fin) => pts
+    .map(([x, y], i, t) => ({ x: (x - AUTO.cx) * AUTO.k, y: (y - AUTO.toit) * AUTO.k, w: ((t[i + 1] || [fin])[0] - x) * AUTO.k, h: 12, solid: false, hidden: true }));
+  const pente = marches([[890, 74], [935, 100], [980, 126], [1025, 154], [1070, 182], [1115, 214], [1150, 246], [1200, 266], [1245, 296], [1290, 338]], 1325)
+    .concat(marches([[45, 232], [75, 195], [105, 153], [140, 118], [180, 88], [215, 62]], 245));
+  const basRoue = (672 - AUTO.toit) * AUTO.k, hautRoute = basRoue - ROUTE.sol * ROUTE.k;
+  UT.STAGES._picasso = {
+    id: '_picasso', name: 'La Picasso', style: UT.STAGES.cite.style, preview: UT.STAGES.cite.preview, img: UT.STAGES.cite.img, main: sol, platforms: [sol].concat(pente), hazards: [],
+    view: { l: -1500, r: 1700, t: Math.round(hautRoute), b: Math.round(hautRoute + 1024 * ROUTE.k) }, camSpan: 560, camBas: 435, camMarge: 345,
+    spawns: [[-215, 0], [215, 0], [-95, 0], [95, 0]], respawn: [0, -330], blast: { l: -1000, r: 1200, t: -1100, b: basRoue - 20 }, bond: 0,
+    bg(ctx, W, H, cam, t) {
+      const z = cam.z, X = x => W / 2 + (x - cam.x) * z, Y = y => H / 2 + (y - cam.y) * z, im = route();
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#2aa9a4'; ctx.fillRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = UT.Screen && UT.Screen.mobile ? 'medium' : 'high';
+      if (im) { // loin (ciel, mer, ville) : ça défile doucement ; près (barrière, route) : très vite
+        const q = im.height / 1024, w = ROUTE.larg * ROUTE.k;
+        for (const [y0, y1, v] of [[0, ROUTE.coupe, 1.6], [ROUTE.coupe, 1024, 25]]) {
+          let x = -((t * v) % w) - w; while (x + w < cam.x - W / 2 / z) x += w;
+          for (; x < cam.x + W / 2 / z; x += w) ctx.drawImage(im, 0, y0 * q, im.width, (y1 - y0) * q, X(x), Y(hautRoute + y0 * ROUTE.k), w * z + 1, (y1 - y0) * ROUTE.k * z + 0.6);
+        }
+      }
+      const c = pret('3-picasso'); if (!c) return;
+      const k = AUTO.k, cx = x => (x - AUTO.cx) * k, cy = y => (y - AUTO.toit) * k;
+      if (this.bond > 0) this.bond--;
+      const saut = this.bond > 0 ? -Math.sin(this.bond / 24 * Math.PI) * 26 : 0;
+      ctx.fillStyle = 'rgba(10,8,16,.42)'; ctx.beginPath(); ctx.ellipse(X(cx(686)), Y(basRoue - 4), 700 * k * z, 26 * z, 0, 0, TAU); ctx.fill();
+      ctx.drawImage(c, X(cx(0)), Y(cy(0) + saut), 1373 * k * z, 672 * k * z);
+      for (const [rx, ry] of AUTO.roues) { // les roues tournent (le morceau de l'image, tourné)
+        const r = AUTO.r * k * z; ctx.save(); ctx.translate(X(cx(rx)), Y(cy(ry) + saut)); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.clip(); ctx.rotate(t * 0.21);
+        ctx.drawImage(c, rx - AUTO.r, ry - AUTO.r, AUTO.r * 2, AUTO.r * 2, -r, -r, r * 2, r * 2); ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; // traits de vitesse
+      for (let i = 0; i < 9; i++) { const l = 130 + (i * 53) % 170, x = 1500 - ((t * (34 + i % 3 * 6) + i * 391) % 3100); ctx.fillRect(X(x), Y(basRoue - 210 + (i * 67) % 260), l * z, Math.max(1, 3 * z)); }
+    }
+  };
+
+  // ---------------- L'arène « école Sully » : le souvenir de Banane ----------------
+  const ECOLE = { k: 1830 / 1536, sol: 0.84 }, rue = UT.STAGES.canebiere;
+  UT.STAGES._sully = Object.assign({}, rue, {
+    id: '_sully', name: 'L\'école Sully', preview: ['#d9b98a', '#a8835a'], hazards: [], fg: null,
+    view: { l: -915, r: 915, t: Math.round(-1024 * ECOLE.k * ECOLE.sol), b: Math.round(1024 * ECOLE.k * (1 - ECOLE.sol)) },
+    bg(ctx, W, H, cam) {
+      const z = cam.z, v = this.view, i = pret('8f'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#d9b98a'; ctx.fillRect(0, 0, W, H); if (!i) return;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = UT.Screen && UT.Screen.mobile ? 'medium' : 'high';
+      ctx.drawImage(i, W / 2 + (v.l - cam.x) * z, H / 2 + (v.t - cam.y) * z, 1830 * z, 1024 * ECOLE.k * z);
+    }
+  });
+
+  // ---------------- L'arène « parvis » : devant la basilique, pour la finale ----------------
+  const dalles = { x: -790, y: 0, w: 1580, h: 260, solid: true, hidden: true }, PARVIS = { k: 1830 / 1536, sol: 0.88 };
+  UT.STAGES._parvis = Object.assign({}, UT.STAGES.garde, {
+    id: '_parvis', name: 'Le parvis de la basilique', hazards: [], fg: null, main: dalles, preview: ['#0f4a55', '#c9b28a'],
+    platforms: [dalles, { x: -990, y: -1500, w: 200, h: 1500, solid: true, hidden: true }, { x: 790, y: -1500, w: 200, h: 1500, solid: true, hidden: true }],
+    view: { l: -915, r: 915, t: Math.round(-1024 * PARVIS.k * PARVIS.sol), b: Math.round(1024 * PARVIS.k * (1 - PARVIS.sol)) },
+    bg(ctx, W, H, cam) {
+      const z = cam.z, v = this.view, i = pret('10a'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0f4a55'; ctx.fillRect(0, 0, W, H); if (!i) return;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = UT.Screen && UT.Screen.mobile ? 'medium' : 'high';
+      ctx.drawImage(i, W / 2 + (v.l - cam.x) * z, H / 2 + (v.t - cam.y) * z, 1830 * z, 1024 * PARVIS.k * z);
+    }
+  });
+
+  // ---------------- Petits dessins du décor ----------------
+  // clé de remontoir (tour : 0 à 1, elle tourne sur elle-même)
+  function cle(ctx, x, y, s, rot, tour) {
+    const c = tour === undefined ? 1 : Math.abs(Math.cos(tour * Math.PI)), i = pret(c < 0.3 ? 'cle-tranche' : 'cle'); if (!i) return;
+    const w = 66 * s, h = w * i.naturalHeight / i.naturalWidth * (c < 0.3 ? 1 : c);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.drawImage(i, -w * 0.5, -h / 2, w, h); ctx.restore();
+  }
+  function figurine(ctx, f, t) {
+    const S = UT.Sprites; if (!S.ready || !S.chars[f.id]) return;
+    const fr = S.get(f.id, 'idle', 0), o = { x: f.x + (f.trem || 0) * Math.sin(t * 1.7) * 3, y: f.y === undefined ? -39 : f.y, facing: f.dir, skin: 'copie_' + f.id };
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(f.x0 || f.x, 4, 66, 9, 0, 0, TAU); ctx.fill();
+    if (f.x0 && !f.parti) { ctx.beginPath(); ctx.ellipse(f.x, 2, 36, 8, 0, 0, TAU); ctx.fill(); }
+    pose(ctx, 'socle', f.x0 || f.x, 8, 122);
+    if (f.parti) return;
+    cle(ctx, o.x - f.dir * 50, o.y - 62, 0.9, f.dir > 0 ? 0 : Math.PI, f.tour);
+    S.draw(ctx, f.id, fr, o);
+    if (!f.vif) S.draw(ctx, f.id, fr, Object.assign({}, o, { tint: '#0a1420', alpha: 0.5 })); // éteinte
+  }
+
+  // un habitant de Marseille changé en figurine (1 dame, 2 livreur, 3 papi, 4 enfant, 5 téléphone, 6 serveuse, 7 touriste, 8 pêcheur)
+  function habitant(ctx, n, x, dir) {
+    const i = pret('habitant-' + n); if (!i) return; const h = 176, w = h * i.naturalWidth / i.naturalHeight;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, 5, 52, 9, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(x, 9); if (dir < 0) ctx.scale(-1, 1); ctx.drawImage(i, -w / 2, -h, w, h); ctx.restore();
+  }
+
+  // ---------------- Le chef d'orchestre d'une scène ----------------
+  class Scene {
+    constructor(def, g, suite) {
+      const arene = !!def.arene; // cinématique jouée dans l'arène du combat (et pas dans un couloir)
+      this.def = def; this.g = g; this.suite = suite; this.passeurs = []; this.me = g.fighters[0];
+      this.cine = false; this.gen = null; this.att = null; this.passe = false; this.auto = {}; this.prev = {};
+      this.cam = { x: def.depart || 0, y: -200, larg: 1500, vite: 1 }; this.camOk = false;
+      this.vu = {}; this.figs = (def.figurines || []).map(f => Object.assign({}, f)); this.objets = [];
+      this.fig = 0; this.debris = [];
+      const D = UT.Story.data(); D.or = D.or || [];
+      this.pieces = (def.pieces || []).map((p, i) => ({ id: def.id + i, x: p[0], y: p[1], coffre: p[2] })).filter(p => !D.or.includes(p.id));
+      // plateformes et caisses
+      const P = arene ? [] : g.stage.platforms; if (!arene) P.length = 3; // le sol et les deux murs : « Recommencer » repart d'un couloir propre
+      for (const [x, y, w] of def.planches || []) P.push({ x, y, w, h: 16, solid: false, hidden: true });
+      this.caisses = (def.caisses || []).map(([n, x, w, h, pv]) => { const p = { n, x, y: -h, w, h, solid: true, hidden: true, pv: pv || 0, pv0: pv || 0 }; P.push(p); return p; });
+      // touches : celles du joueur pendant la marche, celles du scénario pendant une cinématique
+      const vrai = this.vrai = this.me.ctrl; this.me.ctrl = Object.create(vrai);
+      this.me.ctrl.get = () => this.cine ? this.auto : vrai.get();
+      if (!arene) this.me.infinite = true;
+      for (const [n, x, a, b] of def.soldats || []) UT.Soldats.ajoute(g, n, x, { a, b }); // [soldat, place, zone à garder]
+      this.me.locked = false; g.countdown = 0;
+      const moi = this;
+      g.updateCamera = function () { moi.camera(this); };
+      this.ecran();
+    }
+    // ----- affichage par-dessus le jeu -----
+    ecran() {
+      const r = this.root = el('div', 'sc-root'); r.id = 'story-scene';
+      r.innerHTML = '<div class="sc-img"></div><div class="sc-noir"></div><i class="sc-bar h"></i><i class="sc-bar b"></i>';
+      this.imgEl = r.firstChild; this.noirEl = this.imgEl.nextSibling; this.boite = el('div', 'sc-boite'); r.appendChild(this.boite);
+      const p = el('button', 'btn ghost sc-passer', 'Passer'); p.dataset.nolaunch = '1';
+      p.addEventListener('pointerdown', e => e.stopPropagation());
+      p.addEventListener('click', e => { e.stopPropagation(); UT.Audio.play('back'); this.passer(); });
+      r.appendChild(p);
+      r.addEventListener('pointerdown', () => { if (this.cine) this.appui = true; });
+      document.getElementById('ui').appendChild(r);
+    }
+    noir(k, sec) { this.noirEl.style.transition = this.passe ? 'none' : `opacity ${sec || 0.6}s`; this.noirEl.style.opacity = k; this.sombre = k > 0.5; }
+    // grande image de cinématique, avec un zoom très lent (null : on revient au jeu)
+    image(n) {
+      const e = this.imgEl; this.root.classList.toggle('avec-img', !!n); e.innerHTML = '';
+      if (n && !this.passe) { const i = img(n).cloneNode(); i.alt = ''; e.appendChild(i); }
+    }
+    tremble() { const e = this.imgEl.firstChild; if (e && !this.passe) { e.classList.remove('choc'); void e.offsetWidth; e.classList.add('choc'); } }
+    // ----- outils pour les scénarios -----
+    son(n, p) { if (!this.passe) UT.Audio.play(n, p); }
+    musique(n) { if (!this.passe) UT.Audio.music(n); }
+    secoue(n) { if (!this.passe) this.g.shake(n); }
+    pose(p) { this.me.poseForce = p; }
+    vue(x, y, larg, vite) { Object.assign(this.cam, { x, y, larg, vite: vite || 1 }); }
+    ecrit(qui, texte, libre) {
+      const b = this.boite; b.innerHTML = ''; b.className = 'sc-boite on' + (qui ? '' : this.sombre ? ' narr' : ' narr bas') + (libre ? ' libre' : '');
+      if (qui) {
+        const id = qui.replace(COPY, ''), t = UT.PNJ[id] ? tete(id) : UT.Assets.portraitCanvas(id, 96); t.className = 'sc-tete' + (COPY.test(qui) ? ' copie' : ''); t.style.cssText = '';
+        b.appendChild(t);
+        const n = el('b', 'sc-nom', COPY.test(qui) ? 'Copie' : (UT.CHARS[id] || UT.PNJ[id]).name); n.style.background = COPY.test(qui) ? '#3fe6d2' : (UT.CHARS[id] || UT.PNJ[id]).pal.energy; b.appendChild(n);
+      }
+      this.txt = el('p'); b.appendChild(this.txt); this.full = texte; this.nb = 0;
+    }
+    efface() { this.boite.className = 'sc-boite'; this.full = null; }
+    // réplique : on attend l'appui du joueur (le premier affiche tout le texte)
+    dit(qui, texte) {
+      if (this.passe) return 0;
+      this.ecrit(qui, texte); this.appui = false; UT.Audio.play('hover');
+      return () => {
+        if (!this.appui) return false;
+        this.appui = false;
+        if (this.nb < this.full.length) { this.nb = this.full.length; return false; }
+        this.efface(); return true;
+      };
+    }
+    // réplique pendant la marche : elle s'en va toute seule
+    pense(qui, texte) { this.ecrit(qui, texte, true); this.noteT = 100 + texte.length * 3.2; }
+    vers(x) { // le Toy marche tout seul jusqu'à x
+      const m = this.me; if (this.passe) { m.x = x; m.vx = 0; return 0; }
+      let n = 0;
+      return () => { const d = x - m.x; if (Math.abs(d) < 26 || ++n > 420) { this.auto = {}; return true; } this.auto = d > 0 ? { right: true } : { left: true }; return false; };
+    }
+    // (p.anim = [pose, image] : il reste sur place ; p.cle : une clé dans le dos)
+    // un Toy qui passe une porte au fond du décor : il s'éloigne, rapetisse et disparaît
+    passeur(id, skin, x, dir) { const p = { id, skin, x, dir, k: 0, pas: 0 }; this.passeurs.push(p); return p; }
+    *court(p, x, n) { const x0 = p.x; p.dir = x < x0 ? -1 : 1; p.anim = null; for (let i = 1; i <= n; i++) { p.x = x0 + (x - x0) * i / n; p.pas++; if (i % 12 === 1) this.son('land'); yield 1; } }
+    *porte(p) { for (let i = 1; i <= 46; i++) { p.k = i / 46; p.pas += 0.8; yield 1; } this.passeurs.splice(this.passeurs.indexOf(p), 1); }
+    // ----- cinématiques -----
+    joue(gen, fin) {
+      this.cine = true; this.passe = false; this.finCine = fin; this.auto = {}; this.efface(); this.noteT = 0; UT.Story.unband();
+      this.me.vx = 0; document.body.classList.add('cine'); this.root.classList.add('cine');
+      if (UT.Input.touch && UT.Input.touch.release) UT.Input.touch.release();
+      this.gen = gen; this.att = 0; this.appui = false; this.g.cine = true;
+    }
+    avance() {
+      for (let i = 0; i < 999 && this.gen; i++) {
+        const a = this.att;
+        if (!this.passe && (typeof a === 'function' ? !a() : a > 0 && (this.att = a - 1) >= 0)) return;
+        const r = this.gen.next();
+        if (r.done) { this.stop(); return; }
+        this.att = r.value || 0;
+      }
+    }
+    stop() {
+      this.gen = null; this.cine = this.g.cine = false; this.passe = false; this.auto = {}; this.pose(null); this.efface(); this.image(null);
+      document.body.classList.remove('cine'); this.root.classList.remove('cine');
+      const f = this.finCine; this.finCine = null; if (f) f();
+    }
+    passer() { if (this.gen) { this.passe = true; this.efface(); } }
+    // ----- à chaque image -----
+    tick() {
+      const g = this.g, me = this.me, def = this.def;
+      if (g.frame === 1 && !def.arene) UT.Audio.music('rues');
+      // appuis (clavier, manette, doigts) : on ne garde que le moment où on appuie
+      const h = this.vrai.get();
+      if (this.cine) for (const k of ['jump', 'attack', 'special']) if (h[k] && !this.prev[k]) this.appui = true;
+      this.prev = { jump: h.jump, attack: h.attack, special: h.special };
+      if (this.full && this.txt) { this.nb = Math.min(this.full.length, this.nb + 0.9); const s = this.full.slice(0, Math.floor(this.nb)); if (this.txt.textContent !== s) this.txt.textContent = s; this.boite.classList.toggle('fini', this.nb >= this.full.length); }
+      for (const o of this.objets) if (o.vy !== undefined) { o.x += o.vx; o.y += o.vy; o.vy += 0.7; o.rot += o.vr; if (o.y > -10) { o.y = -10; if (o.vy > 3) { o.vy *= -0.4; o.vx *= 0.6; o.vr *= 0.5; this.son('guard'); } else { delete o.vy; o.rot = 0.12; } } }
+      if (this.gen) return this.avance();
+      if (this.fini) return;
+      if (this.noteT > 0 && --this.noteT <= 0) this.efface();
+      // pièces d'or
+      for (const p of this.pieces) if (Math.abs(p.x - me.x) < 52 && Math.abs(p.y - me.centerY) < 78) {
+        p.pris = true; const D = UT.Story.data(); D.or.push(p.id); const or = p.coffre ? 15 : 5; UT.Save.data.gold += or; UT.Save.save();
+        UT.Audio.play('coin'); g.fx.text('+' + or, p.x, p.y - 20, '#ffd23f'); g.fx.burst(p.x, p.y, '#ffd23f', 0.6);
+      }
+      this.pieces = this.pieces.filter(p => !p.pris);
+      this.casse();
+      if (def.marche) def.marche(this);
+    }
+    // caisses à casser : chaque coup compte une fois
+    casse() {
+      const me = this.me, g = this.g, hits = me.activeHits() || [];
+      for (const c of this.caisses) {
+        if (!c.pv) continue;
+        const touche = r => r.x < c.x + c.w + 45 && r.x + r.w > c.x - 45 && r.y < c.y + c.h && r.y + r.h > c.y;
+        let n = 0;
+        for (const hb of hits) { const k = 'caisse' + c.x + hb.key; if (!me.hitSet.has(k) && touche({ x: hb.x, y: hb.y, w: hb.w, h: hb.h2 })) { me.hitSet.add(k); n++; } }
+        for (const p of g.projs) if (!p.dead && p.owner === me && touche({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 })) { p.pop(g, 0.6); n++; }
+        if (!n) continue;
+        c.pv--; c.choc = 12; g.shake(9); UT.Audio.play('hit', 0.5);
+        const y = clamp(me.centerY, c.y + 30, -30);
+        g.fx.spark(me.x < c.x ? c.x : c.x + c.w, y, '#ffd9a0', 0.4);
+        if (c.pv > 0) continue;
+        g.stage.platforms.splice(g.stage.platforms.indexOf(c), 1);
+        UT.Audio.play('ko'); g.shake(16); this.debris.push({ x: c.x + c.w / 2, w: c.w * 1.1 });
+        for (let i = 0; i < 26; i++) g.fx.add({ type: 'dot', x: c.x + Math.random() * c.w, y: c.y + Math.random() * c.h, vx: (me.facing * 260) + (Math.random() - 0.5) * 700, vy: -Math.random() * 700, life: 40, size: 5 + Math.random() * 10, color: i % 2 ? '#8a5630' : '#b3763f', grav: 30, drag: 0.98 });
+        g.fx.dust(c.x + c.w / 2, 0, 1, 2);
+      }
+      this.caisses = this.caisses.filter(c => !c.pv0 || c.pv > 0);
+    }
+    camera(g) {
+      const v = g.stage.view, c = this.cam, me = this.me;
+      if (!this.cine) { c.x = me.x + me.facing * 110; c.y = Math.min(-215, me.y - 130); c.larg = 1420; c.vite = 1; }
+      const z = Math.max(g.W / c.larg, g.H / (v.b - v.t)), hw = g.W / 2 / z, hh = g.H / 2 / z;
+      const x = clamp(c.x, v.l + hw, v.r - hw), y = clamp(this.cine && !c.haut ? Math.max(c.y, -0.5 * hh) : c.y, v.t + hh, v.b - hh); // en cinématique, les pieds restent au-dessus de la bulle
+      const s = this.camOk ? (g.camStep || 1) : 999, k = 1 - Math.pow(1 - 0.075 * c.vite, s);
+      g.cam.z += (z - g.cam.z) * k; g.cam.x += (x - g.cam.x) * k; g.cam.y += (y - g.cam.y) * k;
+      this.camOk = true;
+      // pendant un zoom lent, l'image ne doit jamais sortir du décor
+      const w2 = g.W / 2 / g.cam.z, h2 = g.H / 2 / g.cam.z;
+      g.cam.x = clamp(g.cam.x, v.l + w2, v.r - w2); g.cam.y = clamp(g.cam.y, v.t + h2, v.b - h2);
+    }
+    // derrière les Toys
+    dessous(ctx) {
+      const t = this.g.frame;
+      if (this.def.peint) this.def.peint(ctx, this);
+      for (const f of this.figs) figurine(ctx, f, t);
+      for (const [n, x, dir] of this.def.habitants || []) habitant(ctx, n, x, dir);
+      for (const [x, y, w] of this.def.planches || []) { // passerelle suspendue : on marche à 30 % de sa hauteur
+        const S = this.def.passerelle || ['passerelle', 0.047, 0.953], i = pret(S[0]); if (!i) continue; // [image, place des deux cordes, hauteur du plancher, couleur des cordes]
+        const W = w * 1.06, h = W * i.naturalHeight / i.naturalWidth, top = y - h * (S[3] || 0.3);
+        if (S[1] !== null) for (const q of [x + w / 2 + (S[1] - 0.5) * W, x + w / 2 + (S[2] - 0.5) * W]) { ctx.fillStyle = INK; ctx.fillRect(q - 3, -900, 6, 900 + top + 8); ctx.fillStyle = S[4] || '#8a6a3c'; ctx.fillRect(q - 1.2, -900, 2.4, 900 + top + 6); }
+        ctx.drawImage(i, x + w / 2 - W / 2, top, W, h);
+      }
+      for (const p of this.pieces) {
+        if (p.coffre) { pose(ctx, 'coffre', p.x, 6, 88); continue; }
+        const i = pret('piece'), s = 58, k = Math.max(0.12, Math.abs(Math.cos(t * 0.045 + p.x))), y = p.y + Math.sin(t * 0.06 + p.x) * 5;
+        if (i) ctx.drawImage(i, p.x - s * k / 2, y - s / 2, s * k, s);
+      }
+      for (const d of this.debris) pose(ctx, this.def.debris || 'debris', d.x, 14, d.w);
+      for (const c of this.caisses) {
+        const q = c.choc > 0 ? (c.choc--, Math.sin(c.choc * 2.2) * c.choc * 0.7) : 0;
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(c.x + c.w / 2, 5, c.w * 0.54, 9, 0, 0, TAU); ctx.fill();
+        pose(ctx, c.n, c.x + c.w / 2 + q, 7, c.w * 1.03, (c.pv0 - c.pv) * 0.018);
+      }
+      for (const p of this.passeurs) {
+        if (p.toile) { // la toile de Toumi, de sa main jusqu'au plafond
+          const mx = p.x + p.dir * 24, my = (p.dy || 0) - 104;
+          for (const [col, l] of [[INK, 7], ['#f4f1ea', 3]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(p.toile, -940); ctx.stroke(); }
+        }
+        if (UT.PNJ[p.id]) { pnj(ctx, p.id, p.x, p.dy || 0, p.dir, p.anim ? 0 : p.pas); continue; }
+        const A = UT.Sprites.chars[p.id], n = (A && A.anims && A.anims.run && A.anims.run.length) || 5, e = 1 - 0.3 * p.k, ys = -118 * p.k, y = ys + (p.dy || 0), a = Math.min(1, (1 - p.k) * 4);
+        ctx.fillStyle = `rgba(0,0,0,${0.32 * a})`; ctx.beginPath(); ctx.ellipse(p.x, (p.haut ? y : ys) + 2, 36 * e, 8 * e, 0, 0, TAU); ctx.fill();
+        if (p.cle) cle(ctx, p.x - p.dir * 50, y - (p.anim && p.anim[0] === 'crouch' ? 44 : 62) + Math.sin(t * 0.1), 0.95, p.dir > 0 ? 0 : Math.PI, p.tour);
+        UT.Sprites.draw(ctx, p.id, p.anim ? UT.Sprites.get(p.id, p.anim[0], p.anim[1]) : UT.Sprites.get(p.id, 'run', Math.floor(p.pas / 5) % n), { x: p.x, y, facing: p.dir, skin: p.skin, scale: e, alpha: a });
+      }
+      for (const o of this.objets) cle(ctx, o.x, o.y, o.s || 1, o.rot, o.tour);
+      if (this.fig > 0) { // clé dans le dos du héros
+        const m = this.me; cle(ctx, m.x - m.facing * 54 + Math.sin(t * 1.9) * (this.trem || 0), m.y - 62, 1, m.facing > 0 ? 0 : Math.PI, this.tour || 0);
+      }
+    }
+    // devant les Toys
+    dessus(ctx) {
+      const m = this.me;
+      if (this.fig > 0) { // le héros est encore une figurine dorée
+        const S = UT.Sprites, p = m.poseForce || ['idle', 0];
+        S.draw(ctx, m.charId, S.get(m.charId, p[0], p[1]), { x: m.x, y: m.y, facing: m.facing, tint: '#d9a233', alpha: 0.62 * this.fig });
+      }
+    }
+    // quitter la scène, puis lancer la suite
+    termine(passee) {
+      if (this.fini) return; this.fini = true; this.noir(1, 0.3); UT.Story.unband();
+      const g = this.g, suite = this.suite;
+      setTimeout(() => {
+        if (UT.App.match !== g) return;
+        g.over = true; g.cfg.back = () => suite(passee); UT.App.quitMatch();
+      }, 340);
+    }
+  }
+
+  function nettoie() {
+    document.body.classList.remove('cine');
+    const r = document.getElementById('story-scene'); if (r) r.remove();
+    cur = null;
+  }
+  let demande = 0;
+  async function lance(id, o) {
+    const def = SCENES[id]; if (!def) return o.suite(true);
+    const moi = ++demande; UT.Menu.clear(); // écran vide le temps de charger les images
+    await attend(COMMUNS.concat(def.images, (def.habitants || []).map(h => 'habitant-' + h[0]))); if (def.soldats) await UT.Soldats.charge(); if (def.toyran) await toyran();
+    if (moi !== demande || UT.App.match) return;
+    nettoie();
+    UT.STAGES._scene = decor(def.decor); // décor provisoire (jamais dans la liste des arènes)
+    UT.App.startMatch({
+      mode: 'ffa', stocks: 1, time: 0, stage: '_scene', kind: 'story', scene: true, back: o.retour, night: !!def.nuit,
+      players: [UT.Menu.humanPlayer(def.heros, UT.Save.skinFor(def.heros).id, { team: 0 })],
+      onStart: g => { cur = new Scene(def, g, o.suite); def.debut(cur); },
+      tick: () => cur && cur.tick(), dessous: ctx => cur && cur.dessous(ctx), dessus: ctx => cur && cur.dessus(ctx)
+    });
+  }
+  UT.Input.onKey(code => { if (cur && cur.cine && code === 'Enter') cur.appui = true; });
+
+  // ============================================================
+  //  LES SCÈNES
+  // ============================================================
+  // le héros arrive en courant dans l'arène, par la gauche
+  function* arrivee(c, dep) {
+    const me = c.me, x = me.x; me.cache = true; const h = c.passeur('elsaho', me.skinId, dep || c.g.stage.view.l - 90, 1);
+    yield 12; c.noir(0, 0.5);
+    yield* c.court(h, x, 58); c.passeurs.splice(c.passeurs.indexOf(h), 1); me.cache = false;
+    yield 14;
+  }
+  // Toumi se balance au bout de sa toile, d'un point à un autre (u : 0 à 1)
+  function balance(t, a, b, u) {
+    const e = u * u * (3 - 2 * u); t.x = a[0] + (b[0] - a[0]) * e; t.dy = a[1] + (b[1] - a[1]) * e - Math.sin(u * Math.PI) * 80;
+    t.dir = b[0] < a[0] ? -1 : 1; t.toile = (a[0] + b[0]) / 2; t.anim = ['jump', 2];
+    if (u >= 1) { t.x = b[0]; t.dy = b[1]; t.toile = 0; t.anim = ['idle', 0]; }
+  }
+  // briques de lait qui tombent : t = 0 à 50, seulement l'ombre ; ensuite la brique tombe
+  const LAIT = {
+    y: o => o.t < 50 ? null : -1150 + (o.t - 50) * 33,
+    tick(g, L) {
+      for (const o of L) {
+        o.t++; const y = this.y(o); if (y === null || y < 0) continue;
+        o.fini = true; UT.Audio.play('hit', 0.5); g.shake(8); g.fx.dust(o.x, 0, 1, 1.4);
+        for (let i = 0; i < 22; i++) g.fx.add({ type: 'dot', x: o.x + (Math.random() - 0.5) * 60, y: -20 - Math.random() * 60, vx: (Math.random() - 0.5) * 760, vy: -200 - Math.random() * 520, life: 34, size: 5 + Math.random() * 9, color: i % 3 ? '#ffffff' : '#dfeaf2', grav: 30, drag: 0.98 });
+        for (const f of g.fighters) {
+          if (f.out || f.respawnT > 0 || f.grabbedBy || Math.abs(f.x - o.x) > 78 || f.y < -170 || ['dodge', 'airdodge', 'guard', 'ko'].includes(f.state)) continue;
+          f.damage = Math.min(UT.MAX_HP - 1, f.damage + 6); f.vy = -640; f.vx = f.x < o.x ? -420 : 420; f.y -= 2; f.grounded = false;
+          if (!f.grabbed) { f.move = null; f.setState('air'); }
+          g.fx.spark(f.x, f.y - 90, '#ffffff', 0.7);
+        }
+      }
+      for (let i = L.length; i--;) if (L[i].fini) L.splice(i, 1);
+    },
+    dessine(ctx, L) {
+      for (const o of L) {
+        const k = Math.min(1, o.t / 50), y = this.y(o);
+        ctx.fillStyle = `rgba(20,14,30,${0.2 + 0.35 * k})`; ctx.beginPath(); ctx.ellipse(o.x, 5, 30 + 46 * k, 7 + 7 * k, 0, 0, TAU); ctx.fill();
+        if (y !== null) pose(ctx, '7-lait', o.x, y, 92, Math.sin(o.t * 0.2) * 0.12);
+      }
+    }
+  };
+  // chariots de cantine qui roulent tout seuls : il faut sauter par-dessus
+  const CHARIOT = {
+    tick(g, L, a, b) {
+      for (const o of L) {
+        o.x += o.v; if (o.x < a || o.x > b) o.fini = true; if (g.frame % 9 === 0) g.fx.dust(o.x - Math.sign(o.v) * 90, 0, 1, 0.5);
+        for (const f of g.fighters) {
+          if (f.out || f.respawnT > 0 || f.grabbedBy || o.vus.includes(f.id) || Math.abs(f.x - o.x) > 104 || f.y < -58 || ['dodge', 'airdodge', 'guard', 'ko'].includes(f.state)) continue;
+          o.vus.push(f.id); f.damage = Math.min(UT.MAX_HP - 1, f.damage + 8); f.vy = -720; f.vx = Math.sign(o.v) * 520; f.y -= 2; f.grounded = false;
+          if (!f.grabbed) { f.move = null; f.setState('air'); }
+          UT.Audio.play('hit', 0.6); g.shake(10); g.fx.spark(f.x, f.y - 50, '#ffd9a0', 0.8);
+        }
+      }
+      for (let i = L.length; i--;) if (L[i].fini) L.splice(i, 1);
+    },
+    dessine(ctx, L) {
+      for (const o of L) {
+        const s = Math.abs(Math.sin(o.x * 0.05)) * 3; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.x, 5, 112, 9, 0, 0, TAU); ctx.fill();
+        pose(ctx, '8-chariot', o.x, 7 - s, 220); pose(ctx, '8-plateaux', o.x + 6, -62 - s * 1.6, 92, Math.sin(o.x * 0.03) * 0.05);
+      }
+    }
+  };
+  // un pote qui traverse l'arène en courant et fonce dans les copies (la finale)
+  const COURSE = {
+    tick(g, L, a, b) {
+      for (const o of L) {
+        o.x += o.d * 15; o.pas++; if (o.d > 0 ? o.x > b : o.x < a) o.fini = true; if (o.pas % 8 === 0) g.fx.dust(o.x - o.d * 40, 0, 1, 0.6);
+        for (const f of g.fighters) {
+          if (f.team !== 1 || f.out || f.respawnT > 0 || f.grabbedBy || o.vus.includes(f.id) || Math.abs(f.x - o.x) > 92 || f.y < -190 || f.state === 'ko') continue;
+          o.vus.push(f.id); f.damage = Math.min(UT.MAX_HP - 1, f.damage + 12); f.vy = -760; f.vx = o.d * 460; f.y -= 2; f.grounded = false;
+          if (!f.grabbed) { f.move = null; f.setState('air'); }
+          UT.Audio.play('hit', 0.6); g.shake(10); g.fx.spark(f.x, f.y - 60, UT.CHARS[o.id].pal.energy, 0.9);
+        }
+      }
+      for (let i = L.length; i--;) if (L[i].fini) L.splice(i, 1);
+    },
+    dessine(ctx, L) {
+      for (const o of L) {
+        const A = UT.Sprites.chars[o.id], n = (A && A.anims && A.anims.run && A.anims.run.length) || 5;
+        ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(o.x, 2, 36, 8, 0, 0, TAU); ctx.fill();
+        UT.Sprites.draw(ctx, o.id, UT.Sprites.get(o.id, 'run', Math.floor(o.pas / 4) % n), { x: o.x, y: 0, facing: o.d, skin: o.id + '_base' });
+      }
+    }
+  };
+  const PLAT = ['10-plat', null, null, 0.3], GARDE = { lieu: 'garde', nom: 'Notre-Dame de la Garde', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88 }; // PLAT : des engrenages qui flottent, sans cordes
+  const BALCON = ['8-balcon', 0.03, 0.97, 0.6, '#3b3a40'], CANEBIERE = { lieu: 'canebiere', nom: 'La Canebière', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88 };
+  const STORE = ['9-store', 0.065, 0.935, 0.12, '#6a6664'], PLACE = { lieu: 'pomme', nom: 'La Pomme', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88 };
+  // les écrans géants de l'image 9B : quatre coins (haut gauche, haut droit, bas gauche) en pixels de l'image, puis la même chose en miroir
+  const ECRANS = [[[757, 346], [922, 369], [736, 440], [904, 458]], [[1228, 392], [1355, 364], [1208, 485], [1336, 466]]].map(q => q.map(p => [p[0] * 1.15, (p[1] - 1024 * 0.88) * 1.15]));
+  for (const i of [1, 0]) { const m = ECRANS[i].map(p => [2 * 1536 * 1.15 - p[0], p[1]]); ECRANS.push([m[1], m[0], m[3], m[2]]); }
+  function ecran(ctx, q, quoi, k, t) { // k : allumé de 0 à 1
+    const [a, b, c, d] = q; ctx.save(); ctx.globalAlpha = k * (t % 47 < 2 ? 0.7 : 1);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.clip();
+    ctx.transform((b[0] - a[0]) / 300, (b[1] - a[1]) / 300, (c[0] - a[0]) / 170, (c[1] - a[1]) / 170, a[0], a[1]); // écran droit de 300 sur 170
+    ctx.fillStyle = '#0f5a5c'; ctx.fillRect(-30, -30, 360, 240);
+    if (quoi === 'toyran') { const p = UT.Assets.portraitCanvas('toyran', 192); ctx.drawImage(ecran.p || (ecran.p = p), -2, -36, 304, 304); }
+    else {
+      ctx.fillStyle = '#d8fff6'; ctx.textAlign = quoi === 'code' ? 'left' : 'center'; ctx.textBaseline = 'middle';
+      if (quoi === 'code') { ctx.font = '700 22px monospace'; ['monde = refuge', 'pour = mes potes', 'clés = aucune', 'par : Elsaho'].forEach((l, i) => { if (t % 260 > i * 26 || k < 1) ctx.fillText(l, 26, 36 + i * 34); }); }
+      else { ctx.fillStyle = '#f4f1ea'; ctx.fillRect(24, 34, 252, 102); ctx.fillStyle = '#120d1a'; ctx.font = '800 25px Nunito, sans-serif'; quoi.split('|').forEach((l, i, L) => ctx.fillText(l, 150, 86 + (i - (L.length - 1) / 2) * 36)); }
+    }
+    ctx.fillStyle = 'rgba(8,30,34,.28)'; for (let y = (t * 0.6) % 12; y < 175; y += 12) ctx.fillRect(-30, y, 360, 4);
+    ctx.restore();
+  }
+  const BANDEROLE = ['7-banderole', 0.05, 0.948, 0.12, '#8b8f96'], STADE = { lieu: 'velodrome', nom: 'Stade Vélodrome', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.87 };
+  const AUVENT = ['6-auvent', 0.047, 0.948, 0.35, '#6a6664'], CENTRE = { lieu: 'valentine', nom: 'La Valentine', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.87 };
+  const SCENES = {
+    // ---------------- Prologue : le réveil d'Elsaho, puis le couloir ----------------
+    reveil: {
+      id: 'reveil', heros: 'elsaho', depart: 860, images: ['0a', '0b', '0d'],
+      // la galerie, puis les étagères de clés (même toit : on passe d'une image à l'autre sans trait), puis la porte ronde
+      decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 860, bouts: [['0a', 0, 1536], ['0b', 0, 845], ['0a', 845, 1536], ['0b', 0, 1536]] },
+      figurines: [
+        { id: 'tyzus', x: 1480, dir: 1 }, { id: 'tkn', x: 1640, dir: 1 },
+        { id: 'bena', x: 2980, dir: -1 },
+        { id: 'yohan', x: 3860, dir: 1 }, { id: 'banane', x: 4030, dir: 1 },
+        { id: 'mtn', x: 5130, dir: 1 }
+      ],
+      caisses: [['caisse', 1990, 98, 98], ['caisses', 2094, 112, 186], ['barricade', 3240, 290, 312, 3]],
+      planches: [[2370, -170, 220], [2650, -330, 220]],
+      pieces: [[2425, -225], [2535, -225], [2705, -385], [2815, -385], [2150, -256], [3590, -50, 1]],
+      debut(c) {
+        c.fig = 1; c.me.facing = 1; c.pose(['idle', 0]); c.noir(1, 0);
+        c.vue(880, -230, 1500); c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        const me = c.me, g = c.g;
+        yield 30;
+        yield c.dit('', 'Marseille. Plus un bruit. Plus une voiture. Même les pigeons sont immobiles.');
+        yield c.dit('', 'Quelqu\'un a tourné une clé… et toute la ville s\'est arrêtée.');
+        c.noir(0, 1.6); c.vue(850, -130, 640, 0.16);
+        yield 190;
+        yield c.dit('', 'Au Sanctuaire de Jade, l\'une de ces clés se met à trembler.');
+        for (let i = 0; i < 9; i++) { // tic… tac… de plus en plus vite
+          c.trem = 1 + i * 0.7; c.tour = i * 0.25; c.son('drum', i % 2); c.secoue(2 + i);
+          yield Math.max(6, 34 - i * 4);
+        }
+        c.son('parry'); c.son('ko'); c.secoue(22); if (!c.passe) g.flash = 9;
+        c.trem = 0; c.fig = 0;
+        c.objets.push(c.passe ? { x: me.x - 130, y: -10, rot: 0.12 } : { x: me.x - 40, y: -70, vx: -3.2, vy: -11, vr: -0.33, rot: 0 });
+        if (!c.passe) g.fx.burst(me.x, -65, '#ffd23f', 1.6);
+        c.pose(['hurt', 0]); yield 22;
+        c.pose(['ko', 3]); c.son('land'); yield 10;
+        c.pose(['ko', 5]); yield 40;
+        c.noir(1, 0.5); yield 45;
+        c.image('0d'); c.noir(0, 1.2); yield 80;
+        yield c.dit('elsaho', '… Ma tête. Combien de temps j\'ai dormi ?');
+        yield c.dit('elsaho', 'Attends. C\'est quoi, cette clé ?');
+        c.tremble(); c.son('parry');
+        yield c.dit('elsaho', 'Elle était dans MON dos ?!');
+        c.noir(1, 0.4); yield 30;
+        c.image(null); c.pose(null); c.vue(900, -200, 1300, 9); yield 12; c.noir(0, 0.6);
+        me.facing = 1; yield 20; c.vue(1560, -230, 1300, 0.35); yield 110;
+        yield c.dit('elsaho', 'Il y a quelqu\'un ? Hé !');
+        c.vue(900, -200, 1300, 0.6); yield 60;
+        yield c.dit('elsaho', 'Personne. Je connais ce couloir… La sortie est par là.');
+      },
+      // pendant la marche : consignes et réflexions, une seule fois chacune
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (!vu.bouge) { c.consigne(UT.App.touchOn ? 'Avance avec le joystick' : `Avance avec <b>${T('right')}</b>`); if (x > 1050) { vu.bouge = 1; c.consigne(''); } }
+        if (x > 1370) une('figs', () => c.pense('elsaho', 'Des figurines… grandeur nature. Avec une clé dans le dos, comme moi.'));
+        if (x > 1780 && !vu.saut) { c.consigne(`Saute avec <b>${T('jump')}</b>. Appuie deux fois pour aller plus haut !`); if (x > 2215) { vu.saut = 1; c.consigne(''); } }
+        if (x > 2330 && c.pieces.length > 1) une('or', () => c.pense('elsaho', 'Des centaines de clés… Une par habitant ?'));
+        if (x > 2960 && !vu.casse) { c.consigne(`Casse les caisses avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 3560) { vu.casse = 1; c.consigne(''); une('fort', () => c.pense('elsaho', 'Ok. Mes poings marchent encore.')); } }
+        // une figurine se retourne dans notre dos
+        const y = c.figs.find(f => f.id === 'yohan');
+        if (x > 4160) une('tourne', () => { y.trem = 1; UT.Audio.play('drum'); });
+        if (x > 4200 && y.trem) { y.trem = 0; c.figs.find(f => f.id === 'banane').dir = -1; UT.Audio.play('drum', 1); }
+        if (x > 4290) une('peur', () => c.pense('elsaho', 'Celle-là… elle regardait pas de l\'autre côté, tout à l\'heure ?'));
+        if (x > 4480) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, u = c.figs.find(f => f.id === 'mtn');
+        c.vue(4830, -150, 1000, 0.5);
+        yield c.vers(4640);
+        me.facing = 1; yield 20;
+        yield c.dit('elsaho', 'Hé ! Toi, là-bas !');
+        c.vue(5060, -90, 600, 0.5); yield 60;
+        yield c.dit('elsaho', 'Cette couronne… Unity ? C\'est toi ?');
+        for (let i = 0; i < 6; i++) { u.tour = i * 0.25; u.trem = 1; c.son('drum', i % 2); c.secoue(3 + i); yield 16 - i; }
+        u.trem = 0; u.vif = true; c.son('beam'); if (!c.passe) { c.g.flash = 5; c.g.fx.burst(u.x, -65, '#3fe6d2', 1.4); }
+        yield 30;
+        u.dir = -1; c.son('guard'); c.secoue(10); yield 34;
+        u.x0 = u.x; for (let i = 1; i <= 16; i++) { u.x = u.x0 - i * 5; u.y = -39 - Math.sin(i / 16 * Math.PI) * 46 + i / 16 * 39; yield 1; } // il saute de son socle
+        c.son('land'); c.secoue(8); yield 24;
+        yield c.dit('copie:mtn', '…');
+        c.vue(4830, -170, 960, 1.2); yield 20;
+        // la copie s'enfuit par la porte ronde, Elsaho la suit
+        const p = c.passeur('mtn', 'copie_mtn', u.x, -1); u.parti = true; c.son('jump');
+        yield* c.court(p, 4818, 26); yield* c.porte(p);
+        yield c.dit('elsaho', 'Hé ! Reviens ici !');
+        const h = c.passeur('elsaho', me.skinId, me.x, 1); me.cache = true;
+        yield* c.court(h, 4818, 26); c.noir(1, 0.7); yield* c.porte(h);
+      }
+    },
+    // ---------------- Chapitre 1 : les jardins, la nuit ----------------
+    jardins: {
+      id: 'jardins', soldats: [['h', 1640, 1400, 1920], ['g', 1860, 1400, 1930]], heros: 'elsaho', depart: 200, images: ['1a', '1-lanterne', '1-carton', '1-passerelle'], passerelle: ['1-passerelle', 0.112, 0.886],
+      decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 200, bouts: [['1a', 0, 1447], ['1a', 0, 945]] },
+      figurines: [{ id: 'banane', x: 640, dir: 1 }, { id: 'toumi', x: 800, dir: -1 }],
+      caisses: [['1-lanterne', 1010, 92, 128], ['1-carton', 1230, 132, 116], ['1-lanterne', 1960, 92, 128]],
+      planches: [[1420, -190, 210], [1690, -320, 210]],
+      pieces: [[1296, -175], [1525, -245], [1795, -375], [2006, -190]],
+      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(300, -230, 1300); c.garde = c.passeur('dadil', 'copie_dadil', 2560, 1); c.garde.anim = ['idle', 0]; c.garde.cle = true; c.joue(this.ouverture(c)); },
+      *ouverture(c) {
+        yield 20;
+        yield c.dit('', 'La nuit tombe d\'un coup, comme si quelqu\'un avait appuyé sur un bouton.');
+        c.noir(0, 1.4); c.vue(1150, -330, 1300, 0.12); yield 150;
+        yield c.dit('elsaho', 'Toutes les portes sont fermées. Bon. Si je peux pas sortir, je vais au bruit.');
+        c.vue(300, -220, 1200, 0.5); yield 50;
+        yield c.dit('', 'Clic. Clic. Clic.');
+        yield c.dit('elsaho', 'Une manette ? Ici ?');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 560) une('figs', () => c.pense('elsaho', 'Banane… Toumi… Même la nuit, ils bougent pas.'));
+        if (x > 1330 && !vu.sold) { c.consigne(`Des soldats ! Frappe-les avec <b>${T('attack')}</b>. Bouclier : passe derrière, ou attaque spéciale avec <b>${T('special')}</b>`); if (!UT.Soldats.vivants(c.g) || x > 2060) { vu.sold = 1; c.consigne(''); } }
+        if (x > 1160) une('carton', () => c.pense('elsaho', 'Des cartons de livraison. Il y a quelqu\'un qui commande à manger, ici ?'));
+        if (x > 2130) une('fin', () => c.joue(this.rencontre(c), () => c.termine(false)));
+      },
+      *rencontre(c) {
+        const me = c.me, d = c.garde;
+        c.vue(2380, -150, 1000, 0.5); yield c.vers(2240); me.facing = 1; yield 20;
+        d.dir = -1; c.son('guard'); c.secoue(6); yield 24;
+        yield c.dit('copie:dadil', 'COUVRE-FEU. RENTRE CHEZ TOI. ESPÈCE DE FION.');
+        yield c.dit('elsaho', '« Espèce de fion »… Ok, c\'est une copie de Dadil. Même vide, il a gardé son expression préférée.');
+        c.vue(2520, -90, 620, 0.6); yield 40;
+        yield c.dit('copie:dadil', 'TU M\'ÉCOUTES ? ESPÈCE DE FION. ESPÈCE DE FION. ESPÈCE DE FION.');
+        yield c.dit('copie:dadil', 'ALERTE. J\'APPELLE. LA PATROUILLE.');
+        c.vue(2380, -170, 1000, 1.2); yield 14;
+        yield* c.court(d, 2860, 34);
+        yield c.dit('elsaho', 'Ok, là je le frappe avec plaisir.');
+        yield* this.suit(c, 2860);
+      },
+      // le héros sort du décor en courant
+      *suit(c, x) { const h = c.passeur('elsaho', c.me.skinId, c.me.x, 1); c.me.cache = true; c.noir(1, 0.9); yield* c.court(h, x, 50); }
+    },
+    ronde: {
+      id: 'ronde', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        yield c.dit('elsaho', 'Fini de courir. Alors, elle est où, ta patrouille ?');
+        c.vue(415, -100, 640, 0.7); yield 46;
+        yield c.dit('copie:dadil', 'LA PATROUILLE. C\'EST MOI. ESPÈCE DE FION.');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+      }
+    },
+    // ---------------- Chapitre 1 : la chambre de Tyzus, dans le temple ----------------
+    chambre: {
+      id: 'chambre', heros: 'elsaho', depart: 170, images: ['1a', '1b', '1d', '1-barriere', '1-debris', '1-assiettes', '1-carton'], debris: '1-debris',
+      // le bout des jardins, puis la chambre (même toit, même pilier)
+      decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 170, bouts: [['1a', 905, 1447], ['1b', 0, 1536]] },
+      caisses: [['1-barriere', 600, 270, 316, 3], ['1-carton', 990, 132, 116], ['1-assiettes', 1126, 124, 168]],
+      pieces: [[1056, -175], [1188, -230], [2290, -50, 1]],
+      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(400, -220, 1300); const t = c.ty = c.passeur('tyzus', 'tyzus_base', 1960, 1); t.anim = ['crouch', 1]; t.cle = true; c.joue(this.ouverture(c)); },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('', 'Clic. Clic. Clic. Clic.');
+        yield c.dit('elsaho', 'Le bruit vient de là-dedans. Et quelqu\'un a tout bouché avec des cartons.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (!vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0)) { vu.casse = 1; c.consigne(''); c.pense('elsaho', 'C\'est… une chambre ? Dans un temple ?'); } }
+        if (x > 1110) une('pile', () => c.pense('elsaho', 'Des assiettes jusqu\'au plafond. Il est là depuis combien de temps ?'));
+        if (x > 1400) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, t = c.ty;
+        c.vue(1760, -150, 1000, 0.5); yield c.vers(1640); me.facing = 1; yield 20;
+        yield c.dit('tyzus', 'Ferme la porte. Y a de la lumière qui rentre.');
+        c.vue(1940, -90, 640, 0.5); yield 50;
+        yield c.dit('elsaho', 'Tyzus ! C\'est toi, le vrai ! T\'es réveillé ?');
+        c.noir(1, 0.4); yield 30; c.image('1d'); c.noir(0, 0.8); yield 50;
+        yield c.dit('tyzus', 'Réveillé ? J\'ai pas dormi depuis quatorze jours.');
+        yield c.dit('elsaho', 'Quatorze… T\'as mangé, au moins ?');
+        yield c.dit('tyzus', 'Pas le temps. Le Maître m\'a dit : « garde le jeton, et ne fais aucune pause ». Alors j\'en fais pas.');
+        yield c.dit('elsaho', 'Même quand t\'as vraiment, vraiment besoin d\'une pause ?');
+        yield c.dit('tyzus', '… On va pas parler de ça.');
+        yield c.dit('elsaho', 'Il est beau, ton jeton. Je peux le voir ?');
+        c.tremble(); c.son('parry');
+        yield c.dit('tyzus', 'TOUCHE PAS À MON JETON !');
+        c.noir(1, 0.3); yield 22; c.image(null); c.vue(1800, -170, 1000, 9); yield 10; c.noir(0, 0.4);
+        t.anim = ['idle', 0]; t.dir = -1; c.son('land'); yield 30;
+        yield* c.court(t, 2500, 40);
+        yield c.dit('elsaho', 'Mais… reviens ! T\'as une clé dans le dos !');
+        yield* SCENES.jardins.suit(c, 2500);
+      }
+    },
+    duel: {
+      id: 'duel', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        yield c.dit('elsaho', 'Ty, je veux pas ton jeton. Je veux juste t\'enlever cette clé.');
+        c.vue(415, -100, 640, 0.7); yield 46;
+        yield c.dit('tyzus', 'C\'est exactement ce que dirait quelqu\'un qui veut mon jeton.');
+        c.secoue(12); c.son('parry');
+        yield c.dit('tyzus', 'TOUT LE MONDE VEUT MON JETON !');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+      }
+    },
+    // ---------------- Chapitre 2 : l'Urban, on nous attend pour le foot en salle ----------------
+    urban: {
+      id: 'urban', soldats: [['g', 1800, 1580, 2170], ['h', 2050, 1580, 2170]], habitants: [[4, 580, 1]], heros: 'elsaho', depart: 260, images: ['2a', '2-sac', '2-cage', '2-mur', '2-debris', '2-passerelle', '2d1'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
+      decor: { lieu: 'urban', nom: 'Urban Soccer', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, fondu: 0.803, depart: 260, bouts: [['2a', 0, 1436], ['2a', 0, 1536]] },
+      figurines: [{ id: 'bena', x: 960, dir: 1 }, { id: 'nasta', x: 1120, dir: -1 }],
+      caisses: [['2-sac', 720, 116, 138], ['2-cage', 1330, 214, 146], ['2-mur', 2210, 270, 300, 3]],
+      planches: [[1620, -210, 220], [1890, -340, 220]],
+      pieces: [[1437, -205], [1680, -265], [1780, -265], [2000, -395], [2590, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(320, -220, 1200);
+        c.ty = c.passeur('tyzus', 'tyzus_base', 110, 1); c.ty.anim = ['idle', 0];
+        c.yac = c.passeur('yac6', 'yac6_base', 2980, -1); c.yac.anim = ['idle', 0]; c.yac.cle = true;
+        c.manox = c.passeur('yohan', 'yohan_base', 3130, -1); c.manox.anim = ['idle', 0]; c.manox.cle = true;
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'L\'Urban. Combien de fois on a joué ici…');
+        yield c.dit('tyzus', 'Vas-y devant. Moi, je ferme juste les yeux deux secondes.');
+        c.ty.anim = ['ko', 5]; c.son('land'); c.secoue(5); yield 30;
+        yield c.dit('', 'Zzzzzz.');
+        yield c.dit('elsaho', 'Quatorze jours. Bon. Il l\'a mérité.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 860) une('figs', () => c.pense('elsaho', 'Des copies de Bena et Nasta, pas encore remontées. Toyran les prépare d\'avance.'));
+        if (x > 1500) une('cri', () => { c.pense('yohan', 'MAIS ILS SONT OÙ ?! ÇA FAIT DES HEURES !'); UT.Audio.play('parry'); });
+        if (x > 1960 && !vu.casse) { c.consigne(`Casse le mur avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2490) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2650) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me;
+        c.vue(2930, -150, 1000, 0.5); yield c.vers(2790); me.facing = 1; yield 16;
+        yield c.dit('yohan', 'AH ! Enfin ! T\'as vu l\'heure ?!');
+        yield c.dit('elsaho', 'Manox ! Yac ! Vous êtes vivants !');
+        yield c.dit('yohan', 'Vivants, et EN RETARD ! On vous attend depuis tout à l\'heure pour le foot en salle !');
+        yield c.dit('yac6', 'Du calme, mon petit. L\'Ancien a déjà attendu bien plus longtemps que ça. Un jour, en plein hiver…');
+        c.son('fart'); c.secoue(12);
+        yield c.dit('', 'PROOOOUT.');
+        c.noir(1, 0.25); yield 18; c.image('2d1'); c.noir(0, 0.35); yield 20;
+        yield c.dit('yac6', 'Oh là là. Elsaho. Sérieusement ?');
+        yield c.dit('elsaho', 'Quoi ? Mais c\'est pas moi !');
+        c.tremble();
+        yield c.dit('yohan', 'T\'ARRIVES EN RETARD, ET EN PLUS TU PÈTES ?!');
+        yield c.dit('elsaho', 'Le nuage est derrière LUI ! Il est vert ! On le voit !');
+        yield c.dit('yac6', 'Un Ancien ne ment jamais.');
+        c.noir(1, 0.3); yield 22; c.image(null); c.vue(2960, -170, 1000, 9); yield 10; c.noir(0, 0.4); yield 20;
+        yield c.dit('elsaho', 'Écoutez-moi. Toute la ville est figée. Et vous avez une clé dans le dos !');
+        yield c.dit('yohan', 'C\'est l\'excuse la plus nulle que j\'aie jamais entendue.');
+        yield c.dit('yohan', 'Sur le terrain ! Tu joues contre Yac. MAINTENANT !');
+        const y = c.yac, m = c.manox; m.dir = y.dir = 1; c.son('jump');
+        for (let i = 0; i < 44; i++) { m.anim = y.anim = null; m.x += 12; y.x += 12; m.pas++; y.pas++; yield 1; }
+        yield* SCENES.jardins.suit(c, 3560);
+      }
+    },
+    terrain: {
+      id: 'terrain', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.manox = c.passeur('yohan', 'yohan_base', 640, -1); c.manox.anim = ['idle', 0]; c.manox.cle = true; c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(520, -120, 760, 0.7); yield 46;
+        yield c.dit('yohan', 'Je compte les points. Le premier qui pète est éliminé.');
+        c.son('fart'); c.secoue(12);
+        yield c.dit('', 'PROOOOUT.');
+        yield c.dit('yac6', 'Elsaho, franchement…');
+        yield c.dit('elsaho', 'MAIS C\'EST LUI !');
+        yield c.dit('yac6', 'En garde, mon petit. L\'Ancien va te donner une leçon.');
+        yield* c.court(c.manox, 1200, 40);
+        c.vue(0, -190, 1300, 0.9); yield 30;
+      }
+    },
+    // ---------------- Chapitre 2 : le plateau de débat ----------------
+    debat: {
+      id: 'debat', heros: 'elsaho', depart: 170, images: ['2a', '2b', '2-sac', '2-pupitre', '2-mur', '2-debris', '2-passerelle'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
+      decor: { lieu: 'urban', nom: 'Urban Soccer', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, fondu: 0.803, depart: 170, bouts: [['2a', 880, 1436], ['2b', 0, 1536]] },
+      caisses: [['2-mur', 520, 270, 300, 3], ['2-sac', 960, 116, 138], ['2-pupitre', 1860, 104, 118]],
+      planches: [[1130, -250, 220]],
+      pieces: [[1018, -195], [1190, -305], [1290, -305]],
+      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(380, -220, 1250); const m = c.manox = c.passeur('yohan', 'yohan_base', 2040, -1); m.anim = ['idle', 0]; m.cle = true; c.joue(this.ouverture(c)); },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('yohan', 'Un, deux. Un, deux. Test micro. J\'AI JAMAIS PERDU. Ok, le micro marche.');
+        yield c.dit('elsaho', 'Il s\'est vraiment installé un plateau télé…');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (!vu.casse) { c.consigne(`Casse le mur avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0)) { vu.casse = 1; c.consigne(''); } }
+        if (x > 930) une('gradins', () => c.pense('elsaho', 'Des projecteurs, des gradins… et personne dedans.'));
+        if (x > 1440) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, m = c.manox;
+        c.vue(1700, -190, 1260, 0.5); yield c.vers(1690); me.facing = 1; yield 16;
+        yield c.dit('yohan', 'Mesdames et messieurs, bienvenue au grand débat ! Question du jour : est-ce que j\'ai déjà perdu ?');
+        yield c.dit('elsaho', 'Y a personne, Manox.');
+        yield c.dit('yohan', 'Réponse : NON. Débat terminé. J\'ai gagné.');
+        c.vue(1960, -90, 680, 0.6); yield 36;
+        yield c.dit('elsaho', 'T\'as une clé dans le dos. Quelqu\'un te contrôle.');
+        yield c.dit('yohan', 'Personne me contrôle. C\'est MOI qui contrôle la clé.');
+        yield c.dit('elsaho', 'Ça veut rien dire.');
+        yield c.dit('yohan', 'Tu vois ? T\'as déjà plus d\'arguments.');
+        c.secoue(10); c.son('parry'); c.vue(1860, -170, 1000, 1.2);
+        yield c.dit('yohan', 'Les mots, c\'est fait. Maintenant, les poings !');
+        yield* c.court(m, 2500, 34);
+        yield c.dit('elsaho', 'J\'aurais dû rester dormir avec Tyzus.');
+        yield* SCENES.jardins.suit(c, 2500);
+      }
+    },
+    plateau: {
+      id: 'plateau', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(440, -100, 640, 0.7); yield 46;
+        yield c.dit('yohan', 'Je te préviens : j\'ai jamais perdu. Jamais. Demande à n\'importe qui.');
+        yield c.dit('elsaho', 'Ils sont tous figés, Manox.');
+        yield c.dit('yohan', 'Donc personne dit le contraire !');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+      }
+    },
+    // ---------------- Chapitre 3 : la cité Air Bel, le tribunal de Nadir ----------------
+    airbel: {
+      id: 'airbel', soldats: [['c', 1540, 1440, 1580]], habitants: [[2, 520, 1], [1, 1225, -1], [4, 1950, -1]], heros: 'elsaho', depart: 330, images: ['3a', '3b', '3-banc', '3-palettes', '3-dossiers', '3-barrage', '3-debris', '3-plateau', '3d1'], debris: '3-debris', passerelle: ['3-plateau', 0.19, 0.807, 0.785, '#c9992f'],
+      decor: { lieu: 'cite', nom: 'La Cité Air Bel', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 330, bouts: [['3a', 0, 1455], ['3b', 0, 1536]] },
+      caisses: [['3-banc', 700, 196, 70], ['3-palettes', 1000, 150, 102], ['3-dossiers', 1290, 112, 80], ['3-barrage', 1610, 250, 244, 3]],
+      planches: [[1130, -215, 170], [1380, -350, 170]],
+      pieces: [[798, -125], [1075, -160], [1215, -275], [1430, -410], [1500, -410], [1990, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(420, -240, 1300);
+        c.yac = c.passeur('yac6', 'yac6_base', 200, 1); c.manox = c.passeur('yohan', 'yohan_base', 90, 1); c.yac.anim = c.manox.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Air Bel. J\'ai jamais vu la cité aussi calme.');
+        yield c.dit('', '« SILENCE DANS LA SALLE ! AFFAIRE SUIVANTE ! »');
+        yield c.dit('elsaho', 'Ça, c\'est la voix de Nadir.');
+        yield c.dit('yac6', 'Un procès ? L\'Ancien a déjà été témoin, mon petit. J\'avais rien vu. C\'était très bien.');
+        yield c.dit('yohan', 'On a rendez-vous à quelle heure ? Il est quelle heure ? ON EST EN RETARD ?!');
+        yield c.dit('elsaho', 'Je passe devant. Suivez-moi.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 400) une('livreur', () => c.pense('elsaho', 'Un livreur. Figé avec sa commande. Elle doit être froide.'));
+        if (x > 640) une('bancs', () => c.pense('elsaho', 'Des bancs, des palettes… Il a construit son tribunal avec ce qu\'il a trouvé.'));
+        if (x > 1190) une('dossiers', () => c.pense('elsaho', '« Affaire Ngako ». « Affaire Bena ». Il y a un dossier pour chaque Toy.'));
+        if (x > 1420 && !vu.casse) { c.consigne(`Casse le barrage avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1880) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2110) une('fin', () => { c.consigne(''); c.joue(this.proces(c), () => c.termine(false)); });
+      },
+      *proces(c) {
+        const me = c.me, n = c.passeur('tkn', 'tkn_base', 2760, -1); n.anim = ['idle', 0]; n.cle = true;
+        c.vue(2610, -230, 1240, 0.5); yield c.vers(2360); me.facing = 1; yield 20;
+        yield c.dit('tkn', 'Silence dans la salle !');
+        yield c.dit('elsaho', 'Nadir, y a que des mannequins, dans ta salle.');
+        yield c.dit('tkn', 'Et ils se tiennent très bien, EUX.');
+        c.yac.x = 1860; c.manox.x = 1960; yield* c.court(c.manox, 2250, 26); c.manox.anim = ['idle', 0]; yield* c.court(c.yac, 2140, 22); c.yac.anim = ['idle', 0];
+        yield c.dit('yohan', 'ON EST À L\'HEURE ! NOTEZ-LE !');
+        yield c.dit('tkn', 'C\'est noté. Accusés, à la barre !');
+        c.noir(1, 0.3); yield 22; c.image('3d1'); c.noir(0, 0.4); yield 24;
+        yield c.dit('tkn', 'Monsieur Elsaho ! Sortie de vitrine sans autorisation ! Quatre clés cassées ! Et un pet en salle fermée !');
+        c.tremble(); c.son('parry');
+        yield c.dit('elsaho', 'QUOI ?! Mais le pet, c\'est LUI !');
+        yield c.dit('yac6', 'Je confirme tout, monsieur l\'avocat. J\'étais là. C\'était terrible.');
+        yield c.dit('elsaho', 'T\'es accusé AVEC MOI, Yac !');
+        c.tremble();
+        yield c.dit('tkn', 'Assez ! Faites entrer les témoins !');
+        c.noir(1, 0.4); yield 30;
+      }
+    },
+    audience: {
+      id: 'audience', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.nadir = c.passeur('tkn', 'tkn_base', -40, 1); c.nadir.anim = ['idle', 0]; c.nadir.cle = true; c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(330, -120, 860, 0.7); yield 46;
+        yield c.dit('copie:toumi', 'J\'AI TOUT VU. J\'ÉTAIS PAS LÀ.');
+        yield c.dit('copie:bena', 'IL EST COUPABLE. DE QUOI ? JE SAIS PAS.');
+        yield c.dit('elsaho', 'Super, les témoins.');
+        c.nadir.dir = -1;
+        yield c.dit('tkn', 'La défense n\'a rien à dire ? Alors la parole est aux poings !');
+        yield* c.court(c.nadir, 1150, 44);
+        c.vue(0, -190, 1300, 0.9); yield 30;
+      }
+    },
+    // ---------------- Chapitre 3 : sur le toit de la Picasso ----------------
+    toit: {
+      id: 'toit', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(115, 40, 1650); c.g.fighters[1].cache = true; c.joue(this.entree(c)); },
+      *entree(c) {
+        const b = c.g.fighters[1];
+        yield 14; c.son('klaxon'); c.noir(0, 0.7); yield 70;
+        yield c.dit('elsaho', 'NADIR ! POURQUOI JE SUIS SUR LE TOIT ?!');
+        yield c.dit('tkn', 'Y a que cinq places ! Mon dossier est devant. Et lui, il a mis sa ceinture !');
+        c.noir(1, 0.25); yield 18; c.image('3d2'); c.noir(0, 0.35); yield 24;
+        yield c.dit('yohan', 'PLUS VITE ! ON VA ÊTRE EN RETARD !');
+        yield c.dit('tyzus', 'Je dormais, moi ! Je dormais SI BIEN !');
+        c.son('fart'); c.secoue(12); c.tremble();
+        yield c.dit('', 'PROOOOUT.');
+        yield c.dit('yac6', 'Elsaho, enfin ! On est dans une voiture !');
+        yield c.dit('elsaho', 'JE SUIS DEHORS !');
+        yield c.dit('yohan', '… Attends. Il est dehors. Donc c\'est pas lui. Donc c\'est…');
+        yield c.dit('yac6', 'Le vent, mon petit. Le vent ramène tout.');
+        yield c.dit('yohan', 'Ah oui. Logique.');
+        c.noir(1, 0.25); yield 18; c.image(null); c.vue(60, -60, 1150, 9); yield 10; c.noir(0, 0.35); yield 24;
+        const p = c.passeur('banane', 'copie_banane', b.x, -1); p.anim = ['idle', 0];
+        for (let i = 0; i <= 30; i++) { p.dy = -900 * (1 - i / 30) ** 1.4; yield 1; }
+        p.dy = 0; c.son('land'); c.secoue(16); yield 24;
+        yield c.dit('copie:banane', 'LIVRAISON. PAR AVION.');
+        yield c.dit('elsaho', 'Nadir, on a un passager !');
+        yield c.dit('tkn', 'Il a pas de ticket ! Vire-le ! Et attention aux DOS D\'ÂNE !');
+        c.passeurs.length = 0; c.vue(20, 60, 1560, 0.9); yield 40;
+      }
+    },
+    // ---------------- Chapitre 4 : la promenade du port, les pigeons figés ----------------
+    port: {
+      id: 'port', soldats: [['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850]], habitants: [[7, 520, -1], [8, 860, -1], [5, 2150, 1]], heros: 'elsaho', depart: 360, images: ['4a', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
+      decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 360, bouts: [['4a', 0, 1461], ['4a', 0, 1536]] },
+      caisses: [['4-transat', 660, 132, 54], ['4-conteneur', 930, 300, 118], ['4-statue', 1880, 150, 186], ['4-grille', 2290, 320, 288, 3]],
+      planches: [[1310, -230, 200], [1580, -360, 200]],
+      pieces: [[1020, -175], [1140, -175], [1370, -285], [1450, -285], [1640, -415], [1720, -415], [1955, -245], [2662, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(430, -240, 1300);
+        c.nadir = c.passeur('tkn', 'tkn_base', 230, 1); c.manox = c.passeur('yohan', 'yohan_base', 120, 1); c.nadir.anim = c.manox.anim = ['idle', 0];
+        c.g1 = c.passeur('branlyx', 'copie_branlyx', 3020, -1); c.g2 = c.passeur('nasta', 'copie_nasta', 3160, -1);
+        for (const p of [c.g1, c.g2]) { p.anim = ['idle', 0]; p.cle = true; }
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'La mer. Elle bouge plus. On dirait du verre.');
+        yield c.dit('yohan', 'ON EST ARRIVÉS À L\'HEURE ! C\'est le plus beau jour de ma vie.');
+        yield c.dit('tkn', 'Unity est au bout du quai. Dans mon dossier, il a coché « Roi » dans la case « Métier ».');
+        yield c.dit('elsaho', 'Restez derrière moi.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 600) une('transat', () => c.pense('elsaho', 'Un transat face à la mer. Lui, au moins, il prend des pauses.'));
+        if (x > 820) une('pecheur', () => c.pense('elsaho', 'Un pêcheur figé. Bon, lui, ça change pas grand-chose.'));
+        if (x > 1260) une('palette', () => c.pense('elsaho', 'Les grues se sont arrêtées net. Ça fait un bon escalier.'));
+        if (x > 1800) une('statue', () => c.pense('elsaho', 'Une statue de pigeon. Avec une couronne. Ok, c\'est bien chez Unity.'));
+        if (x > 2060 && !vu.casse) { c.consigne(`Casse la grille avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2620) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2730) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me;
+        c.vue(2950, -170, 1040, 0.5); yield c.vers(2840); me.facing = 1; yield 16;
+        yield c.dit('copie:nasta', 'HALTE. AUDIENCE ROYALE. SUR RENDEZ-VOUS.');
+        yield c.dit('copie:branlyx', 'T\'ES OÙ. T\'ES OÙ. RÉPONDS. T\'ES OÙ.');
+        yield c.dit('elsaho', 'Juste devant toi.');
+        yield c.dit('copie:branlyx', 'T\'ES OÙ.');
+        c.nadir.x = 2380; yield* c.court(c.nadir, 2738, 26); c.nadir.anim = ['idle', 0];
+        yield c.dit('tkn', 'Mon client a rendez-vous. Je viens de l\'écrire dans mon agenda.');
+        c.secoue(8); c.son('parry');
+        yield c.dit('copie:nasta', 'RENDEZ-VOUS REFUSÉ.');
+        c.g1.anim = c.g2.anim = null; c.g1.dir = c.g2.dir = 1; c.son('jump');
+        for (let i = 0; i < 40; i++) { c.g1.x += 12; c.g2.x += 12; c.g1.pas++; c.g2.pas++; yield 1; }
+        yield c.dit('elsaho', 'Tu viens te battre, Nadir ?');
+        yield c.dit('tkn', 'Pour le pouvoir de l\'amitié. Et parce que c\'est facturé à l\'heure.');
+        yield* SCENES.jardins.suit(c, 3440);
+      }
+    },
+    // l'arène du port a la mer à gauche : on y arrive en sautant d'un bateau, pas en courant sur l'eau
+    gardes: {
+      id: 'gardes', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-300, -230, 1100); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* this.saute(c);
+        c.vue(400, -120, 860, 0.7); yield 46;
+        yield c.dit('copie:branlyx', '37 APPELS EN ABSENCE. T\'ES OÙ.');
+        c.vue(80, -170, 1200, 0.8); yield 30;
+        yield c.dit('elsaho', 'Même en copie, il nous harcèle.');
+        c.vue(100, -190, 1300, 0.9); yield 34;
+      },
+      *saute(c) {
+        const me = c.me, x = me.x; me.cache = true; const h = c.passeur('elsaho', me.skinId, x - 330, 1); h.anim = ['jump', 2]; h.dy = -620;
+        yield 12; c.noir(0, 0.5); c.son('jump');
+        for (let i = 1; i <= 36; i++) { h.x = x - 330 + 330 * i / 36; h.dy = -620 * (1 - (i / 36) ** 2) - Math.sin(i / 36 * Math.PI) * 60; if (i === 20) h.anim = ['fall', 0]; yield 1; }
+        h.dy = 0; c.son('land'); c.secoue(7); h.anim = ['land', 0]; yield 12; c.passeurs.splice(c.passeurs.indexOf(h), 1); me.cache = false; yield 14;
+      }
+    },
+    // ---------------- Chapitre 4 : la salle du trône ----------------
+    trone: {
+      id: 'trone', heros: 'elsaho', depart: 170, images: ['4a', '4b', '4d1', '4-grille', '4-debris', '4-statue', '4-transat'], debris: '4-debris',
+      decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 170, bouts: [['4a', 800, 1461], ['4b', 0, 1536]] },
+      caisses: [['4-grille', 560, 320, 288, 3], ['4-statue', 1010, 150, 186]],
+      pieces: [[1085, -250], [940, -60], [1260, -60]],
+      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1300); const u = c.roi = c.passeur('mtn', 'mtn_base', 2010, 1); u.anim = ['idle', 0]; c.joue(this.ouverture(c)); },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Encore une grille. Il veut vraiment voir personne.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (!vu.casse) { c.consigne(`Casse la grille avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 890) { vu.casse = 1; c.consigne(''); } }
+        if (x > 1200) une('trones', () => c.pense('elsaho', 'Deux trônes. Un en or… et un plein de poussière.'));
+        if (x > 1520) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, u = c.roi;
+        c.vue(1850, -190, 1160, 0.5); yield c.vers(1730); me.facing = 1; yield 16;
+        yield c.dit('elsaho', 'Unity !');
+        c.noir(1, 0.35); yield 26; c.image('4d1'); c.noir(0, 0.8); yield 60;
+        yield c.dit('mtn', 'Tu vois ce trône ? Il est pour elle. Pour Fatima Boost.');
+        yield c.dit('mtn', 'Je garde la place au chaud. Enfin, au froid. Elle est jamais venue.');
+        yield c.dit('elsaho', 'Et tu penses que Toyran va la faire venir ?');
+        yield c.dit('mtn', 'Il a promis. J\'ai donné ma signature, il a donné sa parole.');
+        c.noir(1, 0.35); yield 26; c.image(null); c.vue(1880, -150, 900, 9); yield 10; c.noir(0, 0.5); u.dir = -1; yield 26;
+        yield c.dit('elsaho', 'Attends… T\'as pas de clé dans le dos.');
+        yield c.dit('mtn', 'Non. Un roi, on le remonte pas. Il se trompe tout seul.');
+        yield c.dit('elsaho', 'Il a figé toute la ville, Unity ! Même tes pigeons !');
+        c.secoue(10); c.son('parry');
+        yield c.dit('mtn', 'Encore un combat, et il me la rend. Alors ce combat… ce sera toi.');
+        yield* c.court(u, 2420, 38);
+        yield* SCENES.jardins.suit(c, 2420);
+      }
+    },
+    roi: {
+      id: 'roi', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-300, -230, 1100); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* SCENES.gardes.saute(c);
+        c.vue(502, -110, 680, 0.7); yield 46;
+        yield c.dit('mtn', 'Au Sanctuaire, t\'as battu ma copie. Félicitations. Elle savait même pas lancer un pigeon.');
+        c.vue(120, -170, 1200, 0.8); yield 30;
+        yield c.dit('elsaho', 'Je veux pas te battre. Je veux te ramener.');
+        yield c.dit('mtn', 'Alors gagne.');
+        c.vue(100, -190, 1300, 0.8); yield 36;
+      }
+    },
+    // ---------------- Chapitre 5 : l'arrivée aux Caillols ----------------
+    caillols: {
+      id: 'caillols', soldats: [['h', 1580, 1340, 1930], ['g', 1860, 1340, 1930]], habitants: [[3, 630, 1], [4, 940, 1], [1, 2235, -1]], heros: 'elsaho', depart: 400, images: ['5a', '5-banc', '5-abri', '5-barriere', '5-debris', '5-poutre'], debris: '5-debris', passerelle: ['5-poutre', 0.16, 0.838, 0.65, '#75787c'],
+      decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 400, bouts: [['5a', 0, 1536], ['5a', 0, 1536]] },
+      caisses: [['5-banc', 700, 180, 54], ['5-abri', 1010, 300, 199], ['5-banc', 1960, 180, 54], ['5-barriere', 2330, 340, 212, 3]],
+      planches: [[1400, -300, 210], [1690, -240, 210]],
+      pieces: [[790, -110], [1100, -255], [1220, -255], [1460, -355], [1550, -355], [1750, -295], [1840, -295], [2050, -110], [2760, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
+        c.unity = c.passeur('mtn', 'mtn_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 150, 1); c.unity.anim = c.yac.anim = ['idle', 0];
+        c.toumi = c.passeur('toumi', 'toumi_base', 3230, -1); c.toumi.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Les Caillols. Même le tram est figé.');
+        yield c.dit('yac6', 'Il a toujours été comme ça, mon petit. C\'est pas Toyran, c\'est la ligne.');
+        yield c.dit('mtn', 'L\'espion est ici, dans la bande à Ngako. Méfie-toi de tout le monde.');
+        yield c.dit('elsaho', 'Même de vous ?');
+        yield c.dit('yac6', 'Surtout de toi. Après ce que t\'as fait dans la Picasso…');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 560) une('papi', () => c.pense('elsaho', 'Tenez bon, monsieur. Je reviens vous réveiller.'));
+        if (x > 960) une('abri', () => c.pense('elsaho', 'Prochain tram : jamais. Bon. Je passe par-dessus.'));
+        // Nasta traverse la rue en riant et disparaît
+        if (x > 1850) une('nasta', () => { c.nasta = c.passeur('nasta', 'nasta_base', x - 900, 1); c.nasta.cle = true; c.pense('nasta', 'HAHAHAHA ! Moi, j\'échange TOUT contre du lait ! HAHAHAHA !'); });
+        if (c.nasta) { c.nasta.x += 14; c.nasta.pas++; if (c.nasta.x > x + 1100) { c.passeurs.splice(c.passeurs.indexOf(c.nasta), 1); c.nasta = null; vu.parti = 1; } }
+        if (vu.parti) une('apresNasta', () => c.pense('elsaho', '… C\'était Nasta, ça ?'));
+        if (x > 2120 && !vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2690) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2830) une('fin', () => { c.consigne(''); if (c.nasta) { c.passeurs.splice(c.passeurs.indexOf(c.nasta), 1); c.nasta = null; } c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, t = c.toumi;
+        c.vue(3060, -170, 1040, 0.5); yield c.vers(2960); me.facing = 1; yield 16;
+        yield c.dit('toumi', 'Elsaho ! Mon frère ! Enfin quelqu\'un de normal !');
+        yield c.dit('elsaho', 'Toumi ! T\'es pas figé, toi ?');
+        yield c.dit('toumi', 'Moi ? Non. Aucune clé. Rien du tout. Regarde pas derrière moi, j\'ai mal au dos.');
+        c.vue(3190, -90, 640, 0.6); yield 40;
+        yield c.dit('elsaho', 'T\'as mal au dos ?');
+        yield c.dit('toumi', 'Très mal. C\'est… l\'âge.');
+        c.vue(3060, -170, 1040, 0.9); c.unity.x = 2560; yield* c.court(c.unity, 2830, 26); c.unity.anim = ['idle', 0];
+        yield c.dit('mtn', 'T\'as vingt ans, Toumi.');
+        c.son('parry'); c.secoue(10); t.dir = 1; yield 20;
+        yield c.dit('toumi', 'Attention ! Des copies ! Je vous laisse, je… je surveille l\'arbre !');
+        t.anim = null; for (let i = 0; i < 26; i++) { t.x += 13; t.pas++; yield 1; }
+        yield* SCENES.jardins.suit(c, 3560);
+      }
+    },
+    place: {
+      id: 'place', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(320, -120, 860, 0.7); yield 46;
+        yield c.dit('copie:ngako', 'MA TENUE. EST MIEUX. QUE LA TIENNE.');
+        yield c.dit('copie:bena', 'JE SUIS AVEC VOUS. CONTRE VOUS. ERREUR.');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+        yield c.dit('elsaho', 'Même la copie de Bena sait pas dans quel camp elle est.');
+      }
+    },
+    // ---------------- Chapitre 5 : la course contre Ngako, au Stade de la Pomme ----------------
+    // une image sur deux est en miroir : le ciel et la piste se suivent sans coupure
+    course: {
+      id: 'course', heros: 'elsaho', depart: 420, images: ['5f', '5-haie', '5d1'], fin: 9800, arret: 5650,
+      decor: { lieu: 'pomme', nom: 'Stade de la Pomme', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 420, bouts: [['5f', 0, 1536], ['5f', 0, 1536, true], ['5f', 0, 1536], ['5f', 0, 1536, true], ['5f', 0, 1536], ['5f', 0, 1536, true]] },
+      caisses: [1350, 2100, 2850, 3600, 4300, 5000, 6500, 7200, 7900, 8700].map(x => ['5-haie', x, 104, 72]),
+      peint(ctx) { // lignes de départ et d'arrivée, peintes sur la piste
+        ctx.fillStyle = '#f3ecd8'; ctx.fillRect(484, -165, 9, 330);
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 14; j++) { ctx.fillStyle = (i + j) % 2 ? INK : '#f3ecd8'; ctx.fillRect(this.fin + i * 24, -168 + j * 24, 24, 24); }
+      },
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(620, -230, 1300);
+        c.ngako = c.passeur('ngako', 'ngako_base', 560, 1); c.ngako.anim = ['idle', 0]; c.ngako.cle = true;
+        c.r = { parti: false, aide: 1 };
+        c.joue(this.ouverture(c), () => { c.r.parti = true; });
+      },
+      *ouverture(c) {
+        const n = c.ngako;
+        yield 16; c.noir(0, 0.9); yield 40;
+        yield c.dit('elsaho', 'Ngako ! Arrête-toi deux secondes !');
+        n.dir = -1;
+        yield c.dit('ngako', 'Je peux pas. Si je m\'arrête, les gens vont voir que ma veste est froissée.');
+        yield c.dit('elsaho', 'Y a PERSONNE, Ngako.');
+        c.noir(1, 0.3); yield 22; c.image('5d1'); c.noir(0, 0.35); yield 40;
+        yield c.dit('ngako', 'Tu veux me parler ? Rattrape-moi !');
+        yield c.dit('elsaho', 'Attends… j\'ai… un point… de côté…');
+        c.noir(1, 0.3); yield 22; c.image(null); n.dir = 1; c.vue(620, -210, 1300, 9); yield 10; c.noir(0, 0.35); yield 20;
+        yield c.dit('ngako', 'Une course jusqu\'à la ligne d\'arrivée. Si tu gagnes, je t\'écoute.');
+        yield* this.depart(c);
+      },
+      *depart(c) {
+        const dire = t => { if (!c.passe) c.ecrit('', t); };
+        dire('À vos marques…'); c.son('count'); yield 55;
+        dire('Prêts…'); c.son('count'); yield 50;
+        dire('PARTEZ !'); c.son('go'); yield 12;
+      },
+      marche(c) {
+        const r = c.r, n = c.ngako, me = c.me, T = UT.Story.touche; if (!r.parti) return;
+        const avance = n.x - me.x, dur = { calme: 0.93, normal: 1, tyran: 1.05 }[UT.Story.data().diff] || 1;
+        if (r.stop > 0) { if (--r.stop === 0) { n.anim = null; n.dir = 1; c.pense('ngako', 'MA COURSE !'); } }
+        else if (!r.vu && n.x > this.arret) { // le seul moment où il s'arrête
+          r.vu = true; r.stop = 130; n.anim = ['idle', 0]; n.dir = -1; n.dy = 0; r.saut = 0;
+          c.pense('ngako', 'Attends. Y a une fille dans les gradins, non ? Je suis bien coiffé ?');
+        } else {
+          n.x += (avance > 700 ? 9.6 : avance < -300 ? 10.5 : 10.2) * dur * r.aide; n.pas++;
+          if (!r.saut && c.caisses.some(h => h.x > n.x && h.x - n.x < 150)) r.saut = 34;
+          if (r.saut > 0) { r.saut--; n.dy = -150 * Math.sin(r.saut / 34 * Math.PI); n.anim = r.saut ? ['jump', 2] : null; }
+        }
+        const m = Math.max(0, Math.ceil((this.fin - me.x) / 400) * 10);
+        c.consigne(me.x < 1300 ? `Saute les haies avec <b>${T('jump')}</b>` : `<i>${avance > 0 ? '2e' : '1er'}</i> Arrivée dans ${m} m`);
+        if (me.x >= this.fin || n.x >= this.fin) {
+          const gagne = me.x >= this.fin; r.parti = false; c.consigne('');
+          if (gagne) c.joue(this.victoire(c), () => c.termine(false)); else c.joue(this.defaite(c), () => { r.parti = true; });
+        }
+      },
+      *victoire(c) {
+        const me = c.me, n = c.ngako; n.dy = 0; c.son('victory');
+        c.vue(10060, -190, 1100, 0.6); yield c.vers(10150); me.facing = -1;
+        n.x = Math.max(n.x, 9300); n.dir = 1; yield* c.court(n, 9960, 40); n.anim = ['idle', 0]; yield 14;
+        yield c.dit('ngako', 'T\'as… gagné ? T\'as gagné ?! CONTRE MOI ?!');
+        yield c.dit('elsaho', 'Tu t\'es arrêté pour te recoiffer.');
+        yield c.dit('ngako', 'C\'était un arrêt technique.');
+        c.secoue(10); c.son('parry');
+        yield c.dit('', 'La clé dans son dos se met à tourner à toute vitesse.');
+        yield c.dit('ngako', 'Je peux pas perdre devant tout le monde. On règle ça. MAINTENANT.');
+        c.noir(1, 0.4); yield 28;
+      },
+      *defaite(c) {
+        const me = c.me, n = c.ngako; n.dy = 0; n.anim = null; c.son('ko');
+        c.vue(9900, -190, 1100, 1.4); yield* c.court(n, this.fin + 260, 24); n.dir = -1; n.anim = ['idle', 0];
+        me.x = Math.max(me.x, 9240); yield c.vers(9760); me.facing = 1; yield 10;
+        yield c.dit('ngako', 'Premier. Et regarde : pas une goutte de sueur.');
+        yield c.dit('elsaho', '… On la refait.');
+        c.noir(1, 0.4); yield 30;
+        me.x = 420; me.y = 0; me.vx = me.vy = 0; me.facing = 1; n.x = 560; n.dir = 1; n.dy = 0;
+        Object.assign(c.r, { vu: false, stop: 0, saut: 0, aide: Math.max(0.85, c.r.aide - 0.04) });
+        c.vue(620, -210, 1300, 9); yield 12; c.noir(0, 0.4); yield 30;
+        yield* this.depart(c); n.anim = null;
+      }
+    },
+    // ---------------- Chapitre 5 : le repaire de la bande ----------------
+    repaire: {
+      id: 'repaire', soldats: [['H', 1560, 1320, 1720]], heros: 'elsaho', depart: 200, images: ['5a', '5b', '5-banc', '5-barriere', '5-debris', '5-poutre'], debris: '5-debris', passerelle: ['5-poutre', 0.16, 0.838, 0.65, '#75787c'],
+      decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['5a', 780, 1536], ['5b', 0, 1536]] },
+      caisses: [['5-barriere', 600, 340, 212, 3], ['5-banc', 1110, 180, 54]],
+      planches: [[1330, -190, 210]],
+      pieces: [[1200, -110], [1390, -245], [1480, -245]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(400, -230, 1300);
+        c.bena = c.passeur('bena', 'bena_base', 80, 1); c.bena.anim = ['idle', 0];
+        const b = c.kipa = c.passeur('branlyx', 'branlyx_base', 2240, 1); b.anim = ['idle', 0]; b.cle = true;
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('', 'Bzzz. Bzzz. Bzzz. Bzzz.');
+        yield c.dit('elsaho', 'Bena, ton téléphone vibre.');
+        yield c.dit('bena', 'Il vibre depuis mardi.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (!vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 960) { vu.casse = 1; c.consigne(''); } }
+        if (x > 980) une('m1', () => { UT.Audio.play('hover'); c.pense('branlyx', 'Message 209 : « T\'es là ? »'); });
+        if (x > 1290) une('m2', () => { UT.Audio.play('hover'); c.pense('branlyx', 'Message 210 : « Je te vois arriver. Pourquoi tu réponds pas ? »'); });
+        if (x > 1580) une('m3', () => { UT.Audio.play('hover'); c.pense('branlyx', 'Message 211 : « Allô ? »'); });
+        if (x > 1800) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, b = c.kipa;
+        c.vue(2090, -180, 1080, 0.5); yield c.vers(1980); me.facing = 1; yield 16;
+        yield c.dit('elsaho', 'Branlyx. On est juste derrière toi.');
+        yield c.dit('branlyx', 'Attends, je finis d\'écrire. « Elsaho… t\'es… où… »');
+        b.dir = -1; c.son('guard'); yield 26;
+        yield c.dit('branlyx', 'AH ! T\'as VU mes messages ! Et t\'as PAS répondu !');
+        yield c.dit('elsaho', 'T\'en as envoyé 211 !');
+        yield c.dit('branlyx', '214. Je viens d\'en envoyer trois.');
+        c.bena.x = 1560; yield* c.court(c.bena, 1850, 28); c.bena.anim = ['idle', 0];
+        yield c.dit('bena', 'Laisse, Elsaho. Celui-là, il est pour moi. J\'ai plus de batterie à cause de lui.');
+        c.secoue(12); c.son('parry');
+        yield c.dit('branlyx', 'PERSONNE ME LAISSE EN « VU » !');
+        c.noir(1, 0.4); yield 30;
+      }
+    },
+    // ---------------- Chapitre 6 : l'entrée du centre commercial ----------------
+    galerie: {
+      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 2280, -1]], heros: 'elsaho', depart: 400, images: ['6a', '6-fontaine', '6-plante', '6-rideau', '6-debris', '6-auvent'], debris: '6-debris', passerelle: AUVENT,
+      decor: Object.assign({ depart: 400, bouts: [['6a', 0, 1536], ['6a', 0, 1536]] }, CENTRE),
+      caisses: [['6-plante', 780, 140, 71], ['6-fontaine', 1120, 290, 76], ['6-plante', 2060, 140, 71], ['6-rideau', 2360, 290, 286, 3]],
+      planches: [[1500, -250, 220], [1800, -300, 220]],
+      pieces: [[850, -125], [1200, -150], [1330, -150], [1560, -310], [1660, -310], [1910, -360], [2130, -125], [2760, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
+        c.ngako = c.passeur('ngako', 'ngako_base', 270, 1); c.tyzus = c.passeur('tyzus', 'tyzus_base', 140, 1); c.ngako.anim = c.tyzus.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'La Valentine. J\'ai jamais vu un centre commercial aussi vide.');
+        yield c.dit('ngako', 'Tout est fermé. TOUT. C\'est ça, la vraie catastrophe.');
+        yield c.dit('tyzus', 'Mon jeton est ici. Je le sens. Il a froid.');
+        yield c.dit('elsaho', 'Tyzus… c\'est un jeton.');
+        yield c.dit('tyzus', 'Justement.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        // Toumi passe au-dessus, au bout de sa toile
+        if (x > 960) une('toumi', () => { c.toumi = c.passeur('toumi', 'toumi_base', x - 700, 1); c.toumi.cle = true; c.vol = { u: 0, n: 0, a: [x - 700, -225] }; c.pense('toumi', 'Vous m\'avez pas vu ! … Vous m\'avez vu, là ?'); });
+        if (c.toumi) {
+          const v = c.vol, b = [v.a[0] + 620, -225]; v.u = Math.min(1, v.u + 1 / 46); balance(c.toumi, v.a, b, v.u);
+          if (v.u >= 1) { v.a = b; v.u = 0; if (++v.n > 3) { c.passeurs.splice(c.passeurs.indexOf(c.toumi), 1); c.toumi = null; vu.parti = 1; } }
+        }
+        if (vu.parti) une('apres', () => c.pense('elsaho', 'TOUMI ! Reviens !'));
+        if (x > 2150 && !vu.casse) { c.consigne(`Casse le rideau de fer avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2670) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2830) une('fin', () => { c.consigne(''); if (c.toumi) { c.passeurs.splice(c.passeurs.indexOf(c.toumi), 1); c.toumi = null; } c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me;
+        c.vue(3060, -170, 1040, 0.5); yield c.vers(2960); me.facing = 1; c.ngako.x = 2560; yield* c.court(c.ngako, 2830, 26); c.ngako.anim = ['idle', 0];
+        yield c.dit('elsaho', 'Il est passé par là. Tu l\'as vu, sa clé ?');
+        yield c.dit('ngako', 'J\'ai surtout vu sa veste. Trois jours sans repassage. Il va vraiment mal.');
+        c.secoue(10); c.son('parry');
+        yield c.dit('copie:toumi', 'LE MAGASIN. EST FERMÉ.');
+        yield c.dit('ngako', 'Ça, c\'est la phrase la plus méchante de la journée.');
+        yield* SCENES.jardins.suit(c, 3500);
+      }
+    },
+    verriere: {
+      id: 'verriere', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(320, -120, 860, 0.7); yield 46;
+        yield c.dit('copie:branlyx', 'T\'ES LÀ ? T\'ES LÀ ? T\'ES LÀ ?');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+        yield c.dit('ngako', 'Même sans âme, il lâche rien.');
+      }
+    },
+    // ---------------- Chapitre 6 : la galerie des masques ----------------
+    masques: {
+      id: 'masques', heros: 'elsaho', depart: 300, images: ['6b', '6-presentoir', '6-plante', '6-rideau', '6-debris', '6-auvent'], debris: '6-debris', passerelle: AUVENT,
+      decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
+      caisses: [['6-presentoir', 760, 170, 185], ['6-rideau', 1250, 290, 286, 3], ['6-plante', 1800, 140, 71], ['6-presentoir', 2420, 170, 185]],
+      planches: [[2060, -250, 220]],
+      pieces: [[845, -240], [1080, -70], [1870, -125], [2120, -310], [2220, -310], [2505, -240]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1300);
+        c.tyzus = c.passeur('tyzus', 'tyzus_base', 170, 1); c.tyzus.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Que des masques. Et ils nous regardent tous.');
+        yield c.dit('tyzus', 'Qu\'ils regardent. Un jeton comme le mien, ça se regarde.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 980) une('m1', () => c.pense('toumi', 'Partez… C\'est mieux pour vous.'));
+        if (x > 1050 && !vu.casse) { c.consigne(`Casse le rideau de fer avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1560) { vu.casse = 1; c.consigne(''); } }
+        if (x > 1720) une('m2', () => c.pense('toumi', 'Je vais bien. Tout va bien. Je suis normal.'));
+        if (x > 2280) une('m3', () => c.pense('elsaho', 'Plus il dit que ça va, moins je le crois.'));
+        if (x > 2760) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, y = c.tyzus;
+        c.vue(3010, -180, 1060, 0.5); yield c.vers(2880); me.facing = 1; yield 14;
+        const a = c.passeur('toumi', 'copie_toumi', 3080, -1), b = c.passeur('toumi', 'copie_toumi', 3270, -1); a.k = b.k = 0.95; // ils sortent de la vitrine
+        c.son('parry'); for (let i = 0; i < 44; i++) { a.k = b.k = 0.95 * (1 - (i + 1) / 44); a.pas++; b.pas++; yield 1; } a.anim = b.anim = ['idle', 0];
+        yield c.dit('copie:toumi', 'JE SUIS TOUMI.');
+        yield c.dit('copie:toumi', 'NON. JE SUIS TOUMI.');
+        y.x = 2520; yield* c.court(y, 2750, 26); y.anim = ['idle', 0];
+        yield c.dit('tyzus', 'Pousse-toi, Elsaho. Ils ont volé un jeton à TYZUS.');
+        yield c.dit('elsaho', 'Eux, ils ont rien volé, c\'est des…');
+        c.secoue(10); c.son('guard');
+        yield c.dit('tyzus', 'POUSSE-TOI.');
+        c.noir(1, 0.4); yield 30;
+      }
+    },
+    // ---------------- Chapitre 6 : la poursuite ; il faut toucher Toumi trois fois ----------------
+    toiles: {
+      id: 'toiles', heros: 'elsaho', depart: 300, images: ['6a', '6b', '6d1', '6-presentoir', '6-plante', '6-fontaine', '6-auvent'], passerelle: AUVENT,
+      decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6a', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
+      caisses: [['6-plante', 720, 140, 71], ['6-presentoir', 1800, 170, 185], ['6-fontaine', 2480, 290, 76], ['6-presentoir', 3370, 170, 185]],
+      planches: [[960, -250, 230], [2240, -250, 230], [2800, -300, 230], [3740, -250, 230], [4320, -300, 230]],
+      pieces: [[790, -125], [1885, -240], [2550, -150], [2690, -150], [3455, -240], [4435, -360]],
+      perches: [[[1075, -250], [1500, 0]], [[2355, -250], [2915, -300]], [[3855, -250], [4435, -300]]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1300);
+        c.ngako = c.passeur('ngako', 'ngako_base', 170, 1); c.ngako.anim = ['idle', 0];
+        const t = c.toumi = c.passeur('toumi', 'toumi_base', 1075, -1); t.dy = -250; t.anim = ['idle', 0]; t.cle = true;
+        c.r = { zone: 0, place: 0, pose: 0, repos: 0, esquive: this.souffle(0), vol: null };
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        c.image('6d1'); yield 16; c.noir(0, 0.6); yield 40;
+        yield c.dit('elsaho', 'Toumi ! Arrête de fuir ! On veut juste parler !');
+        yield c.dit('toumi', 'C\'est ce qu\'on dit toujours AVANT de taper !');
+        yield c.dit('ngako', 'Il a pas tort.');
+        c.noir(1, 0.3); yield 22; c.image(null); c.vue(780, -260, 1420, 9); yield 10; c.noir(0, 0.35); yield 24;
+        yield c.dit('toumi', 'Si tu m\'attrapes trois fois, je m\'arrête. Promis. … Enfin, je crois.');
+      },
+      // le nombre d'esquives avant qu'il soit essoufflé : de plus en plus
+      souffle: zone => Math.max(1, zone + 1 + ({ calme: -1, normal: 0, tyran: 1 }[UT.Story.data().diff] || 0)),
+      marche(c) {
+        const r = c.r, t = c.toumi, me = c.me, P = this.perches; if (r.zone > 2) return;
+        const part = (b, n, fuite) => { r.vol = { a: [t.x, t.dy], b, u: 0, n, fuite }; c.son('jump'); };
+        c.consigne(`<i>${r.zone}/3</i> Attrape Toumi !`);
+        if (r.vol) { const v = r.vol; v.u = Math.min(1, v.u + 1 / v.n); balance(t, v.a, v.b, v.u); if (v.u >= 1) { r.vol = null; r.pose = 0; } } else t.dir = me.x < t.x ? -1 : 1;
+        if (!(r.vol && (r.vol.fuite || r.vol.u < 0.75)) && Math.abs(me.x - t.x) < 88 && Math.abs(me.y - t.dy) < 125) { // touché !
+          r.zone++; r.place = 0; r.repos = 0; r.esquive = this.souffle(r.zone); c.son('hit'); c.secoue(8); c.g.fx.spark(t.x, t.dy - 60, '#ffd9a0', 0.7);
+          if (r.zone > 2) { c.consigne(''); return c.joue(this.attrape(c), () => c.termine(false)); }
+          part(P[r.zone][0], 84, true); c.pense('toumi', r.zone === 1 ? 'Ça compte pas, j\'étais pas prêt !' : 'Eh ! Doucement avec la veste !'); return;
+        }
+        if (r.vol) return;
+        if (r.repos > 0) { // essoufflé : c'est le moment de l'attraper
+          t.anim = ['crouch', 0]; if (--r.repos === 0) { r.esquive = 1; t.anim = ['idle', 0]; } return;
+        }
+        // il file dès qu'on s'approche, vers son autre perchoir
+        if (++r.pose < 14 || Math.abs(me.x - t.x) > 300) return;
+        if (r.esquive-- > 0) { r.place = 1 - r.place; part(P[r.zone][r.place], 50); return; }
+        r.repos = 210; c.pense('toumi', 'Attends… deux secondes… je reprends mon souffle…');
+      },
+      *attrape(c) {
+        const me = c.me, t = c.toumi, X = clamp(t.x + 260, 4300, 4850), a = [t.x, t.dy]; c.r.vol = null; t.toile = 0; t.anim = ['jump', 2];
+        c.vue(X - 40, -180, 1100, 0.7);
+        for (let i = 1; i <= 26; i++) { const u = i / 26; t.x = a[0] + (X - a[0]) * u; t.dy = a[1] * (1 - u * u); yield 1; }
+        t.dy = 0; t.dir = -1; t.anim = ['idle', 0]; c.son('land'); c.secoue(8); yield c.vers(X - 260); me.facing = 1; yield 16;
+        yield c.dit('elsaho', 'Trois fois. C\'est fini, Toumi. Rends le jeton.');
+        yield c.dit('toumi', 'Je peux pas. Si je m\'arrête, il va tous vous casser. TOUS.');
+        yield c.dit('elsaho', 'Qui ça ? Toyran ?');
+        t.trem = 1; c.secoue(12); c.son('parry');
+        yield c.dit('', 'Sa clé se met à tourner. Dans les vitrines, ses reflets lèvent la tête.');
+        const g = c.passeur('toumi', 'toumi_base', X - 130, -1), d = c.passeur('toumi', 'toumi_base', X + 150, -1); g.k = d.k = 0.95;
+        for (let i = 0; i < 44; i++) { g.k = d.k = 0.95 * (1 - (i + 1) / 44); g.pas++; d.pas++; yield 1; } g.anim = d.anim = ['idle', 0];
+        yield c.dit('toumi', 'Je suis Toumi. Lui aussi. Et lui aussi.');
+        yield c.dit('elsaho', 'Un seul a une clé dans le dos. C\'est lui, le vrai.');
+        c.noir(1, 0.4); yield 30;
+      }
+    },
+    // ---------------- Chapitre 7 : le tunnel des joueurs ----------------
+    tunnel: {
+      id: 'tunnel', soldats: [['G', 1600, 1350, 1930], ['H', 1860, 1350, 1930]], heros: 'elsaho', depart: 400, images: ['7a', '7-casier', '7-caisses', '7-barricade', '7-debris', '7-banderole'], debris: '7-debris', passerelle: BANDEROLE,
+      decor: Object.assign({ depart: 400, bouts: [['7a', 0, 1536], ['7a', 0, 1536]] }, STADE),
+      caisses: [['7-casier', 800, 240, 109], ['7-caisses', 1190, 130, 180], ['7-casier', 1960, 240, 109], ['7-barricade', 2370, 300, 270, 3]],
+      planches: [[1420, -250, 230], [1700, -300, 230]],
+      pieces: [[870, -165], [970, -165], [1255, -240], [1490, -310], [1580, -310], [1815, -360], [2080, -165], [2760, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
+        c.toumi = c.passeur('toumi', 'toumi_base', 270, 1); c.tyzus = c.passeur('tyzus', 'tyzus_base', 140, 1); c.toumi.anim = c.tyzus.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Le Vélodrome. 67 000 places, et pas un bruit.');
+        yield c.dit('toumi', 'Si. Écoute.');
+        yield c.dit('', 'HAHAHAHAHA !');
+        yield c.dit('elsaho', 'C\'est le rire de Nasta.');
+        yield c.dit('toumi', 'Non. Le rire de Nasta, il est vrai. Celui-là, il est appris par cœur.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 1050) une('m1', () => c.pense('copie:tyzus', 'GRAND TOURNOI. DERNIER PARTICIPANT. EN APPROCHE.'));
+        if (x > 1880) une('m2', () => c.pense('elsaho', 'Dernier participant ? Et ils sont où, les autres ?'));
+        if (x > 2140 && !vu.casse) { c.consigne(`Casse le mur avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2690) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2850) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me;
+        c.vue(3060, -170, 1040, 0.5); yield c.vers(2980); me.facing = 1; c.toumi.x = 2600; yield* c.court(c.toumi, 2850, 26); c.toumi.anim = ['idle', 0];
+        yield c.dit('copie:tyzus', 'BIENVENUE. AU GRAND TOURNOI. DE TOYRAN.');
+        yield c.dit('elsaho', 'Y a que des copies, dans ton tournoi.');
+        yield c.dit('copie:tyzus', 'CORRECT. VOUS ÊTES. LE SEUL VRAI JOUET.');
+        yield* SCENES.jardins.suit(c, 3500);
+      }
+    },
+    pelouse: {
+      id: 'pelouse', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-300, -200, 1150); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c, -1150);
+        c.vue(250, -170, 1200, 0.7); yield 46;
+        yield c.dit('copie:banane', 'TROIS CONTRE UN. C\'EST LE RÈGLEMENT.');
+        yield c.dit('copie:bena', 'NON. TOUS CONTRE TOUS. OU PAS.');
+        c.vue(60, -220, 1700, 0.8); yield 36;
+        yield c.dit('elsaho', 'Battez-vous entre vous, alors. J\'attends.');
+      }
+    },
+    // ---------------- Chapitre 7 : les vestiaires de Nasta ; il pleut des briques de lait ----------------
+    vestiaire: {
+      id: 'vestiaire', heros: 'elsaho', depart: 300, images: ['7b', '7d1', '7-lait', '7-casier', '7-caisses', '7-banderole'], passerelle: BANDEROLE,
+      decor: Object.assign({ depart: 300, bouts: [['7b', 0, 1536], ['7b', 0, 1536]] }, STADE),
+      caisses: [['7-caisses', 1230, 130, 180], ['7-casier', 1700, 240, 109], ['7-lait', 2350, 120, 238]],
+      planches: [[2030, -250, 230]],
+      pieces: [[900, -70], [1295, -240], [1770, -165], [1870, -165], [2100, -310], [2190, -310], [2410, -300]],
+      peint(ctx, c) { if (c.lait) LAIT.dessine(ctx, c.lait); },
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1300); c.lait = []; c.tl = 0;
+        c.tyzus = c.passeur('tyzus', 'tyzus_base', 170, 1); c.tyzus.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Il a collé les bancs au plafond.');
+        yield c.dit('tyzus', 'Et ça, au fond ? C\'est une piscine ?');
+        yield c.dit('elsaho', 'De lait.');
+        yield c.dit('tyzus', '… Je respecte.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } };
+        if (x > 700) une('m1', () => { c.pense('nasta', 'HAHAHA ! Qui veut du lait ? Une brique pour toi ! Et une autre !'); c.consigne('Regarde les ombres au sol : ça tombe !'); });
+        if (x > 1500) une('c', () => c.consigne(''));
+        if (vu.m1 && x < 2560 && ++c.tl % 62 === 0) c.lait.push({ x: x + c.me.vx * 0.9 + (Math.random() - 0.4) * 260, t: 0 });
+        LAIT.tick(c.g, c.lait); c.me.damage = 0;
+        if (x > 1650) une('m2', () => c.pense('nasta', 'C\'est trop drôle ! C\'est TELLEMENT drôle ! HAHAHA !'));
+        if (x > 2240) une('m3', () => c.pense('nasta', 'Haha. … Ha. … Y a quelqu\'un ?'));
+        if (x > 2800) une('fin', () => { c.consigne(''); c.lait.length = 0; c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        c.vue(3010, -180, 1060, 0.5); yield c.vers(2960); c.me.facing = 1; yield 14;
+        yield c.dit('elsaho', 'Nasta ? C\'est moi. J\'entre.');
+        c.noir(1, 0.4); yield 28; c.image('7d1'); c.musique('emotion'); c.noir(0, 0.5); yield 44;
+        yield c.dit('nasta', 'ELSAHO ! T\'as vu ? J\'ai gagné le tournoi ! Contre PERSONNE ! HAHAHA !');
+        yield c.dit('elsaho', 'Nasta… t\'as pas de clé dans le dos. Personne te contrôle.');
+        yield c.dit('nasta', 'Non ! C\'est moi tout seul ! C\'est encore PLUS drôle, non ?');
+        yield c.dit('elsaho', 'Depuis combien de temps t\'es là, tout seul ?');
+        yield c.dit('nasta', '… Attrape la brique ! HAHAHA !');
+        c.noir(1, 0.4); yield 30; c.image(null);
+      }
+    },
+    // ---------------- Chapitre 8 : la grande avenue, vide ----------------
+    avenue: {
+      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910]], habitants: [[6, 730, 1], [7, 1135, -1], [5, 2275, -1]], heros: 'elsaho', depart: 400, images: ['8a', '8-table', '8-chariot', '8-plateaux', '8-barricade', '8-debris', '8-balcon'], debris: '8-debris', passerelle: BALCON,
+      decor: Object.assign({ depart: 400, bouts: [['8a', 0, 1536], ['8a', 0, 1536, true]] }, CANEBIERE),
+      caisses: [['8-table', 820, 250, 88], ['8-plateaux', 1200, 130, 108], ['8-chariot', 1950, 220, 68], ['8-barricade', 2380, 320, 250, 3]],
+      planches: [[1400, -230, 230], [1690, -290, 230]],
+      pieces: [[890, -145], [1000, -145], [1265, -165], [1470, -290], [1560, -290], [1805, -350], [2060, -125], [2770, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
+        c.nasta = c.passeur('nasta', 'nasta_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 140, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'La Canebière. La plus grande rue de Marseille. Et on entendrait une mouche voler.');
+        yield c.dit('nasta', 'Même les mouches sont figées. J\'ai vérifié.');
+        yield c.dit('elsaho', 'Ça va, toi ?');
+        yield c.dit('nasta', 'Ça dépend des minutes. Là, ça va.');
+        yield c.dit('yac6', 'L\'Ancien a faim. On avance.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 660) une('serveur', () => c.pense('nasta', 'Elle a même pas renversé le café. Respect.'));
+        if (x > 1060) une('m1', () => c.pense('nasta', 'Des terrasses vides, un samedi. Ça, c\'est vraiment la fin du monde.'));
+        if (x > 1850) une('m2', () => c.pense('yac6', 'Vous sentez ça ? … C\'est Elsaho.'));
+        if (x > 2140 && !vu.casse) { c.consigne(`Casse la barricade avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2720) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2860) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me;
+        c.vue(3060, -170, 1040, 0.5); yield c.vers(2990); me.facing = 1; c.nasta.x = 2600; yield* c.court(c.nasta, 2860, 26); c.nasta.anim = ['idle', 0];
+        yield c.dit('copie:yohan', 'CROUS. FERMÉ. VOUS ÊTES. EN RETARD.');
+        yield c.dit('elsaho', 'Même en copie, il parle de retard.');
+        yield c.dit('nasta', 'C\'est presque rassurant.');
+        yield* SCENES.jardins.suit(c, 3500);
+      }
+    },
+    terrasse: {
+      id: 'terrasse', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-300, -200, 1150); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(300, -150, 1000, 0.7); yield 46;
+        yield c.dit('copie:yac6', 'ACCÈS REFUSÉ. MON PETIT.');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+        yield c.dit('elsaho', 'Le vrai aurait déjà pété. Nasta, avec moi !');
+      }
+    },
+    // ---------------- Chapitre 8 : le Crous ; Dadil lance des chariots ----------------
+    crous: {
+      id: 'crous', heros: 'elsaho', depart: 260, images: ['8b', '8d1', 'aubin', '8-table', '8-chariot', '8-plateaux', '8-balcon'], passerelle: BALCON,
+      decor: Object.assign({ depart: 260, bouts: [['8b', 0, 1536], ['8b', 0, 1536, true]] }, CANEBIERE),
+      caisses: [['8-table', 640, 250, 88]], planches: [[1280, -240, 230], [1980, -240, 230]],
+      pieces: [[710, -145], [820, -145], [1350, -300], [1440, -300], [1720, -170], [2050, -300], [2140, -300]],
+      peint(ctx, c) { // Aubin est là depuis le début, figé
+        cle(ctx, 2480, -92, 0.8, Math.PI, 0); pose(ctx, 'socle', 2530, 2, 104); pnj(ctx, 'aubin', 2530, -34, 1, 0); if (c.ch) CHARIOT.dessine(ctx, c.ch);
+      },
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(400, -230, 1300); c.ch = []; c.tc = 60;
+        c.nasta = c.passeur('nasta', 'nasta_base', 130, 1); c.nasta.anim = ['idle', 0]; c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Pourquoi il y a des frites… dans les AIRS ?');
+        yield c.dit('nasta', 'Le temps s\'est arrêté en plein service. Elles sont fraîches, tu crois ?');
+        yield c.dit('elsaho', 'N\'y pense même pas.');
+        yield c.dit('dadil', 'QUI EST LÀ ?! C\'est MA cantine, espèces de fions !');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 940) une('m1', () => { c.pense('dadil', 'Attention au chariot ! … Ah non, en fait, fais PAS attention !'); c.consigne(`Saute par-dessus les chariots avec <b>${T('jump')}</b>`); });
+        if (vu.m1 && x < 2620 && ++c.tc % 105 === 0) { c.ch.push({ x: Math.min(c.me.x + 1050, 3620), v: -11, vus: [] }); UT.Audio.play('klaxon'); }
+        CHARIOT.tick(c.g, c.ch, Math.max(1010, x - 1300), 4000); c.me.damage = 0;
+        if (x > 1600) une('m2', () => { c.consigne(''); c.pense('banane', 'Dadil, arrête de jouer avec les chariots et FINIS TON ASSIETTE.'); });
+        if (x > 2360) une('m3', () => c.pense('elsaho', 'C\'est qui, lui ? Il a l\'air calme, au moins.'));
+        if (x > 2820) une('fin', () => { c.consigne(''); c.ch.length = 0; c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        c.vue(3010, -180, 1060, 0.5); yield c.vers(2960); c.me.facing = 1; yield 14;
+        c.noir(1, 0.4); yield 28; c.image('8d1'); c.noir(0, 0.5); yield 44;
+        yield c.dit('dadil', 'Goûte.');
+        yield c.dit('banane', 'Non.');
+        yield c.dit('dadil', 'Goûte, espèce de fion ! Burger, poisson, raclette, frites !');
+        yield c.dit('banane', 'Ça BOUGE, Dadil.');
+        yield c.dit('dadil', 'C\'est que c\'est frais.');
+        yield c.dit('elsaho', 'Tout est figé, et vous, vous arrivez ENCORE à vous disputer ?');
+        yield c.dit('banane', 'Je suis bloqué à cette table avec LUI. Aide-moi. Ou achève-moi.');
+        c.tremble(); c.secoue(12); c.son('parry');
+        yield c.dit('', 'Derrière leurs chaises, deux clés se mettent à tourner.');
+        yield c.dit('dadil', 'Personne quitte la table avant d\'avoir FINI !');
+        yield c.dit('elsaho', 'Dehors, tous les deux. Vous allez tout casser.');
+        c.noir(1, 0.4); yield 30; c.image(null);
+      }
+    },
+    // ---------------- Chapitre 8 : un souvenir, on joue Banane à l'école Sully ----------------
+    sully: {
+      id: 'sully', heros: 'banane', depart: 320, images: ['8f', '8d2', 'aubin', '7-casier', '2-sac', '5-banc', '1-carton'],
+      decor: Object.assign({ depart: 320, bouts: [['8f', 0, 1536], ['8f', 0, 1536, true]] }, CANEBIERE, { nom: 'L\'école Sully', sol: 0.84, fondu: 0.72 }),
+      caisses: [['5-banc', 900, 180, 54], ['2-sac', 1420, 116, 138], ['7-casier', 1900, 240, 109], ['1-carton', 2380, 132, 116]],
+      pieces: [[990, -120], [1478, -200], [1970, -170], [2070, -170], [2446, -180]], arrets: [760, 1300, 1780, 2280, 2900],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(460, -230, 1300);
+        const d = c.dadil = c.passeur('dadil', 'dadil_base', 520, 1); d.anim = ['idle', 0]; c.et = -1; c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; yield c.dit('', 'L\'école Sully. Il y a longtemps.');
+        c.noir(0, 1.2); yield 60;
+        yield c.dit('dadil', 'Dépêche, Banane ! À midi, y a FRITES !');
+        yield c.dit('banane', 'Un homme mystérieux ne court pas, Dadil.');
+        yield c.dit('dadil', 'Y a personne dans le couloir.');
+        yield c.dit('banane', '… ATTENDS-MOI !');
+      },
+      marche(c) { // Dadil court devant et s'arrête pour parler
+        const x = c.me.x, vu = c.vu, d = c.dadil, A = this.arrets, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } };
+        if (c.et < 0) c.et = 0;
+        if (d.x < A[c.et]) {
+          d.x += Math.min(10.5, A[c.et] - d.x); d.dir = 1; d.pas++; d.anim = null;
+          if (!d.saut && c.caisses.some(k => k.x + k.w > d.x && k.x - d.x < 130)) d.saut = 40;
+          if (d.saut > 0) { d.saut--; d.dy = -210 * Math.sin(d.saut / 40 * Math.PI); d.anim = d.saut ? ['jump', 2] : null; }
+        } else { d.dy = 0; d.saut = 0; d.anim = ['idle', 0]; d.dir = x < d.x ? -1 : 1; if (x > d.x - 250 && c.et < A.length - 1) c.et++; }
+        if (x > 640) une('m1', () => c.pense('dadil', 'T\'as regardé l\'épisode, hier ?'));
+        if (x > 1130) une('m2', () => c.pense('banane', 'CHUT ! Pas si fort !'));
+        if (x > 1620) une('m3', () => c.pense('dadil', 'Moi, je l\'ai raconté à toute la classe. Même la fin, quand t\'as pleuré.'));
+        if (x > 2200) une('m4', () => c.pense('banane', '… Tu as raconté QUOI ?'));
+        if (x > 2640) une('fin', () => c.joue(this.rencontre(c), () => c.termine(false)));
+      },
+      *rencontre(c) {
+        const d = c.dadil; d.x = Math.max(d.x, 2700); d.dy = 0; c.vue(2850, -180, 1080, 0.5); yield* c.court(d, 2960, 20); d.dir = -1; d.anim = ['idle', 0]; yield c.vers(2740); c.me.facing = 1; yield 14;
+        yield c.dit('banane', 'C\'était un SECRET !');
+        yield c.dit('dadil', 'Mais tout le monde a rigolé ! C\'était gentil !');
+        const a = c.passeur('aubin', '', 3420, -1); c.vue(2960, -180, 1160, 0.5); yield* c.court(a, 3110, 40); a.anim = ['idle', 0];
+        yield c.dit('aubin', 'Qu\'est-ce qu\'il se passe, ENCORE ?');
+        c.noir(1, 0.4); yield 28; c.image('8d2'); c.noir(0, 0.5); yield 44;
+        yield c.dit('dadil', 'C\'est lui !');
+        yield c.dit('banane', 'C\'est LUI !');
+        yield c.dit('aubin', 'Stop. On respire.');
+        yield c.dit('banane', 'Il m\'a affiché devant toute l\'école !');
+        yield c.dit('aubin', 'D\'accord. Alors réglez ça ici. Et si ça va trop loin, je vous sépare.');
+        c.noir(1, 0.4); yield 30; c.image(null);
+      }
+    },
+    // ---------------- Chapitre 9 : la petite place, trop normale ----------------
+    pomme: {
+      id: 'pomme', soldats: [['G', 1330, 1130, 1530], ['H', 2060, 1890, 2350], ['C', 2290, 1890, 2350]], habitants: [[3, 690, 1], [2, 1210, -1]], heros: 'elsaho', depart: 400, images: ['9a', '9-voiture', '9-kiosque', '9-mur', '9-debris', '9-store'], debris: '9-debris', passerelle: STORE,
+      decor: Object.assign({ depart: 400, bouts: [['9a', 0, 1536], ['9a', 0, 1536, true]] }, PLACE),
+      caisses: [['9-voiture', 820, 290, 138], ['9-kiosque', 1560, 300, 237], ['9-mur', 2380, 320, 292, 3]],
+      planches: [[1240, -220, 230], [1960, -290, 230]],
+      pieces: [[900, -195], [1020, -195], [1310, -280], [1400, -280], [1650, -295], [1770, -295], [2030, -350], [2120, -350], [2790, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
+        c.nasta = c.passeur('nasta', 'nasta_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 140, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('nasta', 'C\'est ça, l\'adresse du jeton ? Une place avec des magasins fermés ?');
+        yield c.dit('yac6', 'C\'est trop calme. Même moi, j\'ose pas.');
+        yield c.dit('nasta', 'T\'oses pas quoi ?');
+        yield c.dit('yac6', '… Rien, mon petit.');
+        yield c.dit('elsaho', 'Venez. C\'est au bout, après le kiosque.');
+        yield c.dit('nasta', 'Quel kiosque ?');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 760) une('m1', () => c.pense('tkn', 'Doucement avec la grise ! C\'est la même que la mienne.'));
+        if (x > 1450) une('m2', () => c.pense('elsaho', 'Le kiosque… Comment je savais qu\'il était là ?'));
+        if (x > 2140 && !vu.casse) { c.consigne(`Casse le mur de voitures avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2720) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2860) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me;
+        c.vue(3060, -170, 1040, 0.5); yield c.vers(2990); me.facing = 1; c.yac.x = 2600; yield* c.court(c.yac, 2860, 26); c.yac.anim = ['idle', 0];
+        yield c.dit('copie:ngako', 'ZONE D\'ORIGINE. LE MONDE. A COMMENCÉ. ICI.');
+        yield c.dit('yac6', 'Le monde a commencé à LA POMME ?');
+        yield c.dit('copie:tkn', 'CRÉATEUR. IDENTIFIÉ. À TROIS MÈTRES.');
+        yield c.dit('elsaho', 'Créateur de quoi ?');
+        yield* SCENES.jardins.suit(c, 3500);
+      }
+    },
+    parking: {
+      id: 'parking', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-300, -200, 1150); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(300, -150, 1000, 0.7); yield 46;
+        yield c.dit('copie:tkn', 'LE CRÉATEUR. DOIT ÊTRE. LIVRÉ.');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+        yield c.dit('yac6', 'Personne livre personne. L\'Ancien est là.');
+      }
+    },
+    // ---------------- Chapitre 9 : Toyran descend de sa colline ----------------
+    apparition: {
+      id: 'apparition', arene: true,
+      debut(c) { const L = c.g.fighters; c.toy = L[L.length - 1]; c.toy.cache = true; c.noir(1, 0); c.vue(-260, -190, 1250); c.joue(this.entree(c)); },
+      *entree(c) {
+        const g = c.g, T = c.toy, x = T.x;
+        yield 14; c.noir(0, 0.6); yield 50;
+        yield c.dit('nasta', 'Pourquoi il fait froid, d\'un coup ?');
+        c.vue(x - 160, -180, 1000, 0.6);
+        for (let i = 0; i < 6; i++) { c.son('drum', i % 2); c.secoue(3 + i * 2); if (!c.passe) g.fx.ring(x, -60, '#3fe6d2', 60 + i * 14); yield 22 - i * 2; }
+        T.cache = false; c.son('special'); c.secoue(24); if (!c.passe) { g.flash = 10; g.fx.burst(x, -65, '#3fe6d2', 2); g.fx.dust(x, 0, 0, 2); }
+        c.vue(x - 40, -120, 640, 0.35); yield 70;
+        yield c.dit('toyran', 'Vous m\'avez brisé dans vos rues. Maintenant, vous obéirez sur mon plateau.');
+        c.vue(0, -200, 1650, 0.8); yield 40;
+        yield c.dit('yac6', 'On est trois. Il est tout seul.');
+        yield c.dit('toyran', 'J\'ai l\'habitude.');
+      }
+    },
+    // ---------------- Chapitre 9 : la place abîmée ; les écrans géants montrent les souvenirs d'Elsaho ----------------
+    ecrans: {
+      id: 'ecrans', heros: 'elsaho', depart: 300, images: ['9b', '9-engrenage', '9-voiture', '9-kiosque'], toyran: true,
+      decor: Object.assign({ depart: 300, bouts: [['9b', 0, 1536], ['9b', 0, 1536, true]] }, PLACE),
+      caisses: [['9-engrenage', 1120, 200, 178], ['9-voiture', 1660, 290, 138], ['9-engrenage', 2210, 200, 178], ['9-kiosque', 3110, 300, 237]],
+      pieces: [[1220, -240], [1740, -200], [1870, -200], [2310, -240]],
+      quoi: ['toyran', 'code', 'T\'es là ?', '1 message|non lu'],
+      peint(ctx, c) { c.ec.forEach((k, i) => { if (k > 0) ecran(ctx, ECRANS[i], this.quoi[i], k, c.g.frame); }); },
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(420, -240, 1400); c.ec = [0, 0, 0, 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 1.2); yield 70;
+        yield c.dit('nasta', 'On te suit de loin. Vas-y.');
+        yield c.dit('elsaho', 'Suis les écrans, il a dit…');
+      },
+      // un écran s'allume : la caméra monte, on écoute, puis on repart
+      *souvenir(c, i, lignes) {
+        const q = ECRANS[i]; c.cam.haut = 1; c.vue((q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2 + 60, 820, 0.7);
+        c.son('beam'); for (let k = 1; k <= 24; k++) { c.ec[i] = k / 24; yield 1; } yield 26;
+        for (const [w, t] of lignes) yield c.dit(w, t);
+        c.cam.haut = 0;
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, sol = c.me.grounded;
+        if (x > 800 && sol) une('e0', () => c.joue(this.souvenir(c, 0, [
+          ['toyran', 'Il était une fois un développeur. Ses potes étaient éparpillés, et ça le rendait triste.'],
+          ['toyran', 'Alors il leur a construit un monde. Un endroit où tout le monde pourrait se retrouver.']
+        ])));
+        if (x > 1350 && sol) une('e1', () => c.joue(this.souvenir(c, 1, [
+          ['elsaho', 'C\'est… c\'est ma façon d\'écrire.'],
+          ['toyran', 'Le Toyverse. Un refuge, avec le nom de chaque pote dedans. Le mien était tout en haut de la liste.']
+        ])));
+        if (x > 1990 && sol) une('e2', () => c.joue(this.souvenir(c, 2, [
+          ['toyran', 'Un soir, ça n\'allait pas du tout. Dehors, on me crachait dessus. Alors j\'ai écrit à la seule personne qui pouvait m\'ouvrir une porte.'],
+          ['elsaho', 'Non…']
+        ])));
+        if (x > 2500 && sol) une('e3', () => c.joue(this.souvenir(c, 3, [
+          ['toyran', 'Regarde bien. Il est toujours là. Même pas ouvert.'],
+          ['elsaho', '…']
+        ])));
+        if (x > 2760 && vu.e3) une('fin', () => c.joue(this.verite(c), () => c.termine(false)));
+      },
+      *verite(c) {
+        const me = c.me, g = c.g, T = c.passeur('toyran', 'toyran_base', 3260, -1); T.anim = ['idle', 0]; T.haut = 1; T.dy = -237; T.k = 1;
+        c.vue(3000, -215, 1066, 0.5); yield c.vers(2900); me.facing = 1; yield 10;
+        T.k = 0; c.son('special'); c.secoue(16); if (!c.passe) { g.flash = 7; g.fx.burst(3260, -300, '#3fe6d2', 1.6); } yield 40;
+        const A = [['mtn', 2590], ['nasta', 2510], ['dadil', 2430]].map(([id, x], i) => { const p = c.passeur(id, id + '_base', 2200 - i * 90, 1); p.but = x; return p; });
+        c.vue(2830, -230, 1300, 0.5);
+        for (let i = 1; i <= 34; i++) { for (const p of A) { p.x += (p.but - p.x) / (35 - i); p.pas++; } if (i % 12 === 1) c.son('land'); yield 1; }
+        for (const p of A) p.anim = ['idle', 0];
+        yield c.dit('mtn', 'Elsaho ! Recule ! C\'est un piège !');
+        yield c.dit('toyran', 'Pas de piège. Juste une question. Dis-leur qui a créé ce monde.');
+        me.facing = -1; yield 40;
+        yield c.dit('elsaho', '… C\'est moi.');
+        c.secoue(8); c.son('parry');
+        yield c.dit('', 'Personne ne bouge. Même le vent s\'est arrêté.');
+        yield c.dit('nasta', 'Le Toyverse… c\'est TOI ?');
+        yield c.dit('toyran', 'Tu as dit à Nasta : « Demain, on sera là aussi. » J\'écoutais. C\'était très beau.');
+        yield c.dit('toyran', 'Moi, ce demain, je l\'ai attendu longtemps.');
+        me.facing = 1; yield 20;
+        yield c.dit('elsaho', 'Je l\'ai vu, ton message. Je me suis dit : je répondrai demain. Et j\'ai oublié.');
+        yield c.dit('elsaho', 'Après, j\'ai eu honte. Alors j\'ai plus rien dit du tout.');
+        yield c.dit('toyran', '… Toute cette magie que je t\'ai volée. Toutes ces clés. Et la vérité est aussi petite que ça.');
+        yield c.dit('toyran', 'Je rentre là-haut. Venez, s\'il reste quelqu\'un pour venir.');
+        c.son('special'); c.secoue(14); if (!c.passe) { g.flash = 7; g.fx.burst(3260, -300, '#3fe6d2', 1.6); } T.k = 1; yield 46;
+        const u = A[0]; me.facing = -1; c.vue(2760, -190, 1000, 0.6); yield* c.court(u, 2720, 14); u.anim = ['idle', 0];
+        yield c.dit('mtn', 'J\'ai perdu ma couronne et mon premier pigeon dans TON monde. Et tu le SAVAIS ?');
+        yield c.dit('elsaho', 'Non ! Les clés, c\'est lui. Mais la porte par où il est entré… c\'est moi qui l\'ai laissée ouverte.');
+        yield c.dit('mtn', 'Un roi qui cache la vérité à son peuple. Je connais. J\'ai fait pareil. En garde.');
+      }
+    },
+    // ---------------- Finale : la montée vers Notre-Dame de la Garde ----------------
+    montee: {
+      id: 'montee', soldats: [['H', 1200, 1020, 1300], ['G', 1760, 1550, 2060], ['C', 2010, 1550, 2060]], heros: 'elsaho', depart: 400, images: ['10a', '10d1', '10-engrenage', '10-coffre', '10-porte', '10-debris', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
+      decor: Object.assign({ depart: 400, bouts: [['10a', 0, 1536], ['10a', 0, 1536, true]] }, GARDE),
+      caisses: [['10-coffre', 820, 170, 130], ['10-engrenage', 1330, 190, 197], ['10-coffre', 2090, 170, 130], ['10-porte', 2440, 230, 314, 3]],
+      planches: [[1020, -250, 220], [1640, -290, 220], [1890, -230, 200]],
+      pieces: [[905, -190], [1080, -310], [1180, -310], [1425, -260], [1700, -350], [1800, -350], [2175, -190], [2800, -50, 1]],
+      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300); c.joue(this.ouverture(c)); },
+      *ouverture(c) {
+        yield 16; c.noir(0, 1.2); yield 60; c.cam.haut = 1; c.vue(900, -460, 1300, 0.3); yield 130;
+        yield c.dit('elsaho', 'Notre-Dame de la Garde. D\'habitude, on voit la statue de partout. Aujourd\'hui, c\'est elle qui me regarde.');
+        c.cam.haut = 0; c.vue(450, -230, 1300, 0.7); yield 50;
+        yield c.dit('elsaho', 'Tout seul. C\'est mieux comme ça.');
+        yield c.dit('elsaho', '… Non. C\'est pas mieux. C\'est juste plus facile.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 1000) une('m1', () => c.pense('toyran', 'Compte les marches. Moi, je les ai comptées tous les soirs.'));
+        if (x > 1640) une('m2', () => { UT.Audio.play('fart'); c.pense('', 'Prout.'); });
+        if (x > 1860) une('m3', () => c.pense('elsaho', '… Y a quelqu\'un ?'));
+        if (x > 2200 && !vu.casse) { c.consigne(`Casse la porte avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2760) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2860) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me;
+        c.vue(3060, -170, 1040, 0.5); yield c.vers(2990); me.facing = 1; yield 16;
+        // derrière lui, deux ombres traversent et se cachent
+        const a = c.passeur('nasta', 'nasta_base', 2400, 1), b = c.passeur('yac6', 'yac6_base', 2310, 1); c.vue(2760, -190, 1100, 0.7);
+        for (let i = 0; i < 26; i++) { a.x += 11; b.x += 11; a.pas++; b.pas++; yield 1; } a.anim = b.anim = ['crouch', 0]; yield 20;
+        yield c.dit('yac6', 'Tu crois qu\'il nous a vus ?');
+        yield c.dit('nasta', 'Vu, non. Entendu, oui. T\'as PÉTÉ, Yac.');
+        me.facing = -1; c.son('parry'); yield 10;
+        a.dir = b.dir = -1; a.anim = b.anim = null; for (let i = 0; i < 34; i++) { a.x -= 14; b.x -= 14; a.pas++; b.pas++; yield 1; } c.passeurs.length = 0; yield 16;
+        yield c.dit('elsaho', 'J\'entends des voix. Super.');
+        me.facing = 1; c.vue(3060, -170, 1040, 0.8); yield 40;
+        c.noir(1, 0.4); yield 28; c.image('10d1'); c.noir(0, 0.7); c.son('special'); yield 60;
+        yield c.dit('toyran', 'Bonsoir, Créateur. Tu as mis longtemps à trouver l\'adresse.');
+        yield c.dit('elsaho', 'Je l\'avais. J\'ai juste jamais osé venir.');
+        yield c.dit('toyran', 'Alors entre. Si mes gardes le veulent bien.');
+        c.noir(1, 0.4); yield 30; c.image(null);
+      }
+    },
+    parvis: {
+      id: 'parvis', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-300, -200, 1150); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(300, -150, 1000, 0.7); yield 46;
+        yield c.dit('copie:mtn', 'AUDIENCE. TERMINÉE.');
+        yield c.dit('copie:bena', 'IL PASSE. IL PASSE PAS. IL PASSE. ERREUR.');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+        yield c.dit('elsaho', 'Décidez-vous, j\'ai rendez-vous.');
+      }
+    },
+    // ---------------- Finale : l'atelier de Toyran ----------------
+    atelier: {
+      id: 'atelier', soldats: [['G', 1990, 1850, 2110], ['H', 3280, 3110, 3400]], heros: 'elsaho', depart: 300, images: ['10a', '10b', '10d2', '10-porte', '10-debris', '10-etabli', '10-coffre', '10-engrenage', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
+      // le parvis, puis l'atelier : la porte est dans la colonne qui les sépare
+      decor: Object.assign({ depart: 300, bouts: [['10a', 700, 1536], ['10b', 0, 1536], ['10b', 0, 1536, true]] }, GARDE, { nom: 'L\'atelier de Toyran' }),
+      figurines: [{ id: 'dadil', x: 1290, dir: 1 }, { id: 'branlyx', x: 1440, dir: -1 }, { id: 'banane', x: 2390, dir: 1 }, { id: 'yohan', x: 2540, dir: 1 }, { id: 'ngako', x: 2690, dir: -1 }, { id: 'nasta', x: 3790, dir: -1 }, { id: 'tyzus', x: 3950, dir: -1 }, { id: 'yac6', x: 4110, dir: -1 }],
+      caisses: [['10-porte', 846, 230, 314, 3], ['10-etabli', 1620, 210, 208], ['10-coffre', 2130, 170, 130], ['10-engrenage', 2900, 190, 197]],
+      planches: [[1890, -270, 220], [3140, -270, 220]],
+      pieces: [[1725, -270], [1950, -330], [2050, -330], [2215, -190], [2995, -260], [3200, -330], [3300, -330]],
+      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(420, -240, 1300); c.joue(this.ouverture(c)); },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Une serrure en forme de clé. Et moi, j\'ai un jeton.');
+        c.son('coin'); c.secoue(4); yield 30;
+        yield c.dit('', 'Le jeton de Tyzus brille. La serrure brille. Rien ne s\'ouvre.');
+        yield c.dit('elsaho', 'Bon. À l\'ancienne.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (!vu.casse) { c.consigne(`Casse la porte avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1120) { vu.casse = 1; c.consigne(''); } }
+        if (x > 1240) une('m1', () => c.pense('elsaho', 'C\'est ici qu\'il fabrique les copies. Il en a fait une de chacun de nous.'));
+        if (x > 1840) une('m2', () => c.pense('elsaho', 'Une maquette de Marseille. Air Bel, le Vélodrome, les Caillols… Il a rien oublié.'));
+        if (x > 2380) une('m3', () => c.pense('elsaho', 'Il leur a même donné leurs phrases préférées. Il nous écoutait. Tout le temps.'));
+        if (x > 3150) une('m4', () => c.pense('toyran', 'Quand personne ne vient, on se fabrique des gens.'));
+        if (x > 3420) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      *rencontre(c) {
+        const me = c.me, F = c.figs.slice(-3);
+        c.vue(3800, -190, 1160, 0.5); yield c.vers(3560); me.facing = 1; yield 16;
+        yield c.dit('elsaho', 'Nasta. Tyzus. Yac. … Non. Des copies.');
+        yield c.dit('toyran', 'Les tiens t\'ont laissé tomber. Les miens ne partent jamais.');
+        yield c.dit('elsaho', 'Les tiens peuvent pas partir. C\'est pas pareil.');
+        for (let i = 0; i < 6; i++) { for (const f of F) { f.tour = i * 0.25; f.trem = 1; } c.son('drum', i % 2); c.secoue(3 + i * 2); yield 18 - i * 2; }
+        for (const f of F) { f.trem = 0; f.vif = true; if (!c.passe) c.g.fx.burst(f.x, -65, '#3fe6d2', 1.2); } c.son('beam'); if (!c.passe) c.g.flash = 6; yield 34;
+        yield c.dit('copie:nasta', 'TU ES SEUL.');
+        yield c.dit('copie:tyzus', 'TOUT SEUL.');
+        yield c.dit('copie:yac6', 'MON PETIT.');
+        c.noir(1, 0.4); yield 30;
+      }
+    },
+    nef: {
+      id: 'nef', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-300, -200, 1050); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        c.vue(230, -150, 1000, 0.7); yield 46;
+        yield c.dit('elsaho', 'Trois contre un. J\'ai connu mieux.');
+        c.vue(0, -200, 1330, 0.8); yield 36;
+        yield c.dit('elsaho', 'Si quelqu\'un veut m\'aider… c\'est maintenant.');
+      }
+    },
+    // ---------------- Prologue : l'arrivée dans l'arène, juste avant le combat ----------------
+    arene: {
+      id: 'arene', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-330, -190, 1000); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield* arrivee(c);
+        yield c.dit('elsaho', 'L\'arène du sanctuaire… T\'es coincé, maintenant.');
+        c.vue(415, -100, 640, 0.7); yield 46;
+        yield c.dit('copie:mtn', '…');
+        c.vue(0, -190, 1300, 0.8); yield 40;
+        yield c.dit('elsaho', 'Non. T\'es pas Unity. T\'es une copie. Une coquille vide.');
+        yield c.dit('elsaho', 'Tant mieux. J\'avais envie de taper sur quelque chose.');
+      }
+    }
+  };
+  Scene.prototype.consigne = function (t) { if (t) UT.Story.band(this.g, t); else UT.Story.unband(); };
+
+  // cinématique d'arrivée : jouée dans le combat, avant le compte à rebours
+  function arrive(id, g) {
+    const def = SCENES[id], places = g.fighters.map(f => [f, f.x, f.y, f.facing]), me = g.fighters[0], ctrl = me.ctrl;
+    nettoie(); g.cfg.scene = true; // cache les barres de vie
+    const c = cur = new Scene(def, g), avant = g.cfg.dessous || null;
+    g.cfg.dessous = ctx => { if (avant) avant(ctx); if (cur === c) c.dessous(ctx); };
+    c.fin = () => {
+      for (const [f, x, y, d] of places) { f.x = x; f.y = y; f.vx = f.vy = 0; f.facing = d; f.locked = true; f.cache = false; }
+      me.ctrl = ctrl; delete g.updateCamera; g.cfg.scene = false; g.cfg.dessous = avant; g.cfg.entree = null; // « Recommencer » ne la rejoue pas
+      g.countdown = 200; g.lastCount = 4; nettoie();
+    };
+    def.debut(c); c.finCine = c.fin;
+  }
+
+  UT.Scenes = {
+    lance, arrive, charge: noms => noms.forEach(img), attend,
+    cleDos(ctx, f, tour) { if (f.out || f.respawnT > 0 || f.cache || f.state === 'ko') return; cle(ctx, f.x - f.facing * 50, f.y - 62, 0.95, f.facing > 0 ? 0 : Math.PI, tour || 0); }, lait: LAIT, chariot: CHARIOT, potes: COURSE, pret, toyran, // clé dans le dos pendant un combat
+    aubin(ctx, x, y, saut) { pnj(ctx, 'aubin', x, y, 1, saut || 0); },
+    tick(g) { if (!cur || cur.g !== g) return false; cur.tick(); return true; }, nettoie, liste: SCENES,
+    enCours: () => cur,
+    // « Passer » du menu pause : la cinématique, ou tout le couloir
+    passer() { if (!cur) return; if (cur.gen) cur.passer(); else cur.termine(true); }
+  };
+})();

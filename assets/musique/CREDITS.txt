@@ -1,0 +1,19 @@
+Musiques libres (licence CC0 : utilisation libre, même dans un jeu payant)
+Source : opengameart.org, téléchargées le 23/12/2026, puis bouclées et mises au même volume.
+
+menu.mp3      Lofi Hip Hop Loop, omfgdude           https://opengameart.org/content/lofi-hip-hop-loop
+menu-2.mp3    Bossa Nova, Joth                      https://opengameart.org/content/bossa-nova
+rues-1.mp3    Urban Shop, MintoDog                  https://opengameart.org/content/urban-shop
+rues-2.mp3    Loop Town, Fupi                       https://opengameart.org/content/loop-town
+combat-1.mp3  Urban Battle, MintoDog                https://opengameart.org/content/urban-battle
+combat-2.mp3  Determined Pursuit, Emma_MA           https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
+combat-3.mp3  QaziJamJam, Emma_MA                   https://opengameart.org/content/qazijamjam-orchestral-battle-theme
+combat-4.mp3  Jazzy Battle Theme, MintoDog          https://opengameart.org/content/jazzy-battle-theme
+combat-5.mp3  Urban Boss Battle, MintoDog           https://opengameart.org/content/urban-boss-battle
+combat-6.mp3  Vampire's Piano, TAD                  https://opengameart.org/content/vampires-piano
+combat-7.mp3  Hope, MintoDog                        https://opengameart.org/content/hopeorchestral-battle-music
+boss.mp3      Boss Battle 2 (symphonic metal), nene https://opengameart.org/content/boss-battle-2-symphonic-metal
+temple.mp3    Boss_Koto, G_P                        https://opengameart.org/content/bosskoto
+toyran.mp3    Boss Battle Music, SubspaceAudio      https://opengameart.org/content/boss-battle-music
+emotion.mp3   At the end of hope, Emma_MA           https://opengameart.org/content/at-the-end-of-hope
+victoire.mp3  Just a random fanfare, Spring Spring  https://opengameart.org/content/just-a-random-fanfare

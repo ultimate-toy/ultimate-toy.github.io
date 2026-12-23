@@ -1,0 +1,161 @@
+# Mode Histoire : « Un Tour de Clé » (version 1, à corriger)
+
+**État :** toute l'histoire est jouable : le prologue, les chapitres 1 à 9 et la finale (23/12/2026). Tout peut encore changer. Le secret d'Elsaho est validé. Les images à faire sont dans `PROMPTS-HISTOIRE.md`.
+Ce qui vient de toi : les histoires des Toys, Toyran, ses phrases, les terrains. Ce que j'ai inventé est marqué 💡.
+
+## L'histoire en bref
+
+Toyran, rejeté et humilié dans les rues de Marseille, a libéré la magie toyesque. Il a figé la ville en figurines et la fait combattre dans un tournoi sans fin.
+
+Elsaho se réveille le premier. Il traverse Marseille quartier par quartier, bat les Toys contrôlés par Toyran, casse leur clé et les ramène dans l'équipe.
+
+💡 **Le secret :** c'est Elsaho, développeur, qui a créé le Toyverse. Il voulait un refuge pour ses potes. Toyran était là au début, il l'a appelé à l'aide, et Elsaho n'a pas répondu. Toyran a volé la magie de ce monde pour se venger.
+
+## Comment ça se joue
+
+- Une carte de Marseille avec 11 étapes : un prologue, 9 chapitres, une finale.
+- Avant et après les combats importants : des dialogues avec les portraits des Toys, qu'on peut passer.
+- Le jeu te **prête** les Toys de l'histoire, même si tu ne les as pas achetés.
+- Un Toy libéré rejoint l'équipe : tu peux le jouer dans les chapitres suivants, ou il t'aide en 2 contre 2.
+- La partie est sauvegardée après chaque combat. Si tu perds, tu recommences seulement ce combat.
+- 3 difficultés : Tranquille, Normal, Tyran.
+
+## Les étapes et le fil rouge
+
+Lieux et Toys choisis par le joueur (23/12/2026). Le fil rouge 💡 : **le jeton de Tyzus**. C'est la seule clé qui ouvre la porte de Notre-Dame de la Garde. On le trouve, on nous le vole, on le récupère vide, on le recharge, et il finit par révéler le secret.
+
+Chaque chapitre s'ouvre sur un écran qui dit **où on va et pourquoi**, et se termine sur ce qui nous envoie au suivant.
+
+### Prologue (Sanctuaire de Jade)
+Elsaho se réveille, traverse la galerie des clés et suit une copie d'Unity jusqu'à l'arène.
+> **Pourquoi on va ensuite plus loin :** Les portes du sanctuaire se referment. Au fond du temple, quelqu'un joue à la manette : une copie ne jouerait pas.
+
+### 1. Quatorze jours (Sanctuaire de Jade, la nuit)
+**Libéré :** Tyzus. Les jardins, puis la chambre de Tyzus dans le temple. Il garde son jeton depuis 14 jours, sans pause. Une fois libéré, il s'endort au milieu de ses phrases. Son jeton fait partie de la magie.
+> **Pourquoi on va ensuite plus loin :** De sa fenêtre, Tyzus entend Manoxlababy hurler que tout le monde est en retard pour le foot en salle. Yac6 est avec lui : ils attendent les autres depuis tout à l'heure.
+
+### 2. Le débat (Urban Soccer)
+**Libéré :** Yac6, puis Manoxlababy.
+- Yac6 et Manoxlababy attendent les autres depuis tout à l'heure pour le foot en salle. Personne ne vient : tout le monde est figé, et eux ne le savent pas.
+- Manoxlababy s'énerve de plus en plus. Quand Elsaho arrive, c'est lui qui prend.
+- **Blague qui revient :** Yac6 pète, et fait croire à chaque fois que c'est Elsaho. Manoxlababy le croit, ce qui l'énerve encore plus. Même la légende du Tyran, racontée très sérieusement, finit comme ça.
+- Manoxlababy refuse d'admettre qu'il a perdu : il faut le battre deux fois.
+> **Pourquoi on va ensuite plus loin :** Yac6 a vu passer l'avocat du Tyran avec un gros dossier : la liste de tous les Toys figés. Pour retrouver les autres, il faut ce dossier, et il est à Air Bel.
+
+### 3. L'avocat (La Cité Air Bel)
+**Libéré :** Nadir TKN. Un faux procès au pied des immeubles. Libéré, Nadir change de camp et sort la Picasso. **Combat spécial :** sur le toit de la voiture, pendant qu'il roule vers le port.
+> **Pourquoi on va ensuite plus loin :** Dans le dossier de Nadir, un seul contrat est signé de plein gré : celui d'Unity. Direction la Terrasse du Port en Picasso, pour comprendre pourquoi il a fait ça.
+
+### 4. Le pacte du roi (Terrasse du Port)
+**Libéré :** Unity Legendary. Le King of Pigeons a signé avec Toyran contre une promesse : retrouver Fatima Boost. Après sa défaite, il comprend que Toyran a menti.
+> **Pourquoi on va ensuite plus loin :** Unity avoue : seul le jeton de Tyzus ouvre la porte de Notre-Dame de la Garde, et Toyran a un espion dans la bande des Caillols. Il faut les prévenir avant lui.
+
+### 5. La bande des Caillols (Les Caillols)
+**Libéré :** Ngako, Bena, Branlyx. **Course** contre Ngako au Stade de la Pomme : il s'arrête net s'il croise une fille. Bena se bat tantôt avec toi, tantôt contre toi. Branlyx harcèle tout le monde de messages. On croise Nasta, qui disparaît en riant. À la fin, l'espion se révèle : Toumi vole le jeton.
+> **Pourquoi on va ensuite plus loin :** Toumi a volé le jeton et s'est enfui vers La Valentine. Sans jeton, pas de porte. Sans porte, pas de Toyran.
+
+### 6. Le masque (La Valentine)
+**Libéré :** Toumi. Une poursuite entre les vitrines pleines de masques. Battu, Toumi enlève son masque de menteur (pas celui de Spider) et rend le jeton. Il révèle que Toyran connaît Elsaho depuis longtemps.
+> **Pourquoi on va ensuite plus loin :** Le jeton est récupéré, mais il est vide : son énergie alimente le grand tournoi du Vélodrome. Là-bas, Nasta rit tout seul. Sauf que cette fois, son rire sonne faux.
+
+### 7. Le détraqué (Stade Vélodrome)
+**Libéré :** Nasta. Le ton devient plus sérieux.
+- Le grand tournoi de Toyran. Nasta n'est pas contrôlé : il joue la carte de la folie et rit de tout.
+- Puis il arrête de rire. « On peut plus rien faire pour moi. Je suis comme ça, et personne peut me sauver. »
+- Il a décidé de tourner sa propre clé jusqu'au bout, pour redevenir une figurine et ne plus jamais se réveiller.
+- Elsaho refuse de le laisser faire. Le combat sert à le retenir, pas à le battre. L'équipe reste avec lui et chacun lui rappelle un moment où il a été là pour eux.
+- Elsaho lui montre qu'il peut encore changer, et que personne ne lui demande de le faire seul. Nasta lâche la clé. Il n'est pas réparé d'un coup : il accepte juste de venir avec eux. Et sa première blague revient.
+> **Pourquoi on va ensuite plus loin :** Nasta avait échangé l'énergie du jeton contre une brique de lait, à deux anciens de Sully. Ils mangent toujours au même endroit : le Crous Canebière.
+
+### 8. Les anciens de Sully (La Canebière)
+**Libéré :** Dadil, puis Banane Avion, et Aubin.
+- Le Crous Canebière, figé en plein service. Dadil prend toujours de la bouffe de merde, et Banane en a marre de lui.
+- En se disputant, ils se racontent leurs souvenirs. **Souvenir jouable** à l'école Sully, avec **Aubin**, un ancien de la Sully Squad : c'était lui, l'équilibre entre tout le monde. Quand ça partait en dispute, il calmait le jeu. Il reste anonyme : peau blanche, cheveux blancs, allure un peu bourgeoise, et **pas de visage**.
+- 💡 Aubin est figé à la table d'à côté depuis le début. On le libère, et il les réconcilie en une phrase.
+- L'équipe vote pour laisser Dadil figé… et perd le vote. L'énergie du jeton est retrouvée.
+> **Pourquoi on va ensuite plus loin :** Le jeton se rallume et affiche une adresse : La Pomme. C'est écrit dans son code. Un code qu'Elsaho a l'impression de reconnaître.
+
+### 9. Le secret (La Pomme)
+Toyran apparaît, bat l'équipe (**combat perdu d'avance**) et révèle qu'Elsaho a créé ce monde, et qu'il n'a pas répondu à son appel à l'aide. L'équipe se divise.
+> **Pourquoi on va ensuite plus loin :** L'équipe est coupée en deux. Elsaho prend le jeton et monte seul vers Notre-Dame de la Garde.
+
+### Finale. Un tour de clé (Notre-Dame de la Garde)
+**Adversaire :** Toyran. Le jeton ouvre la porte. Les gardes d'élite, puis les doubles de l'équipe : c'est là que les potes arrivent, tous. Toyran, Toyran transformé, puis un dernier un contre un.
+> **Fin :** Elsaho ne le détruit pas. Il s'excuse et lui tend la main. Marseille se réveille.
+
+**Débloqué à la fin (demande du joueur) :** Toyran devient jouable, avec son arène Notre-Dame de la Garde. On peut toujours le gagner aussi en le battant hors de l'histoire.
+
+**Scène cachée 💡 :** après la fin en difficulté Tyran, une clé tourne toute seule dans le noir.
+
+À confirmer : Unity, « le plus gros carbo des Terrasses » (pas encore utilisé).
+
+## Les récompenses
+
+**Une tenue exclusive par Toy**, gagnée quand tu le libères (celle d'Elsaho à la fin). Impossible à acheter en boutique.
+
+| Toy | Tenue exclusive 💡 |
+|---|---|
+| Yac6 | Coach de l'Urban |
+| Nasta | Évadé du Toyverse |
+| Dadil | L'Insupportable |
+| Banane Avion | Le Vrai Visage |
+| Nadir TKN | Maître Nadir (robe d'avocat) |
+| Ngako | Défilé des Caillols |
+| Manoxlababy | Jamais Perdu |
+| Branlyx | Grand Dog |
+| Toumi | Sans Masque |
+| Tyzus | Quatorze Jours |
+| Bena | L'Imprévisible |
+| Unity Legendary | Roi sans Reine |
+| Elsaho | Le Créateur |
+
+**Un peu d'or :** 40 or par combat gagné et 150 or par étape finie, la première fois seulement. Soit environ **4 000 or** pour toute l'histoire. Pour comparer, le premier Toy acheté coûte 500 or et le dernier 3 250.
+
+**Un tout petit peu de monnaie violette :** 5 par étape finie, plus 40 en battant Toyran à la fin, la première fois seulement. Soit **95** pour toute l'histoire. Pour comparer, une tenue violette coûte entre 120 et 150.
+
+## La durée
+
+| | Temps |
+|---|---|
+| 58 combats de 2 à 3 minutes | environ 2 h 25 |
+| Dialogues, 5 minutes par étape | environ 1 h |
+| Combats perdus à refaire | 30 min à 1 h 30 |
+| **Total** | **environ 4 à 5 h**, un peu plus de 3 h en passant les dialogues |
+
+C'est un calcul : on ajustera en y jouant.
+
+## Les images à faire
+
+- **Les 3 Soldats-Clés** (hallebarde, bouclier, canon) : FAIT, en version normale et élite (`js/soldats.js`, images dans `assets/Toy/Soldats`). Ils gardent 12 rues et viennent en renfort dans 7 combats de gardes. Planches qui manquent encore (facultatif) : le garde touché / à terre, le canonnier qui tire, touché / à terre.
+- **La carte de Marseille** : FAIT (`assets/histoire/carte.webp`), avec Elsaho qui marche d'une étape à l'autre.
+- **Les habitants figés** : FAIT, 8 habitants placés dans les rues (`assets/histoire/habitant-1` à `8`).
+- **Les 13 tenues** : deux façons de faire.
+  - **Rapide :** 1 nouvelle illustration par Toy pour les menus et les dialogues, et la tenue recolorée en combat. 13 images.
+  - **Complète :** la tenue redessinée partout, combat compris. Environ 17 planches par Toy, donc plus de 200 images.
+
+## Dans quel ordre je le ferais
+
+1. La carte, les dialogues, la sauvegarde et le prologue avec le chapitre 1. On joue et tu me dis si ça te plaît.
+2. Les Soldats-Clés (fait).
+3. Les chapitres 2 à 5, puis 6 à la finale.
+4. Les tenues exclusives, au fur et à mesure.
+
+
+## Couloirs et cinématiques (essai dans le prologue, 22/12/2026)
+
+- Code : `js/histoire-scenes.js`. Une scène = un décor long fait avec les images des terrains, des figurines, des caisses, des pièces d'or, et des cinématiques jouées par le moteur (aucune image en plus).
+- Prologue : réveil d'Elsaho, couloir du Sanctuaire de Jade, rencontre avec la copie, puis combat.
+- Dans `histoire-textes.js`, un combat avec `scene: 'nom'` lance la scène à la place du dialogue `avant`.
+- Avis après l'essai : « pas très beau ». On refait les couloirs avec de vraies images : 75 prompts dans `PROMPTS-HISTOIRE.md`.
+- Prologue refait avec les images du joueur (0A, 0B, 0C, 0D, C5). Originaux dans `Images histoire`, versions du jeu dans `assets/histoire`.
+- Chapitre 1 fait avec les images du joueur (1A à 1E) : couloir `jardins` avant le combat 1, `chambre` avant le combat contre Tyzus, puis arrivées dans l'arène `ronde` et `duel`. La tenue *Quatorze Jours* a son illustration.
+- Chapitre 2 fait avec les images du joueur (2A à 2E2) : couloirs `urban` et `debat`, arrivées `terrain` et `plateau`, 5 combats. Les tenues *Coach de l'Urban* et *Jamais Perdu* ont leur illustration.
+- Chapitre 3 fait avec les images du joueur (3A à 3G) : couloir `airbel` avec le procès, `audience`, puis `toit`. Les deux derniers combats se jouent sur le toit de la Picasso (arène `_picasso`, réservée à l'histoire) : la route défile, tomber fait perdre une vie, et un dos d'âne fait sauter tout le monde toutes les 14 secondes. Tenue *Maître Nadir*.
+- Chapitre 4 fait avec les images du joueur (4A à 4E) : couloirs `port` et `trone`, arrivées `gardes` et `roi` (on saute dans l'arène, car la mer est à gauche). Unity n'a pas de clé : il a signé. Toyran lui rend « ce qu'il a perdu » : Bellingham, son premier pigeon. Un faux Elsaho essaie de voler le jeton de Tyzus. Tenue *Roi sans Reine*.
+- Chapitre 5 fait avec les images du joueur (5A à 5F) : couloirs `caillols` et `repaire`, arrivée `place`, et la scène `course` (course contre Ngako au Stade de la Pomme, on peut perdre et recommencer). `girouette` : Bena change de camp toutes les 11 secondes. Tenues *Défilé des Caillols*, *L'Imprévisible*, *Grand Dog*.
+- Chapitre 6 fait avec les images du joueur (6A à 6E) : couloirs `galerie` et `masques`, poursuite `toiles`, arrivée `verriere`. `reflets` : trois Toumi, seul le vrai a la clé, ils échangent leurs places toutes les 12 secondes. Tenue *Sans Masque*.
+- Chapitre 7 fait avec les images du joueur (7A à 7E) : couloirs `tunnel` et `vestiaire`, arrivée `pelouse`. `melee` : tous contre tous. `pluie` : des briques de lait tombent. `retenir` : on fait baisser la jauge de la clé de Nasta, et ses amis lui parlent. Tenue *Évadé du Toyverse*.
+- Chapitre 8 fait avec les images du joueur (8A à 8G) : couloirs `avenue`, `crous` (chariots à sauter) et `sully` (on joue Banane), arrivée `terrasse`, arène `_sully` réservée à l'histoire. `dispute` : Dadil et Banane se tapent dessus. `aubin` : il sépare les combattants. `chariots` : des chariots traversent l'arène. Aubin parle grâce à `UT.PNJ` (il ne se bat pas). Tenues *L'Insupportable* et *Le Vrai Visage*.
+- Chapitre 9 fait avec les images du joueur (9A à 9D1) : couloirs `pomme` et `ecrans` (les écrans géants s'allument et montrent les souvenirs), arrivées `parking` et `apparition`. `regles` : Toyran change la gravité, la vitesse ou les dégâts. `perdu` : combat perdu d'avance contre Toyran, perdre fait avancer l'histoire. L'image 9D2 n'a pas été reçue : la scène du secret est jouée avec les personnages du jeu. Yac6 avoue pour les pets (« Demain, je nierai tout »). Partis : Unity, Dadil, Branlyx, Manoxlababy, Ngako, Toumi, Bena. Restés : Nasta, Tyzus, Yac6, Banane, Nadir, Aubin.
+- Difficulté des chapitres 5 à 9 réglée avec un bot de niveau 3 en Normal, jamais encore avec un vrai joueur.
+- Finale faite avec les images du joueur (10A à 10E) : couloirs `montee` et `atelier`, arrivées `parvis` et `nef`, arène `_parvis`. Cinq combats : les gardes ; trois copies contre Elsaho, puis les 12 potes traversent l'arène un par un (`renforts`) ; Toyran à trois, avec une clé géante à éviter en sautant (`tour`) ; Toyran transformé, dont Elsaho réécrit les règles (`code`) ; le dernier un contre un, où ils se parlent et qui finit sans K.O. (`doux`). Tenue *Le Créateur*. Toyran a 3 vies dans les deux combats en équipe (`boss`).

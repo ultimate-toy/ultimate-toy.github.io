@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1030">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ultimate Toy</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/fx.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="ui"></div>
+
+  <!-- Contrôles tactiles (mobile) -->
+  <div id="touch" class="hidden">
+    <div class="stick-zone">
+      <div class="stick-base"><div class="stick-knob"></div></div>
+      <div class="stick-hint">Déplacer</div>
+    </div>
+    <div class="tbtns">
+      <button class="tb tb-attack" data-act="attack" aria-label="Attaque">ATT</button>
+      <button class="tb tb-special" data-act="special" aria-label="Spécial">SPÉ</button>
+      <button class="tb tb-jump" data-act="jump" aria-label="Saut">SAUT</button>
+      <button class="tb tb-dodge" data-act="dodge" aria-label="Esquive">ESQ</button>
+      <button class="tb tb-guard" data-act="guard" aria-label="Garde">GARDE</button>
+      <button class="tb tb-taunt" data-act="taunt" aria-label="Provocation">😎</button>
+      <button class="tb tb-mouv" data-act="mouv" aria-label="Toy Mouv"><i></i><b></b></button>
+    </div>
+    <button class="tb tb-pause" data-act="pause">II</button>
+  </div>
+
+  <div id="rotate"><div>📱↻</div><p>Tourne ton téléphone<br>en mode paysage</p></div>
+  <div id="toast"></div>
+
+  <script src="js/screen.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/brand.js"></script>
+  <script src="js/lettrage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/fighter.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/cosmetiques.js"></script>
+  <script src="js/toymouv.js"></script>
+  <script src="js/soldats.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/menus.js"></script>
+  <script src="js/lobby.js"></script>
+  <script src="js/toyran.js"></script>
+  <script src="js/histoire-textes.js"></script>
+  <script src="js/histoire.js"></script>
+  <script src="js/histoire-scenes.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

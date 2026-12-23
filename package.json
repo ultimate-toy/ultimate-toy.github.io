@@ -1,0 +1,13 @@
+{
+  "name": "ultimate-toy",
+  "version": "2.3.0",
+  "private": true,
+  "description": "Ultimate Toy - jeu de combat en arène (serveur du jeu + jeu en ligne)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

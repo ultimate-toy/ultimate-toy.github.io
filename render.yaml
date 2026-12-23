@@ -1,0 +1,11 @@
+# Ultimate Toy sur Render (offre gratuite) : sert le jeu ET le jeu en ligne.
+# Render lit ce fichier tout seul quand tu crées un « Blueprint » depuis ton dépôt GitHub.
+services:
+  - type: web
+    name: ultimate-toy
+    runtime: node
+    plan: free
+    region: frankfurt        # le plus proche de Marseille
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
