@@ -35,6 +35,8 @@ Pourquoi deux ? L'offre gratuite de Render n'envoie que 5 Go par mois, et chaque
 
 **Mettre à jour le jeu :** envoie les changements sur GitHub. Le site se met à jour tout seul en quelques minutes.
 
+**Mettre à jour le serveur des combats :** seulement si `server.js` ou `online-server.js` change. Sur le tableau de bord Render : *Manual Deploy → Deploy latest commit*.
+
 ## Limites des offres gratuites
 
 - **Le dépôt GitHub doit rester public** : avec un compte gratuit, le passer en privé coupe le site.
