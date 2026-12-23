@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
   // petit état du serveur (utile pour vérifier qu'il tourne en ligne)
-  if (p === '/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify(Object.assign({ ok: true }, online.stats()))); }
+  if (p === '/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify(Object.assign({ ok: true, version: (process.env.RENDER_GIT_COMMIT || 'pc').slice(0, 7) }, online.stats()))); }
   // sur Render, ce serveur ne gère que les combats en ligne : le jeu (40 Mo par joueur) est distribué par GitHub Pages
   if (process.env.RENDER) { res.writeHead(p === '/' ? 302 : 404, p === '/' ? { Location: SITE } : {}); return res.end(); }
   if (p === '/') p = '/index.html';
