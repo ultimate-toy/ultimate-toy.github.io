@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 
 const PORT = process.env.PORT || 8080;
 const ROOT = __dirname;
@@ -15,6 +16,10 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg'
 };
+
+// ce que le navigateur a le droit de demander ; sur le PC, on ajoute « Images histoire » (tournage des bandes-annonces)
+const PUBLIC = process.env.RENDER ? /^(index\.html|manifest\.json|(css|js|assets)\/(?!.*(^|\/)\.).+)$/ : /^(index\.html|manifest\.json|(css|js|assets|Images histoire)\/(?!.*(^|\/)\.).+)$/;
+const empreintes = new Map(); // fichier -> empreinte de son contenu
 
 const online = require('./online-server'); // jeu en ligne : salons + temps réel (adresse /ws)
 
@@ -24,18 +29,24 @@ const server = http.createServer((req, res) => {
   // petit état du serveur (utile pour vérifier qu'il tourne en ligne)
   if (p === '/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify(Object.assign({ ok: true }, online.stats()))); }
   if (p === '/') p = '/index.html';
-  const file = path.normalize(path.join(ROOT, p));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  const file = path.normalize(path.join(ROOT, p)), rel = path.relative(ROOT, file).split(path.sep).join('/'), type = TYPES[path.extname(file).toLowerCase()];
+  // seuls les fichiers du jeu sont visibles : ni les notes, ni les pages enregistrées, ni le reste du dossier
+  if (!type || !PUBLIC.test(rel) || (type.startsWith('text/html') && rel !== 'index.html')) { res.writeHead(404); return res.end('Introuvable'); }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end('Introuvable'); }
-    // fichier inchangé depuis la dernière visite : « 304 », le navigateur réutilise sa copie
-    const lm = st.mtime.toUTCString();
-    const head = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'Last-Modified': lm };
-    if (req.headers['if-modified-since'] === lm) { res.writeHead(304, head); return res.end(); }
+    const envoie = (tag, data) => {
+      // fichier inchangé depuis la dernière visite : « 304 », le navigateur réutilise sa copie, même après une mise à jour du serveur
+      const head = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'ETag': tag };
+      if ((req.headers['if-none-match'] || '').replace(/^W\//, '') === tag) { res.writeHead(304, head); return res.end(); }
+      if (data) { res.writeHead(200, head); return res.end(data); }
+      fs.readFile(file, (e, d) => { if (e) { res.writeHead(404); return res.end('Introuvable'); } res.writeHead(200, head); res.end(d); });
+    };
+    const vu = empreintes.get(rel);
+    if (vu && vu.m === st.mtimeMs && vu.s === st.size) return envoie(vu.tag);
     fs.readFile(file, (err2, data) => {
       if (err2) { res.writeHead(404); return res.end('Introuvable'); }
-      res.writeHead(200, head);
-      res.end(data);
+      const tag = '"' + crypto.createHash('sha1').update(data).digest('base64').slice(0, 20) + '"';
+      empreintes.set(rel, { m: st.mtimeMs, s: st.size, tag }); envoie(tag, data);
     });
   });
 });
