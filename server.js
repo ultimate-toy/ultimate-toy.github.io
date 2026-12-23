@@ -19,7 +19,7 @@ const TYPES = {
 
 // ce que le navigateur a le droit de demander (« Images histoire » sert au tournage des bandes-annonces)
 const PUBLIC = /^(index\.html|manifest\.json|(css|js|assets|Images histoire)\/(?!.*(^|\/)\.).+)$/;
-const SITE = 'https://elyesouahrani.github.io/Toy_ultimate/'; // l'adresse du jeu pour les joueurs
+const SITE = 'https://ultimate-toy.github.io/'; // l'adresse du jeu pour les joueurs
 const empreintes = new Map(); // fichier -> empreinte de son contenu
 
 const online = require('./online-server'); // jeu en ligne : salons + temps réel (adresse /ws)

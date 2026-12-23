@@ -25,13 +25,13 @@
 
 Le jeu utilise deux adresses :
 
-- **GitHub Pages** distribue le jeu : `https://elyesouahrani.github.io/Toy_ultimate/`. **C'est le lien à partager**, sur PC comme sur téléphone.
+- **GitHub Pages** distribue le jeu : `https://ultimate-toy.github.io/`. **C'est le lien à partager**, sur PC comme sur téléphone.
 - **Render** relaie seulement les combats en ligne : `https://ultimate-toy.onrender.com`.
 
 Pourquoi deux ? L'offre gratuite de Render n'envoie que 5 Go par mois, et chaque nouveau joueur télécharge environ 40 Mo : elle serait vide après 125 joueurs. GitHub Pages permet environ 100 Go par mois, soit autour de 2 500 nouveaux joueurs.
 
 1. **GitHub Pages** : dans le dépôt, *Settings → Pages → Deploy from a branch*, puis `main` et `/ (root)`, et *Save*.
-2. **Render** : compte créé avec GitHub, puis *New → Blueprint* et le dépôt `Toy_ultimate`. Render lit `render.yaml` tout seul.
+2. **Render** : compte créé avec GitHub, puis *New → Blueprint* et le dépôt `ultimate-toy.github.io`. Render lit `render.yaml` tout seul.
 
 **Mettre à jour le jeu :** envoie les changements sur GitHub. Le site se met à jour tout seul en quelques minutes.
 
