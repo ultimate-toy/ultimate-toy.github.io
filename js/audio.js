@@ -9,32 +9,37 @@ UT.Audio = (function () {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx = new AC();
+    ctx = tel() ? new AC({ latencyHint: 'balanced' }) : new AC(); // téléphone : un peu plus d'avance, sinon le son saute quand le jeu est chargé
+    let sortie = ctx.destination;
+    if (tel() && ctx.createDynamicsCompressor) { // téléphone : la voix et les coups ensemble ne doivent jamais dépasser le maximum (sinon le son craque ou se coupe)
+      sortie = ctx.createDynamicsCompressor(); sortie.threshold.value = -4; sortie.knee.value = 0; sortie.ratio.value = 20; sortie.attack.value = 0.002; sortie.release.value = 0.12; sortie.connect(ctx.destination);
+    }
     master = ctx.createGain();
     sfxG = ctx.createGain();
     musG = ctx.createGain();
     voixG = ctx.createGain();
     musD = ctx.createGain(); sfxD = ctx.createGain(); // la musique et les bruitages baissent ici pendant une voix
-    sfxG.connect(sfxD); sfxD.connect(master); voixG.connect(ctx.destination); musG.connect(musD); musD.connect(master); master.connect(ctx.destination);
+    sfxG.connect(sfxD); sfxD.connect(master); voixG.connect(sortie); musG.connect(musD); musD.connect(master); master.connect(sortie);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     applyVolumes(); chargeBruits(); chargeVoix();
   }
 
+  const tel = () => !!(UT.Screen && UT.Screen.mobile); // un PC à écran tactile reste un PC
   function applyVolumes() {
     if (!ctx) return;
     const s = UT.Save.data.settings;
     master.gain.value = s.master;
     sfxG.gain.value = s.sfx;
-    voixG.gain.value = 0.92 * Math.min(1, s.master / 0.8) * Math.min(1, s.sfx / 0.9); // à fond avec les réglages de départ : un téléphone est vite trop faible
+    voixG.gain.value = (tel() ? 0.92 : 0.45) * Math.min(1, s.master / 0.8) * Math.min(1, s.sfx / 0.9); // à fond sur téléphone (vite trop faible), deux fois moins sur PC
     musG.gain.value = s.music * 0.9;
   }
 
   function resume() {
     const first = !ctx;
     init();
-    if (ctx && ctx.state === 'suspended') ctx.resume();
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => { }); // « interrupted » sur iPhone : appel, Siri, écran verrouillé
     if (first && ctx && musicTrack) { const m = musicTrack; musicTrack = null; music(m); }
   }
 
@@ -188,8 +193,9 @@ UT.Audio = (function () {
     taisVoix();
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g };
     src.buffer = voix[id]; src.connect(g); g.connect(voixG);
-    regle(0.12, 0.22, 0.05); // sur téléphone, la voix doit passer devant tout le reste
-    src.onended = () => { if (voixActive === moi) { voixActive = null; monte(0.8); } };
+    regle(0.3, 0.5, 0.1); // le reste baisse sous la voix, mais on l'entend toujours
+    const fin = t + src.buffer.duration - 0.35; for (const n of [musD, sfxD]) n.gain.setTargetAtTime(1, fin, 0.2); // il remonte tout seul, même si le téléphone ne prévient pas de la fin
+    src.onended = () => { if (voixActive === moi) voixActive = null; };
     src.start(t);
   }
 
