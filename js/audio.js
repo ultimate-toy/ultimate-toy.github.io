@@ -2,7 +2,7 @@
 //  ULTIMATE TOY - Bruitages (assets/sons), musiques (assets/musique), sons synthétisés en secours
 // ============================================================
 UT.Audio = (function () {
-  let ctx = null, master, sfxG, musG, musD, noiseBuf;
+  let ctx = null, master, sfxG, sfxD, musG, musD, voixG, noiseBuf;
   let musicTrack = null, synth = null, nextNoteTime = 0, step = 0, schedTimer = null;
 
   function init() {
@@ -13,8 +13,9 @@ UT.Audio = (function () {
     master = ctx.createGain();
     sfxG = ctx.createGain();
     musG = ctx.createGain();
-    musD = ctx.createGain(); // la musique baisse ici pendant une voix
-    sfxG.connect(master); musG.connect(musD); musD.connect(master); master.connect(ctx.destination);
+    voixG = ctx.createGain();
+    musD = ctx.createGain(); sfxD = ctx.createGain(); // la musique et les bruitages baissent ici pendant une voix
+    sfxG.connect(sfxD); sfxD.connect(master); voixG.connect(master); musG.connect(musD); musD.connect(master); master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -25,7 +26,7 @@ UT.Audio = (function () {
     if (!ctx) return;
     const s = UT.Save.data.settings;
     master.gain.value = s.master;
-    sfxG.gain.value = s.sfx;
+    sfxG.gain.value = voixG.gain.value = s.sfx;
     musG.gain.value = s.music * 0.9;
   }
 
@@ -179,17 +180,18 @@ UT.Audio = (function () {
       .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; }).catch(() => { });
   }
   function taisVoix() { if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
-  function monte(sec) { const t = ctx.currentTime, a = musD.gain; a.cancelScheduledValues(t); a.setTargetAtTime(1, t, sec / 3); }
+  function regle(mus, bru, sec) { const t = ctx.currentTime; for (const [n, v] of [[musD, mus], [sfxD, bru]]) { n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(v, t, sec); } }
+  function monte(sec) { regle(1, 1, sec / 3); }
   function parle(id, seul) {
     if (!voix[id]) return;
     taisVoix();
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g };
-    src.buffer = voix[id]; g.gain.value = 0.82; src.connect(g); g.connect(sfxG);
-    musD.gain.cancelScheduledValues(t); musD.gain.setTargetAtTime(0.3, t, 0.06);
+    src.buffer = voix[id]; src.connect(g); g.connect(voixG);
+    regle(0.2, 0.4, 0.06); // sur téléphone, la voix doit passer devant tout le reste
     src.onended = () => { if (voixActive === moi) { voixActive = null; monte(0.8); } };
     src.start(t);
     const fin = seul && SEUL[id];
-    if (fin) { g.gain.setValueAtTime(0.82, t + fin - 0.06); g.gain.linearRampToValueAtTime(0, t + fin); src.stop(t + fin + 0.02); }
+    if (fin) { g.gain.setValueAtTime(1, t + fin - 0.06); g.gain.linearRampToValueAtTime(0, t + fin); src.stop(t + fin + 0.02); }
   }
 
   function play(name, p) {
