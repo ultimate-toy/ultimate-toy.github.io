@@ -15,7 +15,7 @@ UT.Audio = (function () {
     musG = ctx.createGain();
     voixG = ctx.createGain();
     musD = ctx.createGain(); sfxD = ctx.createGain(); // la musique et les bruitages baissent ici pendant une voix
-    sfxG.connect(sfxD); sfxD.connect(master); voixG.connect(master); musG.connect(musD); musD.connect(master); master.connect(ctx.destination);
+    sfxG.connect(sfxD); sfxD.connect(master); voixG.connect(ctx.destination); musG.connect(musD); musD.connect(master); master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -26,7 +26,8 @@ UT.Audio = (function () {
     if (!ctx) return;
     const s = UT.Save.data.settings;
     master.gain.value = s.master;
-    sfxG.gain.value = voixG.gain.value = s.sfx;
+    sfxG.gain.value = s.sfx;
+    voixG.gain.value = 0.92 * Math.min(1, s.master / 0.8) * Math.min(1, s.sfx / 0.9); // à fond avec les réglages de départ : un téléphone est vite trop faible
     musG.gain.value = s.music * 0.9;
   }
 
@@ -172,31 +173,29 @@ UT.Audio = (function () {
 
   // ---------------- Voix des Toy Mouv ----------------
   // un fichier par Toy : assets/sons/voix-<id>.mp3. Pour en ajouter une : le fichier, puis l'id dans cette liste.
+  // Fichier changé : augmenter le ?v= plus bas, sinon les téléphones gardent l'ancien un moment.
   const VOIX = ['tkn', 'nasta'], voix = {};
-  const SEUL = { tkn: 3.6 }; // sans coéquipier, la voix s'arrête là (secondes) : Nadir ne dit pas « les gars, relevez-vous »
   let voixActive = null;
   function chargeVoix() {
-    for (const id of VOIX) fetch('assets/sons/voix-' + id + '.mp3').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+    for (const id of VOIX) fetch('assets/sons/voix-' + id + '.mp3?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
       .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; }).catch(() => { });
   }
   function taisVoix() { if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
   function regle(mus, bru, sec) { const t = ctx.currentTime; for (const [n, v] of [[musD, mus], [sfxD, bru]]) { n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(v, t, sec); } }
   function monte(sec) { regle(1, 1, sec / 3); }
-  function parle(id, seul) {
+  function parle(id) {
     if (!voix[id]) return;
     taisVoix();
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g };
     src.buffer = voix[id]; src.connect(g); g.connect(voixG);
-    regle(0.2, 0.4, 0.06); // sur téléphone, la voix doit passer devant tout le reste
+    regle(0.12, 0.22, 0.05); // sur téléphone, la voix doit passer devant tout le reste
     src.onended = () => { if (voixActive === moi) { voixActive = null; monte(0.8); } };
     src.start(t);
-    const fin = seul && SEUL[id];
-    if (fin) { g.gain.setValueAtTime(1, t + fin - 0.06); g.gain.linearRampToValueAtTime(0, t + fin); src.stop(t + fin + 0.02); }
   }
 
   function play(name, p) {
     if (!ctx) return;
-    if (name.startsWith('voix_')) return parle(name.slice(5), p === 1);
+    if (name.startsWith('voix_')) return parle(name.slice(5));
     if (name === 'victory' && !p && fanfare()) return;
     if (name === 'victory' && p === 2) return; // fin triste : pas un bruit
     try { if (bruits && VRAIS[name] && VRAIS[name](p || 0)) return; sfx[name] && sfx[name](p || 0); } catch (e) { }
