@@ -172,6 +172,7 @@ UT.Audio = (function () {
   // ---------------- Voix des Toy Mouv ----------------
   // un fichier par Toy : assets/sons/voix-<id>.mp3. Pour en ajouter une : le fichier, puis l'id dans cette liste.
   const VOIX = ['tkn', 'nasta'], voix = {};
+  const SEUL = { tkn: 3.6 }; // sans coéquipier, la voix s'arrête là (secondes) : Nadir ne dit pas « les gars, relevez-vous »
   let voixActive = null;
   function chargeVoix() {
     for (const id of VOIX) fetch('assets/sons/voix-' + id + '.mp3').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
@@ -179,7 +180,7 @@ UT.Audio = (function () {
   }
   function taisVoix() { if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
   function monte(sec) { const t = ctx.currentTime, a = musD.gain; a.cancelScheduledValues(t); a.setTargetAtTime(1, t, sec / 3); }
-  function parle(id) {
+  function parle(id, seul) {
     if (!voix[id]) return;
     taisVoix();
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g };
@@ -187,11 +188,13 @@ UT.Audio = (function () {
     musD.gain.cancelScheduledValues(t); musD.gain.setTargetAtTime(0.3, t, 0.06);
     src.onended = () => { if (voixActive === moi) { voixActive = null; monte(0.8); } };
     src.start(t);
+    const fin = seul && SEUL[id];
+    if (fin) { g.gain.setValueAtTime(0.82, t + fin - 0.06); g.gain.linearRampToValueAtTime(0, t + fin); src.stop(t + fin + 0.02); }
   }
 
   function play(name, p) {
     if (!ctx) return;
-    if (name.startsWith('voix_')) return parle(name.slice(5));
+    if (name.startsWith('voix_')) return parle(name.slice(5), p === 1);
     if (name === 'victory' && !p && fanfare()) return;
     if (name === 'victory' && p === 2) return; // fin triste : pas un bruit
     try { if (bruits && VRAIS[name] && VRAIS[name](p || 0)) return; sfx[name] && sfx[name](p || 0); } catch (e) { }
