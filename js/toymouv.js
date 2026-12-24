@@ -1415,7 +1415,7 @@
       f.startMove('mouv', g);
       f.intangible = Math.max(f.intangible, 2);
       g.cutT = CUT_T; g.cutF = f.id;
-      UT.Audio.play('mouv');
+      UT.Audio.play('mouv'); UT.Audio.play('voix_' + f.charId); // sa voix, s'il en a une
       return true;
     },
     // commandes inversées. Un bot les garde à l'endroit près du vide : sinon il sauterait tout seul

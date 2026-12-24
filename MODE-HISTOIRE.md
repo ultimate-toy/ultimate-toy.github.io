@@ -143,6 +143,10 @@ C'est un calcul : on ajustera en y jouant.
   - Finale : `stcharles` puis `vieuxport`, avant la montée. L'image `vieux-port` = la rue du port sans les rails (sol pris dans l'image de Saint-Charles).
 - **Nouveaux ennemis** (`js/soldats.js`) : `k` contrôleur (pince de près, amende qui ralentit de loin), `r` rat (saute, mord, reste accroché), `s` sanglier (gratte le sol, charge, se cogne et reste sonné). Majuscule = élite.
 - **Nouveaux habitants** (image `pnj2`) : épicier (Noailles), conductrice (William Booth), papi à la pétanque (Huveaune), poissonnière (Vieux-Port).
+- **Nouveaux obstacles** (24/12/2026), avec les planches du joueur (prompts dans `PROMPTS-OBSTACLES.md`). But : des objets qui ont leur place dans chaque lieu, et des plateformes posées au sol au lieu de pendre du ciel. FAIT pour Noailles, Huveaune, Caillols, La Valentine, La Pomme, Canebière et Crous, école Sully. Reste la planche 8 : Terrasses du Port.
+  - `caisses` : `[image, x, largeur, hauteur, coups pour casser, largeur de l'image, décalage]`.
+  - `planches` : `[x, y, largeur, image, haut]`. Avec une image, la plateforme est posée au sol ; `haut` = part de l'image au-dessus de la planche.
+  - La Pomme : le kiosque est remplacé par une camionnette blanche (Toyran est debout dessus dans `ecrans`).
 - **Les habitants figés** : FAIT, 8 habitants placés dans les rues (`assets/histoire/habitant-1` à `8`).
 - **Les 13 tenues** : deux façons de faire.
   - **Rapide :** 1 nouvelle illustration par Toy pour les menus et les dialogues, et la tenue recolorée en combat. 13 images.

@@ -627,7 +627,7 @@ UT.HISTOIRE = [
         apres: [
           ['tyzus', 'Et de deux. Il en reste combien, des Toumi ?'],
           ['toumi', 'Laissez-moi tranquille ! S\'il vous plaît !'],
-          ['elsaho', 'Là-haut ! Sur l\'auvent !'],
+          ['elsaho', 'Là-haut ! Sur la nacelle !'],
           ['ngako', 'Il se balance, avec sa toile. Et moi, je dois courir. ENCORE.']
         ]
       },

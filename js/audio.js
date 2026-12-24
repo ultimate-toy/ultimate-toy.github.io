@@ -2,7 +2,7 @@
 //  ULTIMATE TOY - Bruitages (assets/sons), musiques (assets/musique), sons synthétisés en secours
 // ============================================================
 UT.Audio = (function () {
-  let ctx = null, master, sfxG, musG, noiseBuf;
+  let ctx = null, master, sfxG, musG, musD, noiseBuf;
   let musicTrack = null, synth = null, nextNoteTime = 0, step = 0, schedTimer = null;
 
   function init() {
@@ -13,11 +13,12 @@ UT.Audio = (function () {
     master = ctx.createGain();
     sfxG = ctx.createGain();
     musG = ctx.createGain();
-    sfxG.connect(master); musG.connect(master); master.connect(ctx.destination);
+    musD = ctx.createGain(); // la musique baisse ici pendant une voix
+    sfxG.connect(master); musG.connect(musD); musD.connect(master); master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyVolumes(); chargeBruits();
+    applyVolumes(); chargeBruits(); chargeVoix();
   }
 
   function applyVolumes() {
@@ -168,8 +169,29 @@ UT.Audio = (function () {
     voix: () => bruit('gagne', 1, true, 0.25)
   };
 
+  // ---------------- Voix des Toy Mouv ----------------
+  // un fichier par Toy : assets/sons/voix-<id>.mp3. Pour en ajouter une : le fichier, puis l'id dans cette liste.
+  const VOIX = ['tkn', 'nasta'], voix = {};
+  let voixActive = null;
+  function chargeVoix() {
+    for (const id of VOIX) fetch('assets/sons/voix-' + id + '.mp3').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+      .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; }).catch(() => { });
+  }
+  function taisVoix() { if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
+  function monte(sec) { const t = ctx.currentTime, a = musD.gain; a.cancelScheduledValues(t); a.setTargetAtTime(1, t, sec / 3); }
+  function parle(id) {
+    if (!voix[id]) return;
+    taisVoix();
+    const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g };
+    src.buffer = voix[id]; g.gain.value = 0.82; src.connect(g); g.connect(sfxG);
+    musD.gain.cancelScheduledValues(t); musD.gain.setTargetAtTime(0.3, t, 0.06);
+    src.onended = () => { if (voixActive === moi) { voixActive = null; monte(0.8); } };
+    src.start(t);
+  }
+
   function play(name, p) {
     if (!ctx) return;
+    if (name.startsWith('voix_')) return parle(name.slice(5));
     if (name === 'victory' && !p && fanfare()) return;
     if (name === 'victory' && p === 2) return; // fin triste : pas un bruit
     try { if (bruits && VRAIS[name] && VRAIS[name](p || 0)) return; sfx[name] && sfx[name](p || 0); } catch (e) { }
@@ -284,6 +306,7 @@ UT.Audio = (function () {
     });
   }
   function music(name) {
+    taisVoix(); // on quitte ou on recommence : la voix s'arrête
     if (musicTrack === name) return;
     musicTrack = name;
     if (!ctx) return;
@@ -297,7 +320,7 @@ UT.Audio = (function () {
     if (jingle) return true;
     if (!bufs.has('victoire')) return false;
     const moi = ++demande;
-    baisse(actif, 0.25); actif = null; synth = null;
+    taisVoix(); baisse(actif, 0.25); actif = null; synth = null;
     charge('victoire').then(buf => {
       if (moi !== demande) return;
       const j = jingle = joue(buf);
@@ -307,7 +330,7 @@ UT.Audio = (function () {
     return true;
   }
 
-  function stopMusic() { musicTrack = null; synth = null; demande++; if (ctx) { baisse(jingle, 0.3); baisse(actif, 0.3); } jingle = actif = null; }
+  function stopMusic() { musicTrack = null; synth = null; demande++; if (ctx) { taisVoix(); baisse(jingle, 0.3); baisse(actif, 0.3); } jingle = actif = null; }
 
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });

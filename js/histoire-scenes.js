@@ -235,7 +235,8 @@
       // plateformes et caisses
       const P = arene ? [] : g.stage.platforms; if (!arene) P.length = 3; // le sol et les deux murs : « Recommencer » repart d'un couloir propre
       for (const [x, y, w] of def.planches || []) P.push({ x, y, w, h: 16, solid: false, hidden: true });
-      this.caisses = (def.caisses || []).map(([n, x, w, h, pv]) => { const p = { n, x, y: -h, w, h, solid: true, hidden: true, pv: pv || 0, pv0: pv || 0 }; P.push(p); return p; });
+      // [image, x, largeur, hauteur, coups pour la casser, largeur de l'image si elle dépasse, décalage de l'image]
+      this.caisses = (def.caisses || []).map(([n, x, w, h, pv, iw, dx]) => { const p = { n, x, y: -h, w, h, solid: true, hidden: true, pv: pv || 0, pv0: pv || 0, iw: iw || w * 1.03, dx: dx || 0 }; P.push(p); return p; });
       // touches : celles du joueur pendant la marche, celles du scénario pendant une cinématique
       const vrai = this.vrai = this.me.ctrl; this.me.ctrl = Object.create(vrai);
       this.me.ctrl.get = () => this.cine ? this.auto : vrai.get();
@@ -407,7 +408,11 @@
       for (const f of this.figs) figurine(ctx, f, t);
       for (const [n, x, dir] of this.def.habitants || []) habitant(ctx, n, x, dir);
       for (const p of this.gens) gens(ctx, p, t);
-      for (const [x, y, w] of this.def.planches || []) { // passerelle suspendue : on marche à 30 % de sa hauteur
+      for (const [x, y, w, n, haut] of this.def.planches || []) { // passerelle suspendue : on marche à 30 % de sa hauteur
+        if (n) { // posée au sol (étal, échafaudage…) ; haut : part de l'image au-dessus du plancher
+          const j = pret(n); if (!j) continue; const W = (7 - y) / (1 - (haut || 0)) * j.naturalWidth / j.naturalHeight;
+          ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x + w / 2, 4, W * 0.46, 8, 0, 0, TAU); ctx.fill(); pose(ctx, n, x + w / 2, 7, W); continue;
+        }
         const S = this.def.passerelle || ['passerelle', 0.047, 0.953], i = pret(S[0]); if (!i) continue; // [image, place des deux cordes, hauteur du plancher, couleur des cordes]
         const W = w * 1.06, h = W * i.naturalHeight / i.naturalWidth, top = y - h * (S[3] || 0.3);
         if (S[1] !== null) for (const q of [x + w / 2 + (S[1] - 0.5) * W, x + w / 2 + (S[2] - 0.5) * W]) { ctx.fillStyle = INK; ctx.fillRect(q - 3, -900, 6, 900 + top + 8); ctx.fillStyle = S[4] || '#8a6a3c'; ctx.fillRect(q - 1.2, -900, 2.4, 900 + top + 6); }
@@ -422,7 +427,7 @@
       for (const c of this.caisses) {
         const q = c.choc > 0 ? (c.choc--, Math.sin(c.choc * 2.2) * c.choc * 0.7) : 0;
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(c.x + c.w / 2, 5, c.w * 0.54, 9, 0, 0, TAU); ctx.fill();
-        pose(ctx, c.n, c.x + c.w / 2 + q, 7, c.w * 1.03, (c.pv0 - c.pv) * 0.018);
+        pose(ctx, c.n, c.x + c.w / 2 + c.dx + q, 7, c.iw, (c.pv0 - c.pv) * 0.018);
       }
       for (const p of this.passeurs) {
         if (p.toile) { // la toile de Toumi, de sa main jusqu'au plafond
@@ -934,7 +939,7 @@
       id: 'jardins', soldats: [['h', 1640, 1400, 1920], ['g', 1860, 1400, 1930]], heros: 'elsaho', depart: 200, images: ['1a', '1-lanterne', '1-carton', '1-passerelle'], passerelle: ['1-passerelle', 0.112, 0.886],
       decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 200, bouts: [['1a', 0, 1447], ['1a', 0, 945]] },
       figurines: [{ id: 'banane', x: 640, dir: 1 }, { id: 'toumi', x: 800, dir: -1 }],
-      caisses: [['1-lanterne', 1010, 92, 128], ['1-carton', 1230, 132, 116], ['1-lanterne', 1960, 92, 128]],
+      caisses: [['1-lanterne', 1010, 92, 128], ['caisse', 1240, 112, 112], ['1-lanterne', 1960, 92, 128]],
       planches: [[1420, -190, 210], [1690, -320, 210]],
       pieces: [[1296, -175], [1525, -245], [1795, -375], [2006, -190]],
       debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(300, -230, 1300); c.garde = c.passeur('dadil', 'copie_dadil', 2560, 1); c.garde.anim = ['idle', 0]; c.garde.cle = true; c.joue(this.ouverture(c)); },
@@ -1389,11 +1394,11 @@
     },
     // ---------------- Chapitre 5 : l'arrivée aux Caillols ----------------
     caillols: {
-      id: 'caillols', soldats: [['h', 1580, 1340, 1930], ['g', 1860, 1340, 1930], ['v', 2220, 2150, 2320]], habitants: [[3, 630, 1], [1, 2235, -1]], gens: [['conductrice', 930, -1, 'C\'est mon tram, derrière. Il s\'est arrêté avec tout le reste.', 'Les Caillols, c\'est l\'arrêt d\'après. Le terminus. Tu vas devoir finir à pied !'], ['minot', 515, -1, 'Encore toi ? Moi, j\'ai traversé tout Marseille en trottinette !', 'J\'ai doublé un gabian dans la descente. Il était vexé.']], heros: 'elsaho', depart: 400, images: ['tram-booth', 'caillols-tram', '5-banc', '5-abri', '5-barriere', '5-debris', '5-poutre'], debris: '5-debris', passerelle: ['5-poutre', 0.16, 0.838, 0.65, '#75787c'],
+      id: 'caillols', soldats: [['h', 1580, 1370, 1910], ['g', 1860, 1370, 1910], ['v', 2220, 2150, 2320]], habitants: [[3, 630, 1], [1, 2235, -1]], gens: [['conductrice', 930, -1, 'C\'est mon tram, derrière. Il s\'est arrêté avec tout le reste.', 'Les Caillols, c\'est l\'arrêt d\'après. Le terminus. Tu vas devoir finir à pied !'], ['minot', 515, -1, 'Encore toi ? Moi, j\'ai traversé tout Marseille en trottinette !', 'J\'ai doublé un gabian dans la descente. Il était vexé.']], heros: 'elsaho', depart: 400, images: ['tram-booth', 'caillols-tram', 'c-trottinettes', 'c-bobine', 'c-beton', 'c-rails', 'c-poubelles', 'c-echafaudage', '5-barriere', '5-debris'], debris: '5-debris',
       decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.915, fondu: 0.6, depart: 400, bouts: [['tram-booth', 0, 1466], ['caillols-tram', 0, 1536]] },
-      caisses: [['5-banc', 700, 180, 54], ['5-abri', 1010, 300, 199], ['5-banc', 1960, 180, 54], ['5-barriere', 2330, 340, 212, 3]],
-      planches: [[1400, -300, 210], [1690, -240, 210]],
-      pieces: [[790, -110], [1100, -255], [1220, -255], [1460, -355], [1550, -355], [1750, -295], [1840, -295], [2050, -110], [2760, -50, 1]],
+      caisses: [['c-poubelles', 70, 148, 104], ['c-trottinettes', 710, 170, 68, 0, 200], ['c-bobine', 1000, 142, 126, 0, 150], ['c-beton', 1156, 180, 100, 0, 196], ['c-rails', 1945, 185, 90, 0, 210], ['5-barriere', 2330, 340, 212, 3]],
+      planches: [[1470, -210, 300, 'c-echafaudage', 0.35]],
+      pieces: [[795, -130], [1071, -190], [1246, -165], [1530, -275], [1620, -275], [1710, -275], [2038, -150], [2230, -190], [2760, -50, 1]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.unity = c.passeur('mtn', 'mtn_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 150, 1); c.unity.anim = c.yac.anim = ['idle', 0];
@@ -1530,10 +1535,10 @@
     },
     // ---------------- Chapitre 5 : le repaire de la bande ----------------
     repaire: {
-      id: 'repaire', soldats: [['H', 1560, 1320, 1720]], heros: 'elsaho', depart: 200, images: ['5a', '5b', '5-banc', '5-barriere', '5-debris', '5-poutre'], debris: '5-debris', passerelle: ['5-poutre', 0.16, 0.838, 0.65, '#75787c'],
+      id: 'repaire', soldats: [['H', 1560, 1320, 1720]], heros: 'elsaho', depart: 200, images: ['5a', '5b', '5-banc', '5-barriere', '5-debris', 'c-echafaudage'], debris: '5-debris',
       decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['5a', 780, 1536], ['5b', 0, 1536]] },
       caisses: [['5-barriere', 600, 340, 212, 3], ['5-banc', 1110, 180, 54]],
-      planches: [[1330, -190, 210]],
+      planches: [[1350, -210, 300, 'c-echafaudage', 0.35]],
       pieces: [[1200, -110], [1390, -245], [1480, -245]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(400, -230, 1300);
@@ -1573,11 +1578,11 @@
     },
     // ---------------- Chapitre 6 : l'entrée du centre commercial ----------------
     galerie: {
-      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 2280, -1]], gens: [['meca', 530, -1, 'Les clés dans le dos ? Avec le bon outil, je les enlève.', 'Sauf celles des Toys. Celles-là, il faut taper.']], heros: 'elsaho', depart: 400, images: ['6a', '6-fontaine', '6-plante', '6-rideau', '6-debris', '6-auvent'], debris: '6-debris', passerelle: AUVENT,
+      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 2280, -1]], gens: [['meca', 530, -1, 'Les clés dans le dos ? Avec le bon outil, je les enlève.', 'Sauf celles des Toys. Celles-là, il faut taper.']], heros: 'elsaho', depart: 400, images: ['6a', 'v-banc', 'v-chariots', 'v-cartons', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
       decor: Object.assign({ depart: 400, bouts: [['6a', 0, 1536], ['6a', 0, 1536]] }, CENTRE),
-      caisses: [['6-plante', 780, 140, 71], ['6-fontaine', 1120, 290, 76], ['6-plante', 2060, 140, 71], ['6-rideau', 2360, 290, 286, 3]],
-      planches: [[1500, -250, 220], [1800, -300, 220]],
-      pieces: [[850, -125], [1200, -150], [1330, -150], [1560, -310], [1660, -310], [1910, -360], [2130, -125], [2760, -50, 1]],
+      caisses: [['v-banc', 780, 184, 54, 0, 194], ['v-chariots', 1110, 214, 112, 0, 230], ['v-cartons', 2055, 150, 94, 0, 184], ['v-barricade', 2350, 316, 220, 3, 340]],
+      planches: [[1560, -230, 270, 'v-nacelle', 0.32]],
+      pieces: [[872, -115], [1170, -180], [1270, -180], [1620, -295], [1695, -295], [1770, -295], [2130, -165], [2760, -50, 1]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.ngako = c.passeur('ngako', 'ngako_base', 270, 1); c.tyzus = c.passeur('tyzus', 'tyzus_base', 140, 1); c.ngako.anim = c.tyzus.anim = ['idle', 0];
@@ -1600,7 +1605,7 @@
           if (v.u >= 1) { v.a = b; v.u = 0; if (++v.n > 3) { c.passeurs.splice(c.passeurs.indexOf(c.toumi), 1); c.toumi = null; vu.parti = 1; } }
         }
         if (vu.parti) une('apres', () => c.pense('elsaho', 'TOUMI ! Reviens !'));
-        if (x > 2150 && !vu.casse) { c.consigne(`Casse le rideau de fer avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2670) { vu.casse = 1; c.consigne(''); } }
+        if (x > 2150 && !vu.casse) { c.consigne(`Casse la barricade avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2670) { vu.casse = 1; c.consigne(''); } }
         if (x > 2830) une('fin', () => { c.consigne(''); if (c.toumi) { c.passeurs.splice(c.passeurs.indexOf(c.toumi), 1); c.toumi = null; } c.joue(this.rencontre(c), () => c.termine(false)); });
       },
       *rencontre(c) {
@@ -1627,11 +1632,11 @@
     },
     // ---------------- Chapitre 6 : la galerie des masques ----------------
     masques: {
-      id: 'masques', heros: 'elsaho', depart: 300, images: ['6b', '6-presentoir', '6-plante', '6-rideau', '6-debris', '6-auvent'], debris: '6-debris', passerelle: AUVENT,
+      id: 'masques', heros: 'elsaho', depart: 300, images: ['6b', '6-presentoir', 'v-banc', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
       decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
-      caisses: [['6-presentoir', 760, 170, 185], ['6-rideau', 1250, 290, 286, 3], ['6-plante', 1800, 140, 71], ['6-presentoir', 2420, 170, 185]],
-      planches: [[2060, -250, 220]],
-      pieces: [[845, -240], [1080, -70], [1870, -125], [2120, -310], [2220, -310], [2505, -240]],
+      caisses: [['6-presentoir', 760, 170, 185], ['v-barricade', 1240, 316, 220, 3, 340], ['v-banc', 1770, 184, 54, 0, 194], ['6-presentoir', 2440, 170, 185]],
+      planches: [[2040, -230, 270, 'v-nacelle', 0.32]],
+      pieces: [[845, -240], [1080, -70], [1862, -115], [2120, -310], [2220, -310], [2525, -240]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1300);
         c.tyzus = c.passeur('tyzus', 'tyzus_base', 170, 1); c.tyzus.anim = ['idle', 0];
@@ -1645,7 +1650,7 @@
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
         if (x > 980) une('m1', () => c.pense('toumi', 'Partez… C\'est mieux pour vous.'));
-        if (x > 1050 && !vu.casse) { c.consigne(`Casse le rideau de fer avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1560) { vu.casse = 1; c.consigne(''); } }
+        if (x > 1050 && !vu.casse) { c.consigne(`Casse la barricade avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1560) { vu.casse = 1; c.consigne(''); } }
         if (x > 1720) une('m2', () => c.pense('toumi', 'Je vais bien. Tout va bien. Je suis normal.'));
         if (x > 2280) une('m3', () => c.pense('elsaho', 'Plus il dit que ça va, moins je le crois.'));
         if (x > 2760) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
@@ -1667,12 +1672,12 @@
     },
     // ---------------- Chapitre 6 : la poursuite ; il faut toucher Toumi trois fois ----------------
     toiles: {
-      id: 'toiles', heros: 'elsaho', depart: 300, images: ['6a', '6b', '6d1', '6-presentoir', '6-plante', '6-fontaine', '6-auvent'], passerelle: AUVENT,
+      id: 'toiles', heros: 'elsaho', depart: 300, images: ['6a', '6b', '6d1', '6-presentoir', 'v-banc', 'v-chariots', 'v-nacelle', 'n-etal'],
       decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6a', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
-      caisses: [['6-plante', 720, 140, 71], ['6-presentoir', 1800, 170, 185], ['6-fontaine', 2480, 290, 76], ['6-presentoir', 3370, 170, 185]],
-      planches: [[960, -250, 230], [2240, -250, 230], [2800, -300, 230], [3740, -250, 230], [4320, -300, 230]],
-      pieces: [[790, -125], [1885, -240], [2550, -150], [2690, -150], [3455, -240], [4435, -360]],
-      perches: [[[1075, -250], [1500, 0]], [[2355, -250], [2915, -300]], [[3855, -250], [4435, -300]]],
+      caisses: [['v-banc', 690, 184, 54, 0, 194], ['6-presentoir', 1800, 170, 185], ['v-chariots', 2520, 214, 112, 0, 230], ['6-presentoir', 3370, 170, 185]],
+      planches: [[950, -250, 250, 'v-nacelle', 0.32], [2240, -250, 230, 'n-etal'], [2785, -250, 270, 'v-nacelle', 0.32], [3740, -250, 230, 'n-etal'], [4300, -250, 270, 'v-nacelle', 0.32]],
+      pieces: [[782, -115], [1885, -240], [2580, -180], [2680, -180], [3455, -240], [4435, -310]],
+      perches: [[[1075, -250], [1500, 0]], [[2355, -250], [2920, -250]], [[3855, -250], [4435, -250]]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1300);
         c.ngako = c.passeur('ngako', 'ngako_base', 170, 1); c.ngako.anim = ['idle', 0];
@@ -1818,13 +1823,13 @@
     },
     // ---------------- Chapitre 8 : le marché de Noailles, entre le métro et la Canebière ----------------
     noailles: {
-      id: 'noailles', soldats: [['r', 1130, 1000, 1330], ['k', 1560, 1420, 1930], ['r', 1850, 1420, 1930], ['K', 2330, 2150, 2560], ['r', 2480, 2150, 2560]], habitants: [[4, 1040, 1], [1, 2160, -1]], heros: 'elsaho', depart: 400, images: ['noailles', '8-plateaux', '8-balcon'], passerelle: BALCON,
+      id: 'noailles', soldats: [['r', 1200, 1080, 1320], ['k', 1740, 1600, 1930], ['r', 1860, 1600, 1930], ['K', 2330, 2150, 2560], ['r', 2480, 2150, 2560]], habitants: [[4, 1195, 1], [1, 2345, -1]], heros: 'elsaho', depart: 400, images: ['noailles', 'n-tonneau', 'n-cageots', 'n-sacs', 'n-charrette', 'n-tapis', 'n-etal'],
       gens: [['epicier', 600, -1, 'Psst ! Baisse-toi ! Ces rats en métal ont mangé tout mon cumin !', 'Et méfie-toi du contrôleur. Il met des amendes même aux gens assis.']],
       aides: { k: ['yac6', 'Une amende, à pied ? Il exagère. Renvoie-lui son papier !'], r: ['nasta', 'Il t\'aime bien, ce rat. Tape-le quand même !'] },
       decor: { lieu: 'canebiere', nom: 'Marché de Noailles', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.9, depart: 400, bouts: [['noailles', 0, 1536], ['noailles', 0, 1536, true]] },
-      caisses: [['caisse', 820, 110, 112], ['caisses', 1350, 112, 186], ['caisse', 1990, 110, 112], ['8-plateaux', 2620, 130, 108]],
-      planches: [[1080, -240, 230], [1600, -290, 230], [2210, -250, 230]],
-      pieces: [[875, -170], [1150, -300], [1240, -300], [1405, -245], [1670, -350], [1760, -350], [2045, -170], [2280, -310], [2370, -310], [2900, -50]],
+      caisses: [['n-tonneau', 810, 98, 106], ['n-cageots', 914, 124, 112], ['n-charrette', 1352, 206, 122, 0, 250, -22], ['n-sacs', 1980, 150, 98], ['n-tapis', 2610, 190, 104]],
+      planches: [[1080, -240, 230, 'n-etal'], [1610, -290, 270, 'n-etal'], [2230, -250, 235, 'n-etal']],
+      pieces: [[975, -180], [1150, -300], [1240, -300], [1470, -200], [1700, -350], [1790, -350], [2055, -160], [2300, -310], [2390, -310], [2900, -50]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.nasta = c.passeur('nasta', 'nasta_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 140, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
@@ -1851,12 +1856,13 @@
     },
     // ---------------- Chapitre 7 : le long de l'Huveaune, de La Valentine au Vélodrome ----------------
     huveaune: {
-      id: 'huveaune', soldats: [['r', 1080, 960, 1230], ['s', 1880, 1300, 2020], ['v', 2300, 2180, 2420], ['S', 2660, 2150, 2790]], heros: 'elsaho', depart: 400, images: ['huveaune'],
+      id: 'huveaune', soldats: [['r', 1130, 1030, 1215], ['s', 1880, 1430, 2030], ['v', 2380, 2300, 2540], ['S', 2660, 2300, 2770]], heros: 'elsaho', depart: 400, images: ['huveaune', 'h-tronc', 'h-rocher', 'h-barque', 'h-muret', 'h-buches', 'h-ponton'],
       gens: [['papi', 640, -1, 'Moins fort, petit ! Un sanglier m\'a piétiné toute ma partie de boules.', 'S\'il gratte le sol, il va foncer. Saute, et laisse-le se cogner !']],
       aides: { s: ['tyzus', 'Il est sonné ! Maintenant ! FRAPPE !'], r: ['toumi', 'T\'as un truc accroché. Un truc avec des dents.'] },
       decor: { lieu: 'velodrome', nom: 'Les bords de l\'Huveaune', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.9, depart: 400, bouts: [['huveaune', 0, 1536], ['huveaune', 0, 1536, true]] },
-      caisses: [['caisse', 850, 110, 112], ['caisse', 1250, 110, 112], ['caisses', 2060, 112, 186]],
-      pieces: [[905, -170], [1305, -170], [1500, -200], [1620, -230], [1740, -200], [2115, -245], [2380, -200], [2500, -230], [2900, -50]],
+      caisses: [['h-barque', 40, 230, 66], ['h-tronc', 820, 196, 76, 0, 212], ['h-rocher', 1236, 160, 96, 0, 196], ['h-muret', 2060, 200, 104, 0, 244, 12], ['h-buches', 2800, 160, 84, 0, 182]],
+      planches: [[1580, -140, 300, 'h-ponton', 0.27]],
+      pieces: [[915, -140], [1315, -160], [1630, -200], [1730, -230], [1830, -200], [2150, -170], [2380, -200], [2500, -230], [2880, -145]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.toumi = c.passeur('toumi', 'toumi_base', 270, 1); c.tyzus = c.passeur('tyzus', 'tyzus_base', 140, 1); c.toumi.anim = c.tyzus.anim = ['idle', 0];
@@ -1872,11 +1878,11 @@
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } };
-        if (x > 1330) une('m1', () => c.pense('toumi', 'Un sanglier. En métal. Quand il gratte, SAUTE !'));
-        if (x > 2860) une('fin', () => c.joue(this.sortie(c), () => c.termine(false)));
+        if (x > 1300) une('m1', () => c.pense('toumi', 'Un sanglier. En métal. Quand il gratte, SAUTE !'));
+        if (x > 3000) une('fin', () => c.joue(this.sortie(c), () => c.termine(false)));
       },
       *sortie(c) {
-        c.vue(3060, -170, 1040, 0.5); yield c.vers(2990); c.me.facing = 1; c.tyzus.x = 2600; yield* c.court(c.tyzus, 2860, 26); c.tyzus.anim = ['idle', 0];
+        c.vue(3060, -170, 1040, 0.5); yield c.vers(3110); c.me.facing = 1; c.tyzus.x = 2600; yield* c.court(c.tyzus, 2990, 34); c.tyzus.anim = ['idle', 0];
         yield c.dit('tyzus', 'Les projecteurs du stade. Ils sont allumés.');
         yield c.dit('elsaho', 'Alors quelqu\'un nous attend.');
         yield* SCENES.jardins.suit(c, 3500);
@@ -1924,11 +1930,11 @@
     },
     // ---------------- Chapitre 8 : la grande avenue, vide ----------------
     avenue: {
-      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910], ['v', 2270, 2180, 2370]], habitants: [[6, 730, 1], [7, 1135, -1], [5, 2275, -1]], gens: [['mamie', 545, -1, 'Encore toi ? T\'as maigri. Il faut manger !', 'Et si tu croises un gabian, tu lui en mets une de ma part.']], heros: 'elsaho', depart: 400, images: ['8a', '8-table', '8-chariot', '8-plateaux', '8-barricade', '8-debris', '8-balcon'], debris: '8-debris', passerelle: BALCON,
+      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910], ['v', 2270, 2180, 2370]], habitants: [[6, 730, 1], [7, 1135, -1], [5, 2275, -1]], gens: [['mamie', 545, -1, 'Encore toi ? T\'as maigri. Il faut manger !', 'Et si tu croises un gabian, tu lui en mets une de ma part.']], heros: 'elsaho', depart: 400, images: ['8a', '8-table', 'b-jardiniere', 'b-chaises', 'b-pergola', '8-barricade', '8-debris'], debris: '8-debris',
       decor: Object.assign({ depart: 400, bouts: [['8a', 0, 1536], ['8a', 0, 1536, true]] }, CANEBIERE),
-      caisses: [['8-table', 820, 250, 88], ['8-plateaux', 1200, 130, 108], ['8-chariot', 1950, 220, 68], ['8-barricade', 2380, 320, 250, 3]],
-      planches: [[1400, -230, 230], [1690, -290, 230]],
-      pieces: [[890, -145], [1000, -145], [1265, -165], [1470, -290], [1560, -290], [1805, -350], [2060, -125], [2770, -50, 1]],
+      caisses: [['8-table', 820, 250, 88], ['b-jardiniere', 1205, 158, 100, 0, 170], ['b-chaises', 1970, 82, 116, 0, 90], ['8-barricade', 2380, 320, 250, 3]],
+      planches: [[1490, -240, 290, 'b-pergola', 0.04]],
+      pieces: [[890, -145], [1000, -145], [1284, -195], [1560, -305], [1635, -305], [1710, -305], [2011, -205], [2770, -50, 1]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.nasta = c.passeur('nasta', 'nasta_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 140, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
@@ -1972,9 +1978,9 @@
     },
     // ---------------- Chapitre 8 : le Crous ; Dadil lance des chariots ----------------
     crous: {
-      id: 'crous', heros: 'elsaho', depart: 260, images: ['8b', '8d1', 'aubin', '8-table', '8-chariot', '8-plateaux', '8-balcon'], passerelle: BALCON,
+      id: 'crous', heros: 'elsaho', depart: 260, images: ['8b', '8d1', 'aubin', 'b-table', 'b-poubelle', 'b-rayonnage', '8-chariot', '8-plateaux'],
       decor: Object.assign({ depart: 260, bouts: [['8b', 0, 1536], ['8b', 0, 1536, true]] }, CANEBIERE),
-      caisses: [['8-table', 640, 250, 88]], planches: [[1280, -240, 230], [1980, -240, 230]],
+      caisses: [['b-poubelle', 30, 116, 104, 0, 128], ['b-table', 640, 240, 94, 0, 256]], planches: [[1280, -240, 235, 'b-rayonnage', 0.03], [1980, -240, 235, 'b-rayonnage', 0.03]],
       pieces: [[710, -145], [820, -145], [1350, -300], [1440, -300], [1720, -170], [2050, -300], [2140, -300]],
       peint(ctx, c) { // Aubin est là depuis le début, figé
         cle(ctx, 2480, -92, 0.8, Math.PI, 0); pose(ctx, 'socle', 2530, 2, 104); pnj(ctx, 'aubin', 2530, -34, 1, 0); if (c.ch) CHARIOT.dessine(ctx, c.ch);
@@ -2018,10 +2024,10 @@
     },
     // ---------------- Chapitre 8 : un souvenir, on joue Banane à l'école Sully ----------------
     sully: {
-      id: 'sully', heros: 'banane', depart: 320, images: ['8f', '8d2', 'aubin', '7-casier', '2-sac', '5-banc', '1-carton'],
+      id: 'sully', heros: 'banane', depart: 320, images: ['8f', '8d2', 'aubin', 's-livres', 's-chaises', 's-tables', 's-cartables', 's-casier', 's-plinth'],
       decor: Object.assign({ depart: 320, bouts: [['8f', 0, 1536], ['8f', 0, 1536, true]] }, CANEBIERE, { nom: 'L\'école Sully', sol: 0.84, fondu: 0.72 }),
-      caisses: [['5-banc', 900, 180, 54], ['2-sac', 1420, 116, 138], ['7-casier', 1900, 240, 109], ['1-carton', 2380, 132, 116]],
-      pieces: [[990, -120], [1478, -200], [1970, -170], [2070, -170], [2446, -180]], arrets: [760, 1300, 1780, 2280, 2900],
+      caisses: [['s-livres', 40, 112, 100, 0, 124], ['s-chaises', 174, 72, 74, 0, 82], ['s-tables', 900, 200, 102, 0, 210], ['s-cartables', 1415, 140, 84, 0, 176], ['s-casier', 1900, 236, 78, 0, 246], ['s-plinth', 2380, 156, 98, 0, 170]],
+      pieces: [[1000, -165], [1485, -185], [1970, -150], [2070, -150], [2458, -170]], arrets: [760, 1300, 1780, 2280, 2900],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(460, -230, 1300);
         const d = c.dadil = c.passeur('dadil', 'dadil_base', 520, 1); d.anim = ['idle', 0]; c.et = -1; c.joue(this.ouverture(c));
@@ -2065,11 +2071,11 @@
     },
     // ---------------- Chapitre 9 : la petite place, trop normale ----------------
     pomme: {
-      id: 'pomme', soldats: [['G', 1330, 1130, 1530], ['V', 1420, 1130, 1540], ['H', 2060, 1890, 2350], ['C', 2290, 1890, 2350]], habitants: [[3, 690, 1], [2, 1210, -1]], gens: [['meca', 540, -1, 'Elle est bizarre, cette place. Tout est neuf, même la poussière.', 'Fais attention à toi. On dirait que quelqu\'un t\'attend.']], heros: 'elsaho', depart: 400, images: ['9a', '9-voiture', '9-kiosque', '9-mur', '9-debris', '9-store'], debris: '9-debris', passerelle: STORE,
+      id: 'pomme', soldats: [['G', 1330, 1130, 1530], ['V', 1420, 1130, 1540], ['H', 2120, 2020, 2350], ['C', 2290, 2020, 2350]], habitants: [[3, 690, 1], [2, 1340, -1]], gens: [['meca', 540, -1, 'Elle est bizarre, cette place. Tout est neuf, même la poussière.', 'Fais attention à toi. On dirait que quelqu\'un t\'attend.']], heros: 'elsaho', depart: 400, images: ['9a', '9-voiture', 'p-canape', 'p-verre', 'p-camionnette', 'c-echafaudage', '9-mur', '9-debris'], debris: '9-debris',
       decor: Object.assign({ depart: 400, bouts: [['9a', 0, 1536], ['9a', 0, 1536, true]] }, PLACE),
-      caisses: [['9-voiture', 820, 290, 138], ['9-kiosque', 1560, 300, 237], ['9-mur', 2380, 320, 292, 3]],
-      planches: [[1240, -220, 230], [1960, -290, 230]],
-      pieces: [[900, -195], [1020, -195], [1310, -280], [1400, -280], [1650, -295], [1770, -295], [2030, -350], [2120, -350], [2790, -50, 1]],
+      caisses: [['p-canape', 60, 214, 58, 0, 232], ['9-voiture', 820, 290, 138], ['p-camionnette', 1560, 318, 172, 0, 360, -4], ['p-verre', 1884, 108, 122, 0, 118], ['9-mur', 2380, 320, 292, 3]],
+      planches: [[1190, -210, 300, 'c-echafaudage', 0.35]],
+      pieces: [[900, -195], [1020, -195], [1290, -275], [1390, -275], [1650, -235], [1770, -235], [1938, -190], [2150, -170], [2790, -50, 1]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.nasta = c.passeur('nasta', 'nasta_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 140, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
@@ -2081,13 +2087,13 @@
         yield c.dit('yac6', 'C\'est trop calme. Même moi, j\'ose pas.');
         yield c.dit('nasta', 'T\'oses pas quoi ?');
         yield c.dit('yac6', '… Rien, mon petit.');
-        yield c.dit('elsaho', 'Venez. C\'est au bout, après le kiosque.');
-        yield c.dit('nasta', 'Quel kiosque ?');
+        yield c.dit('elsaho', 'Venez. C\'est au bout, après la camionnette blanche.');
+        yield c.dit('nasta', 'Quelle camionnette ?');
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
         if (x > 760) une('m1', () => c.pense('tkn', 'Doucement avec la grise ! C\'est la même que la mienne.'));
-        if (x > 1450) une('m2', () => c.pense('elsaho', 'Le kiosque… Comment je savais qu\'il était là ?'));
+        if (x > 1450) une('m2', () => c.pense('elsaho', 'La camionnette… Comment je savais qu\'elle était là ?'));
         if (x > 2140 && !vu.casse) { c.consigne(`Casse le mur de voitures avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2720) { vu.casse = 1; c.consigne(''); } }
         if (x > 2860) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
       },
@@ -2132,10 +2138,10 @@
     },
     // ---------------- Chapitre 9 : la place abîmée ; les écrans géants montrent les souvenirs d'Elsaho ----------------
     ecrans: {
-      id: 'ecrans', heros: 'elsaho', depart: 300, images: ['9b', '9-engrenage', '9-voiture', '9-kiosque'], toyran: true,
+      id: 'ecrans', heros: 'elsaho', depart: 300, images: ['9b', '9-engrenage', 'p-scooter', 'p-remorque', 'p-pneus', 'p-camionnette'], toyran: true,
       decor: Object.assign({ depart: 300, bouts: [['9b', 0, 1536], ['9b', 0, 1536, true]] }, PLACE),
-      caisses: [['9-engrenage', 1120, 200, 178], ['9-voiture', 1660, 290, 138], ['9-engrenage', 2210, 200, 178], ['9-kiosque', 3110, 300, 237]],
-      pieces: [[1220, -240], [1740, -200], [1870, -200], [2310, -240]],
+      caisses: [['p-scooter', 560, 150, 66, 0, 190], ['9-engrenage', 1120, 200, 178], ['p-remorque', 1690, 210, 104, 0, 290, -32], ['p-pneus', 2230, 92, 112, 0, 98], ['p-camionnette', 3100, 318, 172, 0, 360, -4]],
+      pieces: [[1220, -240], [1740, -170], [1850, -170], [2276, -180]],
       quoi: ['toyran', 'code', 'T\'es là ?', '1 message|non lu'],
       peint(ctx, c) { c.ec.forEach((k, i) => { if (k > 0) ecran(ctx, ECRANS[i], this.quoi[i], k, c.g.frame); }); },
       debut(c) {
@@ -2175,7 +2181,7 @@
         if (x > 2760 && vu.e3) une('fin', () => c.joue(this.verite(c), () => c.termine(false)));
       },
       *verite(c) {
-        const me = c.me, g = c.g, T = c.passeur('toyran', 'toyran_base', 3260, -1); T.anim = ['idle', 0]; T.haut = 1; T.dy = -237; T.k = 1;
+        const me = c.me, g = c.g, T = c.passeur('toyran', 'toyran_base', 3260, -1); T.anim = ['idle', 0]; T.haut = 1; T.dy = -172; T.k = 1;
         c.vue(3000, -215, 1066, 0.5); yield c.vers(2900); me.facing = 1; yield 10;
         T.k = 0; c.son('special'); c.secoue(16); if (!c.passe) { g.flash = 7; g.fx.burst(3260, -300, '#3fe6d2', 1.6); } yield 40;
         const A = [['mtn', 2590], ['nasta', 2510], ['dadil', 2430]].map(([id, x], i) => { const p = c.passeur(id, id + '_base', 2200 - i * 90, 1); p.but = x; return p; });
