@@ -106,9 +106,12 @@
       F.append('Pseudo', UT.Save.data.name); F.append('Sujet', D.sujet); F.append('Message', txt); if (mail) F.append('email', mail);
       F.append('Appareil', (UT.Screen.mobile ? 'Téléphone ou tablette' : 'Ordinateur') + ', ' + innerWidth + ' x ' + innerHeight);
       D.images.forEach((p, k) => F.append('attachment' + (k ? k + 1 : ''), p.blob, 'image-' + (k + 1) + '.jpg'));
-      const stop = new AbortController(), T = setTimeout(() => stop.abort(), 240000); let bien = false;
+      const stop = new AbortController(), T = setTimeout(() => stop.abort(), 300000); let bien = false;
       try {
-        const r = await fetch(URL_ENVOI, { method: 'POST', body: F, signal: stop.signal, credentials: 'omit' });
+        let r; for (let k = 0; k < 3; k++) { // le service tombe parfois en panne (erreur 500) : on réessaie tout seul
+          if (k) await new Promise(ok => setTimeout(ok, 3000));
+          r = await fetch(URL_ENVOI, { method: 'POST', body: F, signal: stop.signal, credentials: 'omit' }); if (r.status < 500) break;
+        }
         bien = r.ok && /submitted successfully/i.test(await r.text()); // la page « merci » du service
       } catch (err) { /* pas de réseau, service en panne ou trop lent */ }
       clearTimeout(T); envoi = false; go.disabled = false;
