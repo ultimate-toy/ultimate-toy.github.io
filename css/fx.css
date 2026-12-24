@@ -1149,7 +1149,7 @@ html.compact .toyran-defi .td-quote { font-size: 12px; margin: 4px 0 8px; }
 .st-ask { text-align: center; font-weight: 900; font-size: 18px; margin: 0 0 8px; }
 .st-picks { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 24px; }
 .st-pick { --ink: #120d1a; width: min(300px, 40%); position: relative; border: 4px solid var(--ink); background: #1fa79a; box-shadow: 6px 6px 0 var(--ink); cursor: pointer; overflow: hidden; padding: 10px 8px 46px; font: inherit; }
-body:has(.story-dial) #fxlayer { display: none; }
+body:has(.story-dial, .story-film) #fxlayer { display: none; }
 .st-picks { padding: 12px 0 34px; }
 .st-pick .st-art { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .st-pick span { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px; background: var(--ink); color: #ffd23f; font-family: var(--display); font-size: 22px; text-transform: uppercase; }
@@ -1218,6 +1218,8 @@ html.compact .sc-boite.narr { padding: 10px; } html.compact .sc-boite.libre { mi
 
 /* grande image de cinématique */
 .sc-img { position: absolute; inset: 0; background: #07060a; display: none; overflow: hidden; }
+#ui > .story-film { position: absolute; inset: 0; z-index: 30; background: #000; overflow: hidden; pointer-events: auto; } .story-film .sc-passer { display: block; z-index: 2; }
+.story-film .sf-mot { position: absolute; left: 0; right: 0; bottom: 5%; margin: 0; text-align: center; color: #f3ecd8; font-weight: 900; font-size: clamp(16px, calc(var(--vw) * 1.75), 23px); }
 .sc-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; } .sc-root.avec-film .sc-bar { display: none; }
 .sc-root.avec-img .sc-img { display: block; } .sc-root.avec-img .sc-bar { display: none; }
 .sc-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transform-origin: 50% 45%; animation: scZoom 22s ease-out both; }

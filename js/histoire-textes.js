@@ -179,8 +179,8 @@ UT.HISTOIRE = [
         apres: [
           ['', 'La clé se fend, puis éclate en mille morceaux.', 'choc'],
           ['yac6', 'Ouh là. Ouh là là. J\'ai le dos bloqué. C\'est qui qui m\'a cogné comme ça ?'],
-          ['elsaho', 'C\'est moi. Désolé, l\'Ancien.'],
-          ['yac6', 'Elsaho ? Mon petit ! T\'as pas changé. Moi non plus, je suis toujours magnifique.'],
+          ['elsaho', 'C\'est moi. Désolé, Yac.'],
+          ['yac6', 'Elsaho ? Mon gars ! T\'as pas changé. Moi non plus, je suis toujours magnifique.'],
           ['yohan', 'C\'est fini, les câlins ? Je veux un VRAI match !'],
           ['elsaho', 'Lui, il a encore sa clé.'],
           ['yac6', 'Oh, tu sais, il crie pareil sans.']
@@ -190,19 +190,21 @@ UT.HISTOIRE = [
         id: 'c2b', titre: 'L\'équipe d\'en face', but: 'Choisis ton Toy. L\'autre se bat avec toi.', equipes: true, allie: true, joue: ['yac6', 'elsaho'], vies: 2,
         contre: [{ c: 'ngako', copie: true, niv: 2 }, { c: 'dadil', copie: true, niv: 2 }],
         avant: [
-          ['yac6', 'Assieds-toi. L\'Ancien va te raconter qui a fait tout ça. C\'est une histoire grave, une histoire sombre…'],
-          ['yac6', 'Il y a longtemps, un homme marchait seul dans les rues de Marseille. Tout le monde se moquait de lui. Un jour, il a trouvé la magie toyesque, et il…'],
+          ['elsaho', 'Yac. T\'as vu celui qui t\'a mis cette clé dans le dos ?'],
+          ['yac6', 'Pas son visage. Juste une capuche, et deux yeux turquoise dans le noir. Et là, il s\'est penché vers moi, et il a dit…'],
           ['', 'PROOOOUT.', 'prout'],
-          ['yac6', 'Elsaho. Pas pendant la légende.'],
+          ['yac6', 'Elsaho. Pas au moment important.'],
           ['elsaho', 'C\'ÉTAIT TOI !'],
           ['yohan', 'ENCORE LUI ?! Mais ouvrez une porte, quelqu\'un !'],
-          ['yac6', '… et il s\'est vengé, disais-je. On l\'appelle Toyran. Le Tyran des Jouets.'],
+          ['yac6', '… il a dit : « Tu leur diras que c\'est Toyran. » Voilà. Sans le bruit, c\'était très impressionnant.'],
+          ['elsaho', 'Encore lui. Mais qu\'est-ce qu\'on lui a fait ?'],
+          ['yac6', 'Ça, personne le sait.'],
           ['copie:ngako', 'ÉQUIPE ADVERSE. EN PLACE.'],
           ['yohan', 'Ah, ben voilà ! Eux, au moins, ils sont à l\'heure !'],
           ['copie:dadil', 'ON VA. VOUS METTRE. DIX À ZÉRO. ESPÈCES DE FIONS.']
         ],
         apres: [
-          ['yac6', 'Ha ! T\'as vu ça ? L\'expérience, mon petit ! L\'EXPÉRIENCE !'],
+          ['yac6', 'Ha ! T\'as vu ça ? La technique, mon gars ! La TECHNIQUE !'],
           ['elsaho', 'T\'as surtout crié tout le combat.'],
           ['yohan', 'C\'était nul. Moi, je les aurais battus tout seul. Les yeux fermés.'],
           ['elsaho', 'Alors viens. Un contre un.'],
@@ -288,7 +290,7 @@ UT.HISTOIRE = [
         scene: 'airbel', entree: 'audience',
         apres: [
           ['tkn', 'Les témoins sont… indisposés. Le tribunal en prend note.'],
-          ['yac6', 'Bien joué, mon petit. Moi, je les ai fatigués avec mon regard.'],
+          ['yac6', 'Bien joué, mon gars. Moi, je les ai fatigués avec mon regard.'],
           ['yohan', 'STOP ! J\'ai une question. Qui défend Elsaho ?'],
           ['tkn', 'Personne. Il n\'a pas rempli le formulaire.'],
           ['yohan', 'Alors c\'est MOI. OBJECTION !', 'choc'],
@@ -455,7 +457,7 @@ UT.HISTOIRE = [
           ['mtn', 'Elle est droite, sa couronne. La mienne est de travers.'],
           ['elsaho', 'C\'est à ça qu\'on voit que t\'es le vrai.'],
           ['mtn', 'Reculez tous. Un port, un roi.'],
-          ['yac6', 'Vas-y, mon petit. Et tiens bien Bellingham.']
+          ['yac6', 'Vas-y, mon gars. Et tiens bien Bellingham.']
         ],
         apres: [
           ['mtn', 'Le roi est tombé. Vive le roi.'],
@@ -486,7 +488,7 @@ UT.HISTOIRE = [
           ['', 'PROOOOUT.', 'prout'],
           ['mtn', 'Elsaho… Devant BELLINGHAM ?'],
           ['elsaho', 'Lui, il me connaît depuis deux minutes, et il m\'accuse DÉJÀ.'],
-          ['yac6', 'Les gens voient clair, mon petit.']
+          ['yac6', 'Les gens voient clair, mon gars.']
         ]
       }
     ]
@@ -512,7 +514,7 @@ UT.HISTOIRE = [
           ['toumi', 'Et sinon, le jeton de Tyzus… il est bien rangé ?'],
           ['tyzus', 'Pourquoi tu demandes ça ?'],
           ['toumi', 'Pour rien. Comme ça. Par amitié.'],
-          ['yac6', 'Hmm. L\'Ancien trouve ça louche. Mais l\'Ancien a faim, aussi.']
+          ['yac6', 'Hmm. Je trouve ça louche. Mais j\'ai faim, aussi.']
         ]
       },
       {
@@ -588,7 +590,7 @@ UT.HISTOIRE = [
           ['', 'Sur le mur, son ombre porte une énorme clé.', { img: '5d3' }],
           ['tyzus', 'MON JETON !', { img: null }],
           ['elsaho', 'Il avait dit qu\'il avait mal au dos.'],
-          ['yac6', 'Et l\'Ancien l\'avait trouvé louche. Personne écoute l\'Ancien.'],
+          ['yac6', 'Et moi, j\'avais dit que c\'était louche. Personne m\'écoute.'],
           ['branlyx', 'Il est parti vers La Valentine. Je lui ai envoyé 12 messages. Il a mis « vu ».'],
           ['ngako', 'Il m\'a pris pour un figurant, dans MON quartier. On y va.'],
           ['', 'PROOOOUT.', 'prout'],
@@ -758,7 +760,7 @@ UT.HISTOIRE = [
           ['yac6', 'C\'est Elsaho.'],
           ['nasta', 'Non, Yac. C\'est toi. Je t\'ai vu.'],
           ['elsaho', 'MERCI ! ENFIN !'],
-          ['yac6', '… L\'Ancien doit y aller.'],
+          ['yac6', '… Bon. Moi, je dois y aller.'],
           ['elsaho', 'Nasta. L\'énergie, tu l\'as échangée à qui ?'],
           ['nasta', 'À deux anciens de Sully. Ils mangent toujours au même endroit : le Crous Canebière.']
         ]
@@ -1070,7 +1072,8 @@ UT.HISTOIRE = [
         id: 'c10e', titre: 'Un tour de clé', but: 'Un contre un. Va lui répondre.', doux: true, sansTransfo: true, joue: ['elsaho'], vies: 1, jauge: true,
         contre: [{ c: 'toyran', niv: 3 }], fond: '10b',
         avant: [
-          ['', 'Ce soir-là, il pleuvait.', { img: '10d2' }],
+          ['toyran', 'Tu connais ta moitié de l\'histoire. Tu n\'as jamais demandé la mienne.'],
+          ['toyran', 'Ce soir-là, il pleuvait.', { film: 'toyran', musique: 'emotion', img: '10d2', vu: 'Voilà. Maintenant, tu sais tout.' }],
           ['toyran', 'Je voyais ta fenêtre allumée. Tu construisais un monde pour tout le monde.', { img: '10d2' }],
           ['toyran', 'J\'ai juste demandé si tu étais là.', { img: '10d2' }],
           ['elsaho', 'J\'avais mon casque. J\'ai vu ton nom s\'afficher. Et j\'ai continué à coder.', { img: '10d2' }],
@@ -1104,7 +1107,7 @@ UT.HISTOIRE = [
           ['', 'PROOOOUT.', 'prout'],
           ['yac6', 'C\'est Elsaho.'],
           ['toyran', '… Non. Cette fois, c\'était moi.'],
-          ['yac6', 'Bienvenue dans l\'équipe, mon petit.', 'choc']
+          ['yac6', 'Bienvenue dans l\'équipe, mon gars.', 'choc']
         ],
         cachee: [
           ['', '…', { noir: true }],

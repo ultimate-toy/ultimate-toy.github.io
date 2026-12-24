@@ -356,7 +356,7 @@
     // ----- à chaque image -----
     tick() {
       const g = this.g, me = this.me, def = this.def;
-      if (g.frame === 1 && !def.arene && !this.video) UT.Audio.music('rues');
+      if (g.frame === 1 && !def.arene && (!this.video || def.filmTard)) UT.Audio.music('rues');
       // appuis (clavier, manette, doigts) : on ne garde que le moment où on appuie
       const h = this.vrai.get();
       if (this.cine) for (const k of ['jump', 'attack', 'special']) if (h[k] && !this.prev[k]) this.appui = true;
@@ -497,9 +497,36 @@
     cur = null;
   }
   // la vidéo est créée tout de suite, dans l'appui du joueur : sans ça, un iPhone refuse de la lancer avec le son
+  function videoFilm(n) {
+    const v = document.createElement('video'); v.className = 'sc-film'; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.src = `assets/histoire/${n}.mp4`; return v;
+  }
   function prepareFilm(n) {
-    const v = document.createElement('video'); v.className = 'sc-film'; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.src = `assets/histoire/${n}.mp4`;
-    const p = v.play(); if (p) p.catch(() => { }); v.pause(); return v;
+    const v = videoFilm(n), p = v.play(); if (p) p.catch(() => { }); v.pause(); return v;
+  }
+  // ----- un film en dehors d'une scène (avant la carte, pendant un dialogue) : fin(vu) est appelée une seule fois -----
+  // vid : la vidéo déjà préparée, si on a pu la charger en avance
+  function filmSeul(nom, fin, vid) {
+    const M = UT.Menu, v = vid || videoFilm(nom), r = el('div', 'story-film'), p = el('button', 'btn ghost sc-passer', 'Passer'), mot = el('p', 'sf-mot'), nav = M.nav, retour = M.back;
+    let fini = false, bloque = false, essais = 0, attente = 0, dernier = -1, vu = false;
+    const joue = () => { const q = v.play(); if (q) q.then(() => { bloque = false; }, e => { if (fini || e.name !== 'NotAllowedError') return; if (++essais > 2) { v.muted = true; bloque = false; joue(); } else bloque = true; }); };
+    const range = () => { fini = true; document.removeEventListener('visibilitychange', cache); v.pause(); v.remove(); r.remove(); };
+    const clos = ok => { if (fini) return; const la = r.isConnected; range(); if (!la) return; M.nav = nav; M.back = retour; fin(ok); };
+    const cache = () => { if (document.hidden) v.pause(); else if (!bloque) joue(); };
+    const passe = () => { UT.Audio.play('back'); clos(true); };
+    const tour = () => {
+      if (fini) return; if (!r.isConnected) return range(); // un autre écran a pris la place
+      requestAnimationFrame(tour); if (v.ended) return clos(true); if (v.error) return clos(vu);
+      const s = UT.Save.data.settings, k = r.clientWidth / (r.clientHeight || 1); v.volume = Math.min(1, s.master / 0.8) * 0.8; if (!s.master) v.muted = true;
+      v.style.objectFit = k > 1.77 && k < 2.3 ? 'cover' : 'contain'; if (v.currentTime > 0.05) vu = true;
+      if (v.currentTime !== dernier) { dernier = v.currentTime; attente = 0; } else if (!bloque && ++attente > 600) return clos(vu); else if (!bloque && v.paused && attente % 60 === 59) joue();
+      const t = bloque ? 'Appuie pour lancer la cinématique' : attente > 45 ? 'La cinématique arrive…' : ''; if (mot.textContent !== t) mot.textContent = t;
+    };
+    try { v.currentTime = 0; } catch (e) { /* pas encore chargée */ }
+    v.muted = false; UT.Audio.stopMusic(); joue(); r.append(v, mot, p); document.getElementById('ui').appendChild(r); document.addEventListener('visibilitychange', cache);
+    p.dataset.launch = '1'; p.addEventListener('click', e => { e.stopPropagation(); passe(); }); // Start à la manette
+    r.addEventListener('click', () => { if (bloque) joue(); });
+    M.nav = code => { if (bloque && (code === 'Enter' || code === 'Space' || code === 'KeyJ')) joue(); }; M.nav.full = true; M.nav.focus = () => { }; M.back = () => clos(true);
+    requestAnimationFrame(tour);
   }
   // jeu en arrière-plan ou en pause : le film s'arrête aussi
   function pauseFilm(oui) { const v = cur && cur.filmEl; if (!v) return; if (oui) v.pause(); else if (!cur.g.paused && !document.hidden) cur.filmPlay(); }
@@ -508,7 +535,7 @@
   async function lance(id, o) {
     const def = SCENES[id]; if (!def) return o.suite(true);
     const moi = ++demande, film = def.film ? prepareFilm(def.film) : null; UT.Menu.clear(); // écran vide le temps de charger les images
-    if (film) UT.Audio.stopMusic();
+    if (film && !def.filmTard) UT.Audio.stopMusic(); // filmTard : le film arrive au milieu de la scène
     await attend(COMMUNS.concat(def.images, (def.gens || []).map(q => GENS[q[0]].pic || 'pnj'), (def.habitants || []).map(h => 'habitant-' + h[0]))); if (def.soldats) await UT.Soldats.charge(def.soldats.map(s => s[0]).concat((def.vagues || []).map(v => v[1]))); if (def.toyran) await toyran();
     if (moi !== demande || UT.App.match) return;
     nettoie();
@@ -702,7 +729,7 @@
         yield c.dit('nasta', 'Moi !');
         yield c.dit('elsaho', '… Tu sais conduire un métro, Nasta ?');
         yield c.dit('nasta', 'J\'ai dit que oui, donc oui.');
-        yield c.dit('yac6', 'L\'Ancien monte en premier. Pour choisir sa place.');
+        yield c.dit('yac6', 'Je monte en premier. Pour choisir ma place.');
         c.son('land'); y.anim = null; yield* c.court(y, QUAI(410), 22); yield* c.porte(y); n.anim = null; yield* c.court(n, QUAI(410), 30); yield* c.porte(n);
         yield c.dit('elsaho', 'On va mourir.'); c.noir(1, 0.4); yield 28;
       }
@@ -727,7 +754,7 @@
         yield file(16); c.noir(0, 0.7); yield file(110);
         c.vue(1120, -190, 1240, 0.8); yield file(40);
         yield dit('elsaho', 'Ils sont partout. S\'ils plantent leur bec dans le toit, le tram s\'arrête.');
-        yield dit('yac6', 'L\'Ancien a le vertige. Mais L\'Ancien ne le dira à personne.');
+        yield dit('yac6', 'J\'ai le vertige. Mais je le dirai à personne.');
         yield dit('elsaho', 'Tu viens de le dire. Et baisse la tête, y a des poutres !');
       },
       marche(c) {
@@ -745,7 +772,7 @@
         for (const p of c.pt) {
           p.t++; p.x -= 3 + RUE.v * 12; const b = POUTRE.boite(p);
           const r = me.hurtbox(); if (!p.fait && Math.abs(me.x - p.x) < 112 + r.w / 2 && r.y < b.y + b.h && r.y + r.h > b.y && me.canBeHit() && UT.Soldats.heurte(g, me, 5, 520, -1)) {
-            p.fait = true; c.vit = Math.max(Math.min(c.vit, 0.2), c.vit - 0.14); g.shake(12); une('aie', () => c.pense('yac6', p.haut ? 'Baisse la tête, mon petit !' : 'Saute ! L\'Ancien, il saute, lui !'));
+            p.fait = true; c.vit = Math.max(Math.min(c.vit, 0.2), c.vit - 0.14); g.shake(12); une('aie', () => c.pense('yac6', p.haut ? 'Baisse la tête, mon gars !' : 'Saute ! Fais comme moi, saute !'));
           }
           for (const s of L) if (s.k !== 'v' && s.st !== 'ko' && s.st !== 'tombe' && Math.abs(s.x - p.x) < 100) UT.Soldats.assomme(s, g, -1); // les soldats aussi se la prennent
         }
@@ -800,7 +827,7 @@
       pieces: [[dansRame(0, 495), -215], [dansRame(1, 495), -215], [dansRame(1, 750), -215], [dansRame(2, 750), -215]],
       stations: ['Périer', 'Castellane', 'Notre-Dame du Mont', 'Noailles'], trajet: 3600, pet: 0.63, sieges: [[425, 130], [690, 130]],
       annonces: [0, ['nasta', 'Périer ! On s\'arrête pas, je sais pas où est le frein !'], ['nasta', 'Castellane ! Tenez-vous, ça tourne !'], ['nasta', 'Notre-Dame du Mont ! La prochaine, c\'est la bonne !']],
-      aides: { k: ['yac6', 'Une amende ? Pour moi ? L\'Ancien ne paie JAMAIS son ticket !'], r: ['yac6', 'Un RAT ! Il est accroché à toi ! Tape-le, tape-le !'] },
+      aides: { k: ['yac6', 'Une amende ? Pour moi ? Je ne paie JAMAIS mon ticket !'], r: ['yac6', 'Un RAT ! Il est accroché à toi ! Tape-le, tape-le !'] },
       pannes: [['', 'Le métro s\'arrête au milieu du tunnel. Les lumières s\'éteignent.'], ['yac6', 'Bravo. On va finir à pied.'], ['nasta', 'Attendez ! J\'ai trouvé la marche arrière !']],
       // [avancée du trajet, soldat, poignée visée (-1 : il se bat), d'où il tombe]
       vagues: [[0.04, 'g', 3, 2050], [0.17, 'k', 2, 900], [0.29, 'g', 4, 2000], [0.3, 'r', -1, 1500], [0.42, 'h', 1, 1750], [0.44, 'g', 3, 2950], [0.58, 'k', 2, 1000], [0.59, 'g', 4, 3100], [0.6, 'h', 3, 1900], [0.72, 'G', 1, 1700], [0.73, 'r', -1, 2300], [0.85, 'h', 4, 2050], [0.88, 'g', 2, 1750]],
@@ -1116,7 +1143,7 @@
         yield c.dit('yohan', 'AH ! Enfin ! T\'as vu l\'heure ?!');
         yield c.dit('elsaho', 'Manox ! Yac ! Vous êtes vivants !');
         yield c.dit('yohan', 'Vivants, et EN RETARD ! On vous attend depuis tout à l\'heure pour le foot en salle !');
-        yield c.dit('yac6', 'Du calme, mon petit. L\'Ancien a déjà attendu bien plus longtemps que ça. Un jour, en plein hiver…');
+        yield c.dit('yac6', 'Du calme, Manox. J\'ai déjà attendu bien plus longtemps que ça. Un jour, en plein hiver…');
         c.son('fart'); c.secoue(12);
         yield c.dit('', 'PROOOOUT.');
         c.noir(1, 0.25); yield 18; c.image('2d1'); c.noir(0, 0.35); yield 20;
@@ -1125,7 +1152,7 @@
         c.tremble();
         yield c.dit('yohan', 'T\'ARRIVES EN RETARD, ET EN PLUS TU PÈTES ?!');
         yield c.dit('elsaho', 'Le nuage est derrière LUI ! Il est vert ! On le voit !');
-        yield c.dit('yac6', 'Un Ancien ne ment jamais.');
+        yield c.dit('yac6', 'Moi, je ne mens jamais.');
         c.noir(1, 0.3); yield 22; c.image(null); c.vue(2960, -170, 1000, 9); yield 10; c.noir(0, 0.4); yield 20;
         yield c.dit('elsaho', 'Écoutez-moi. Toute la ville est figée. Et vous avez une clé dans le dos !');
         yield c.dit('yohan', 'C\'est l\'excuse la plus nulle que j\'aie jamais entendue.');
@@ -1146,7 +1173,7 @@
         yield c.dit('', 'PROOOOUT.');
         yield c.dit('yac6', 'Elsaho, franchement…');
         yield c.dit('elsaho', 'MAIS C\'EST LUI !');
-        yield c.dit('yac6', 'En garde, mon petit. L\'Ancien va te donner une leçon.');
+        yield c.dit('yac6', 'En garde, mon gars. Je vais te donner une leçon.');
         yield* c.court(c.manox, 1200, 40);
         c.vue(0, -190, 1300, 0.9); yield 30;
       }
@@ -1217,7 +1244,7 @@
         yield c.dit('elsaho', 'Air Bel. J\'ai jamais vu la cité aussi calme.');
         yield c.dit('', '« SILENCE DANS LA SALLE ! AFFAIRE SUIVANTE ! »');
         yield c.dit('elsaho', 'Ça, c\'est la voix de Nadir.');
-        yield c.dit('yac6', 'Un procès ? L\'Ancien a déjà été témoin, mon petit. J\'avais rien vu. C\'était très bien.');
+        yield c.dit('yac6', 'Un procès ? J\'ai déjà été témoin, une fois. J\'avais rien vu. C\'était très bien.');
         yield c.dit('yohan', 'On a rendez-vous à quelle heure ? Il est quelle heure ? ON EST EN RETARD ?!');
         yield c.dit('elsaho', 'Je passe devant. Suivez-moi.');
       },
@@ -1281,7 +1308,7 @@
         yield c.dit('yac6', 'Elsaho, enfin ! On est dans une voiture !');
         yield c.dit('elsaho', 'JE SUIS DEHORS !');
         yield c.dit('yohan', '… Attends. Il est dehors. Donc c\'est pas lui. Donc c\'est…');
-        yield c.dit('yac6', 'Le vent, mon petit. Le vent ramène tout.');
+        yield c.dit('yac6', 'Le vent, mon gars. Le vent ramène tout.');
         yield c.dit('yohan', 'Ah oui. Logique.');
         c.noir(1, 0.25); yield 18; c.image(null); c.vue(60, -60, 1150, 9); yield 10; c.noir(0, 0.35); yield 24;
         const p = c.passeur('banane', 'copie_banane', b.x, -1); p.anim = ['idle', 0];
@@ -1447,7 +1474,7 @@
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
         yield c.dit('elsaho', 'Arrêt William Booth. Un de plus, et c\'est Les Caillols. Même le tram est figé.');
-        yield c.dit('yac6', 'Il a toujours été comme ça, mon petit. C\'est pas Toyran, c\'est la ligne.');
+        yield c.dit('yac6', 'Il a toujours été comme ça, mon gars. C\'est pas Toyran, c\'est la ligne.');
         yield c.dit('mtn', 'L\'espion est ici, dans la bande à Ngako. Méfie-toi de tout le monde.');
         yield c.dit('elsaho', 'Même de vous ?');
         yield c.dit('yac6', 'Surtout de toi. Après ce que t\'as fait dans la Picasso…');
@@ -1895,7 +1922,7 @@
     },
     // ---------------- Chapitre 7 : le long de l'Huveaune, de La Valentine au Vélodrome ----------------
     huveaune: {
-      id: 'huveaune', soldats: [['r', 1130, 1030, 1215], ['s', 1880, 1430, 2030], ['v', 2380, 2300, 2540], ['S', 2660, 2300, 2770]], heros: 'elsaho', depart: 400, images: ['huveaune', 'h-tronc', 'h-rocher', 'h-barque', 'h-muret', 'h-buches', 'h-ponton'],
+      id: 'huveaune', film: 'parrot', filmTard: true, soldats: [['r', 1130, 1030, 1215], ['s', 1880, 1430, 2030], ['v', 2380, 2300, 2540], ['S', 2660, 2300, 2770]], heros: 'elsaho', depart: 400, images: ['huveaune', 'h-tronc', 'h-rocher', 'h-barque', 'h-muret', 'h-buches', 'h-ponton'],
       gens: [['papi', 640, -1, 'Moins fort, petit ! Un sanglier m\'a piétiné toute ma partie de boules.', 'S\'il gratte le sol, il va foncer. Saute, et laisse-le se cogner !']],
       aides: { s: ['tyzus', 'Il est sonné ! Maintenant ! FRAPPE !'], r: ['toumi', 'T\'as un truc accroché. Un truc avec des dents.'] },
       decor: { lieu: 'velodrome', nom: 'Les bords de l\'Huveaune', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.9, depart: 400, bouts: [['huveaune', 0, 1536], ['huveaune', 0, 1536, true]] },
@@ -1924,6 +1951,12 @@
         c.vue(3060, -170, 1040, 0.5); yield c.vers(3110); c.me.facing = 1; c.tyzus.x = 2600; yield* c.court(c.tyzus, 2990, 34); c.tyzus.anim = ['idle', 0];
         yield c.dit('tyzus', 'Les projecteurs du stade. Ils sont allumés.');
         yield c.dit('elsaho', 'Alors quelqu\'un nous attend.');
+        yield c.dit('elsaho', 'Mon téléphone vibre. Encore Branlyx.');
+        yield c.dit('toumi', 'Laisse. Il est juste derrière nous.');
+        yield* c.film(); c.musique('rues'); // Parrot attrape Branlyx
+        yield c.dit('elsaho', '« Les gars, je suis déjà arrivé. »');
+        yield c.dit('toumi', '… Il était pas derrière nous ?');
+        yield c.dit('tyzus', 'Cherche pas. C\'est Branlyx.');
         yield* SCENES.jardins.suit(c, 3500);
       }
     },
@@ -1985,7 +2018,7 @@
         yield c.dit('nasta', 'Même les mouches sont figées. J\'ai vérifié.');
         yield c.dit('elsaho', 'Ça va, toi ?');
         yield c.dit('nasta', 'Ça dépend des minutes. Là, ça va.');
-        yield c.dit('yac6', 'L\'Ancien a faim. On avance.');
+        yield c.dit('yac6', 'J\'ai faim. On avance.');
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
@@ -2010,7 +2043,7 @@
       *entree(c) {
         yield* arrivee(c);
         c.vue(300, -150, 1000, 0.7); yield 46;
-        yield c.dit('copie:yac6', 'ACCÈS REFUSÉ. MON PETIT.');
+        yield c.dit('copie:yac6', 'ACCÈS REFUSÉ. MON GARS.');
         c.vue(0, -190, 1300, 0.8); yield 36;
         yield c.dit('elsaho', 'Le vrai aurait déjà pété. Nasta, avec moi !');
       }
@@ -2125,7 +2158,7 @@
         yield c.dit('nasta', 'C\'est ça, l\'adresse du jeton ? Une place avec des magasins fermés ?');
         yield c.dit('yac6', 'C\'est trop calme. Même moi, j\'ose pas.');
         yield c.dit('nasta', 'T\'oses pas quoi ?');
-        yield c.dit('yac6', '… Rien, mon petit.');
+        yield c.dit('yac6', '… Rien, mon gars.');
         yield c.dit('elsaho', 'Venez. C\'est au bout, après la camionnette blanche.');
         yield c.dit('nasta', 'Quelle camionnette ?');
       },
@@ -2154,7 +2187,7 @@
         c.vue(300, -150, 1000, 0.7); yield 46;
         yield c.dit('copie:tkn', 'LE CRÉATEUR. DOIT ÊTRE. LIVRÉ.');
         c.vue(0, -190, 1300, 0.8); yield 36;
-        yield c.dit('yac6', 'Personne livre personne. L\'Ancien est là.');
+        yield c.dit('yac6', 'Personne livre personne. Je suis là.');
       }
     },
     // ---------------- Chapitre 9 : Toyran descend de sa colline ----------------
@@ -2177,7 +2210,7 @@
     },
     // ---------------- Chapitre 9 : la place abîmée ; les écrans géants montrent les souvenirs d'Elsaho ----------------
     ecrans: {
-      id: 'ecrans', heros: 'elsaho', depart: 300, images: ['9b', '9-engrenage', 'p-scooter', 'p-remorque', 'p-pneus', 'p-camionnette'], toyran: true,
+      id: 'ecrans', film: 'elsaho', filmTard: true, heros: 'elsaho', depart: 300, images: ['9b', '9-engrenage', 'p-scooter', 'p-remorque', 'p-pneus', 'p-camionnette'], toyran: true,
       decor: Object.assign({ depart: 300, bouts: [['9b', 0, 1536], ['9b', 0, 1536, true]] }, PLACE),
       caisses: [['p-scooter', 560, 150, 66, 0, 190], ['9-engrenage', 1120, 200, 178], ['p-remorque', 1690, 210, 104, 0, 290, -32], ['p-pneus', 2230, 92, 112, 0, 98], ['p-camionnette', 3100, 318, 172, 0, 360, -4]],
       pieces: [[1220, -240], [1740, -170], [1850, -170], [2276, -180]],
@@ -2236,6 +2269,7 @@
         yield c.dit('nasta', 'Le Toyverse… c\'est TOI ?');
         yield c.dit('toyran', 'Tu as dit à Nasta : « Demain, on sera là aussi. » J\'écoutais. C\'était très beau.');
         yield c.dit('toyran', 'Moi, ce demain, je l\'ai attendu longtemps.');
+        yield* c.film(); c.musique('emotion'); // « Les chroniques d'Elsaho »
         me.facing = 1; yield 20;
         yield c.dit('elsaho', 'Je l\'ai vu, ton message. Je me suis dit : je répondrai demain. Et j\'ai oublié.');
         yield c.dit('elsaho', 'Après, j\'ai eu honte. Alors j\'ai plus rien dit du tout.');
@@ -2338,7 +2372,7 @@
         for (const f of F) { f.trem = 0; f.vif = true; if (!c.passe) c.g.fx.burst(f.x, -65, '#3fe6d2', 1.2); } c.son('beam'); if (!c.passe) c.g.flash = 6; yield 34;
         yield c.dit('copie:nasta', 'TU ES SEUL.');
         yield c.dit('copie:tyzus', 'TOUT SEUL.');
-        yield c.dit('copie:yac6', 'MON PETIT.');
+        yield c.dit('copie:yac6', 'MON GARS.');
         c.noir(1, 0.4); yield 30;
       }
     },
@@ -2371,7 +2405,7 @@
   // ---------------- Chapitre 9 : dans le tram, de la Canebière à Longchamp (mêmes règles que le métro) ----------------
   SCENES.tramdedans = Object.assign({}, SCENES.metro, {
     id: 'tramdedans', images: ['tram-interieur', 'tram-reformes', 'tram-longchamp', 'metro'],
-    aides: { k: ['yac6', 'Encore lui ! Il nous suit depuis le métro !'], r: ['yac6', 'Un rat dans le tram ! Secoue-toi, mon petit !'] },
+    aides: { k: ['yac6', 'Encore lui ! Il nous suit depuis le métro !'], r: ['yac6', 'Un rat dans le tram ! Secoue-toi, mon gars !'] },
     decor: { lieu: 'canebiere', nom: 'Le tram', iw: 1536, ih: 1024, echelle: 0.8, sol: 0.793, depart: 1900, fond: facades, bouts: [['tram-interieur', 120, 189], ['tram-interieur', 0, 1536], ['tram-interieur', 0, 1536], ['tram-interieur', 0, 1536], ['tram-interieur', 120, 189]] },
     freins: [[0, 412], [0, 1068], [1, 412], [1, 1068], [2, 412], [2, 1068]].map(q => ({ x: dansRame(...q), y: (300 - 660) * PX })),
     pieces: [[dansRame(0, 625), -210], [dansRame(1, 465), -210], [dansRame(1, 795), -210], [dansRame(2, 625), -210]],
@@ -2402,7 +2436,7 @@
       yield dit('', 'KRAAAA ! Quelque chose de lourd se pose sur le toit. Puis autre chose. Puis dix autres.');
       yield dit('nasta', 'Je vois plus la route ! Y a un OISEAU sur le pare-brise !');
       yield dit('elsaho', 'Les gabians. Garde le tram bien droit, Nasta. Yac, on monte sur le toit.');
-      yield dit('yac6', 'Sur le toit ? L\'Ancien a une image à tenir.');
+      yield dit('yac6', 'Sur le toit ? J\'ai une image à tenir, moi.');
       c.son('jump'); c.noir(1, 0.4); yield 28;
     }
   });
@@ -2427,7 +2461,7 @@
     cleDos(ctx, f, tour) { if (f.out || f.respawnT > 0 || f.cache || f.state === 'ko') return; cle(ctx, f.x - f.facing * 50, f.y - 62, 0.95, f.facing > 0 ? 0 : Math.PI, tour || 0); }, lait: LAIT, chariot: CHARIOT, potes: COURSE, pret, toyran, // clé dans le dos pendant un combat
     aubin(ctx, x, y, saut) { pnj(ctx, 'aubin', x, y, 1, saut || 0); },
     tick(g) { if (!cur || cur.g !== g) return false; cur.tick(); return true; }, nettoie, liste: SCENES,
-    enCours: () => cur, pauseFilm, film: () => !!(cur && cur.filmEl),
+    enCours: () => cur, pauseFilm, videoFilm, filmSeul, film: () => !!(cur && cur.filmEl),
     // « Passer » du menu pause : la cinématique, ou tout le couloir
     passer() { if (!cur) return; if (cur.gen) cur.passer(); else cur.termine(true); }
   };

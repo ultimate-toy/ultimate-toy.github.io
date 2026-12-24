@@ -884,7 +884,7 @@
     yac6: {
       id: 'yac6', name: 'Yac6', title: 'Tob Toad Bob', style: 'boxer',
       img: 'assets/Toy/yac6/yac6.webp',
-      desc: 'L\'Ancien : tout le Toyverse le respecte. Mais au fond, tout le monde sait qu\'il est aussi immature que les autres… il pète en vocal, sérieusement.',
+      desc: 'Il prend tout très au sérieux, surtout lui-même. Mais tout le monde sait qu\'il est aussi immature que les autres… il pète en vocal, sérieusement.',
       specials: { nspec: 'Vague Apaisante', sspec: 'Paume Bleue', uspec: 'Halo Protecteur', dspec: 'Riposte Bleue' },
       bars: { force: 3, vitesse: 2, defense: 5, saut: 2 },
       weight: 110, runSpeed: 535, airSpeed: 450, jumpV: 1050, airJumpV: 950, gravity: 2720, maxFall: 1070, fastFall: 1720,

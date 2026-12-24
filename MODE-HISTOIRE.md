@@ -38,7 +38,7 @@ Elsaho se réveille, traverse la galerie des clés et suit une copie d'Unity jus
 **Libéré :** Yac6, puis Manoxlababy.
 - Yac6 et Manoxlababy attendent les autres depuis tout à l'heure pour le foot en salle. Personne ne vient : tout le monde est figé, et eux ne le savent pas.
 - Manoxlababy s'énerve de plus en plus. Quand Elsaho arrive, c'est lui qui prend.
-- **Blague qui revient :** Yac6 pète, et fait croire à chaque fois que c'est Elsaho. Manoxlababy le croit, ce qui l'énerve encore plus. Même la légende du Tyran, racontée très sérieusement, finit comme ça.
+- **Blague qui revient :** Yac6 pète, et fait croire à chaque fois que c'est Elsaho. Manoxlababy le croit, ce qui l'énerve encore plus. Même quand il raconte sa rencontre avec Toyran, très sérieusement, ça finit comme ça. Yac6 n'est plus « l'Ancien » : il dit « mon gars », jamais « mon petit ».
 - Manoxlababy refuse d'admettre qu'il a perdu : il faut le battre deux fois.
 > **Pourquoi on va ensuite plus loin :** Yac6 a vu passer l'avocat du Tyran avec un gros dossier : la liste de tous les Toys figés. Pour retrouver les autres, il faut ce dossier, et il est à Air Bel.
 
@@ -164,6 +164,12 @@ C'est un calcul : on ajustera en y jouant.
 
 - Code : `js/histoire-scenes.js`. Une scène = un décor long fait avec les images des terrains, des figurines, des caisses, des pièces d'or, et des cinématiques jouées par le moteur (aucune image en plus).
 - **Film d'ouverture « Le jour où Marseille s'est arrêtée »** (44 s, `assets/histoire/ouverture.mp4`, 8,5 Mo) : joué au début du prologue, avant le réveil d'Elsaho. « Passer » saute seulement le film. Si la vidéo ne peut pas être lue, trois phrases la remplacent. Dans le code : `film: 'ouverture'` dans la scène, puis `yield* c.film()`.
+- **Quatre autres films** (dans `assets/histoire`, environ 8 à 9 Mo chacun) :
+  - `toyverse` : la première fois qu'on ouvre le mode histoire.
+  - `parrot` (42 s) : chapitre 7, fin du couloir `huveaune`. Un perroquet géant attrape Branlyx et le lâche au-dessus du Vélodrome.
+  - `elsaho` : chapitre 9, couloir `ecrans`.
+  - `toyran` : finale, juste avant le dernier duel (son passé n'est raconté qu'à la fin).
+- Film au milieu d'un couloir : `film: 'nom', filmTard: true`. Film dans un dialogue : une réplique avec `{ film: 'nom' }`. Dans tous les cas, l'histoire continue si la vidéo ne peut pas être lue.
 - Prologue : réveil d'Elsaho, couloir du Sanctuaire de Jade, rencontre avec la copie, puis combat.
 - Dans `histoire-textes.js`, un combat avec `scene: 'nom'` lance la scène à la place du dialogue `avant`.
 - Avis après l'essai : « pas très beau ». On refait les couloirs avec de vraies images : 75 prompts dans `PROMPTS-HISTOIRE.md`.

@@ -94,6 +94,10 @@
   let sel = -1;
   function map() {
     const st = data();
+    if ((st.toyverse || 0) < 2) { // « Bienvenue dans le Toyverse » : la toute première fois (deux essais si la vidéo ne se lit pas)
+      M().clear(); UT.App.menuBg.mode = 'none';
+      return UT.Scenes.filmSeul('toyverse', vu => { st.toyverse = vu ? 2 : (st.toyverse || 0) + 1; UT.Save.save(); map(); });
+    }
     UT.Audio.music('menu');
     UT.App.menuBg.mode = 'dim';
     let cur = STEPS.findIndex((s, i) => stepOpen(i) && !stepDone(s));
@@ -188,6 +192,8 @@
     document.getElementById('ui').appendChild(root);
 
     UT.Scenes.charge(lines.filter(l => l[2] && l[2].img).map(l => l[2].img).concat(lines.filter(l => l[2] && l[2].fond).map(l => l[2].fond)));
+    const ligneFilm = lines.find(l => l[2] && l[2].film), video = ligneFilm && UT.Scenes.videoFilm(ligneFilm[2].film); // la vidéo se charge dès le début du dialogue
+    let projection = false;
     const at = [null, null]; // qui occupe chaque place
     let last = 1, i = -1, full = '', shown = 0, timer = 0, over = false;
     const place = w => {
@@ -207,12 +213,20 @@
       txt.textContent = full.slice(0, shown);
       if (shown < full.length) timer = setTimeout(write, 24); else box.classList.add('fini');
     };
-    const end = () => { if (over) return; over = true; clearTimeout(timer); done(); };
+    const end = () => { if (over) return; over = true; clearTimeout(timer); if (video && !projection) { video.removeAttribute('src'); video.load(); } done(); };
     const step = () => {
-      if (over) return;
+      if (over || projection) return;
       if (shown < full.length) { shown = full.length; clearTimeout(timer); write(); return; } // 1er appui : tout le texte
       if (++i >= lines.length) return end();
-      const [w, t, o3] = lines[i], pic = o3 && o3.img !== undefined, opt = pic || (o3 && (o3.fond || o3.noir)) ? null : o3;
+      const L = lines[i], o3 = L[2];
+      if (o3 && o3.film) { // un film au milieu du dialogue, puis la phrase d'après (ou la phrase de secours s'il n'a pas pu être lu)
+        projection = true;
+        return UT.Scenes.filmSeul(o3.film, vu => { projection = false; if (over || !root.isConnected) return; UT.Audio.music(o3.musique); montre(L[0], vu ? o3.vu : L[1], o3.img ? { img: o3.img } : null); }, video);
+      }
+      montre(L[0], L[1], o3);
+    };
+    const montre = (w, t, o3) => {
+      const pic = o3 && o3.img !== undefined, opt = pic || (o3 && (o3.fond || o3.noir)) ? null : o3;
       if (o3 && o3.fond) { root.classList.remove('img'); bg.style.backgroundImage = `url("assets/histoire/${o3.fond}.webp")`; } // autre décor, avec les Toys devant
       if (pic) { root.classList.toggle('img', !!o3.img); bg.style.backgroundImage = o3.img ? `url("assets/histoire/${o3.img}.webp")` : decor; }
       if (o3 && o3.noir) { root.classList.add('img'); bg.style.background = '#06050a'; }
@@ -484,7 +498,7 @@
   // ---------------- La finale ----------------
   // les potes arrivent : après dix secondes tout seul, chacun traverse l'arène en fonçant dans les copies
   const POTES = [
-    ['nasta', 'Tu croyais partir sans nous ?'], ['tyzus', 'J\'ai dormi dix minutes. Je suis en pleine forme !'], ['yac6', 'L\'Ancien ne laisse personne, mon petit !'],
+    ['nasta', 'Tu croyais partir sans nous ?'], ['tyzus', 'J\'ai dormi dix minutes. Je suis en pleine forme !'], ['yac6', 'On laisse personne, mon gars !'],
     ['banane', 'Un homme mystérieux surgit toujours au bon moment.'], ['tkn', 'OBJECTION ! Il n\'est PAS tout seul !'], ['mtn', 'Un roi ne laisse pas tomber les siens.'],
     ['dadil', 'Poussez-vous, espèces de fions !'], ['branlyx', 'T\'es où ? T\'es où ? AH, T\'ES LÀ !'], ['yohan', 'JE SUIS À L\'HEURE ! POUR UNE FOIS !'],
     ['ngako', 'Doucement avec la veste !'], ['toumi', 'Le vrai Toumi ! Regarde : y en a qu\'un !'], ['bena', 'Je suis avec toi ! Et cette fois, je change PAS !']
