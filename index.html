@@ -7,8 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <!-- sécurité : la page n'exécute que les scripts du jeu et ne parle qu'à ses propres serveurs -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws: https://ultimate-toy.onrender.com wss://ultimate-toy.onrender.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- sécurité : la page n'exécute que les scripts du jeu et ne parle qu'à ses propres serveurs (et à FormSubmit pour la boîte à idées) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws: https://ultimate-toy.onrender.com wss://ultimate-toy.onrender.com https://formsubmit.co; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Ultimate Toy</title>
   <link rel="manifest" href="manifest.json">
@@ -63,6 +63,7 @@
   <script src="js/game.js"></script>
   <script src="js/net.js"></script>
   <script src="js/menus.js"></script>
+  <script src="js/contact.js"></script>
   <script src="js/lobby.js"></script>
   <script src="js/toyran.js"></script>
   <script src="js/histoire-textes.js"></script>

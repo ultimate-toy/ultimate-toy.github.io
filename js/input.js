@@ -120,7 +120,7 @@ UT.Input = (function () {
   window.addEventListener('keydown', e => {
     if (keyCapture && keyCapture.alive && !keyCapture.alive()) keyCapture = null;
     if (keyCapture) { e.preventDefault(); e.stopPropagation(); const f = keyCapture; keyCapture = null; f(e.code); return; }
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     keys[e.code] = true;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
     listeners.forEach(fn => fn(e.code, e));

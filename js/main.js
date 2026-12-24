@@ -489,7 +489,7 @@
     padNav(code, modal) {
       const root = modal || this.navRoot();
       if (!root) return;
-      const SEL = 'button, select, input[type=range], input[type=text], .card, .tile, .hcard, .hdk, .dk, .mbtn, .pz-btn, .sp-card, .stage-btn, .toggle, .bind-key, .cs-item, .pk, [data-nav]';
+      const SEL = 'button, select, input[type=range], input[type=text], textarea, .card, .tile, .hcard, .hdk, .dk, .mbtn, .pz-btn, .sp-card, .stage-btn, .toggle, .bind-key, .cs-item, .pk, [data-nav]';
       const items = [...root.querySelectorAll(SEL)].filter(x => {
         if (x.disabled || x.closest('#touch')) return false;
         const r = x.getBoundingClientRect();
@@ -535,7 +535,7 @@
       if (code === 'Enter') {
         if (this.lastFocus) this.lastFocus.t = performance.now(); // si l'écran se redessine, on reviendra ici
         if (cur.tagName === 'SELECT') { cur.selectedIndex = (cur.selectedIndex + 1) % cur.options.length; cur.dispatchEvent(new Event('change', { bubbles: true })); UT.Audio.play('select'); }
-        else if (cur.tagName === 'INPUT') cur.focus();
+        else if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA') cur.focus();
         else cur.click();
         return;
       }

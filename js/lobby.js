@@ -248,6 +248,7 @@
       ['Toy Store', 'bag', () => M().showStore('une')],
       ['Récompenses', 'gift', () => M().showRewards(), daily],
       ['Amis', 'friends', () => M().showFriends()],
+      ['Tes idées', 'idee', () => UT.Contact.show()],
       ['Réglages', 'gear', () => M().showSettings()]
     ];
     const dock = el('div', 'hdock');
