@@ -14,6 +14,8 @@
     if (html !== undefined) e.innerHTML = html;
     return e;
   }
+  // texte venu d'un joueur : jamais lu comme du code par la page
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const titre = h => UT.Lettres ? UT.Lettres.titre(h) : h; // lettrage du logo
   function on(e, fn) {
     e.addEventListener('click', ev => { UT.Audio.resume(); fn(ev); });
@@ -1328,12 +1330,12 @@
   function showFriends() {
     UT.App.menuBg.mode = 'dim';
     const sc = screen('Amis', showMain);
-    sc.c.appendChild(el('div', 'notice', '👥 Ta liste d\'amis est enregistrée sur cet appareil. Les invitations en ligne arriveront quand les serveurs seront branchés.'));
+    sc.c.appendChild(el('div', 'notice', '👥 Ta liste d\'amis est enregistrée sur cet appareil. Pour jouer ensemble : crée un salon et donne-leur le code.'));
     const add = el('div', 'row');
-    const inp = el('input'); inp.type = 'text'; inp.placeholder = 'Pseudo de ton ami'; inp.maxLength = 16; inp.style.maxWidth = '260px';
+    const inp = el('input'); inp.type = 'text'; inp.placeholder = 'Pseudo de ton ami'; inp.maxLength = 14; inp.style.maxWidth = '260px';
     add.appendChild(inp);
     add.appendChild(on(el('button', 'btn', 'Ajouter'), () => {
-      const n = inp.value.trim();
+      const n = UT.Save.cleanName(inp.value);
       if (!n) return;
       if (S().friends.some(f => f.name.toLowerCase() === n.toLowerCase())) return toast('Déjà dans ta liste');
       S().friends.push({ name: n, status: 'Hors ligne' }); UT.Save.save(); UT.Audio.play('select'); showFriends();
@@ -1342,9 +1344,9 @@
     const list = el('div');
     list.style.marginTop = '12px';
     S().friends.forEach((f, i) => {
-      const r = el('div', 'card friend', `<div class="avatar">${f.name[0].toUpperCase()}</div><div style="flex:1"><b>${f.name}</b><br><small>⚫ ${f.status}</small></div>`);
+      const r = el('div', 'card friend', `<div class="avatar">${esc(String(f.name || '?')[0].toUpperCase())}</div><div style="flex:1"><b>${esc(f.name)}</b></div>`);
       r.style.cursor = 'default';
-      r.appendChild(on(el('button', 'btn blue', 'Inviter'), () => toast('Le jeu en ligne n\'est pas encore actif : invitation impossible pour le moment')));
+      r.appendChild(on(el('button', 'btn blue', 'Inviter'), () => { UT.Audio.play('select'); UT.Net.createRoom(); }));
       r.appendChild(on(el('button', 'btn ghost', '✕'), () => { S().friends.splice(i, 1); UT.Save.save(); showFriends(); }));
       list.appendChild(r);
     });
@@ -1476,7 +1478,7 @@
       row.style.setProperty('--pc', f.pcolor);
       row.appendChild(UT.Assets.portraitCanvas(f.charId, 40));
       const lives = cfg.training ? '∞' : (f.stocks > 6 ? '● ×' + f.stocks : '●'.repeat(Math.max(0, f.stocks)) || '—');
-      row.appendChild(el('div', 'pz-pn', `<b>${f.name}</b><small>${UT.CHARS[f.charId] ? UT.CHARS[f.charId].name : ''}</small>`));
+      row.appendChild(el('div', 'pz-pn', `<b>${esc(f.name)}</b><small>${UT.CHARS[f.charId] ? UT.CHARS[f.charId].name : ''}</small>`));
       row.appendChild(el('div', 'pz-pd', `<b>${UT.hpOf(f)} PV</b><small>${lives}</small>`));
       pl.appendChild(row);
     }
@@ -1510,7 +1512,7 @@
     let title;
     if (cfg.mode === 'teams') title = (res.winnerTeam === 0 ? 'Équipe Rouge' : 'Équipe Bleue') + ' gagne !';
     else if (me && cfg.players.filter(p => p.kind === 'human').length === 1) title = won ? 'Victoire !' : 'Défaite…';
-    else title = res.winners[0].name + ' gagne !';
+    else title = esc(res.winners[0].name) + ' gagne !';
     const top = el('div', 'topbar');
     top.appendChild(titre(el('h1', 'winner-title', title)));
     top.appendChild(el('div', 'spacer'));
@@ -1528,7 +1530,7 @@
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = cv.clientWidth, h = cv.clientHeight;
       if (!w || !h) return;
-      if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
       const ctx = cv.getContext('2d');
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
@@ -1548,7 +1550,7 @@
       const r = el('div', 'rank', `<div class="pos">${i + 1}</div>`);
       r.style.borderLeftColor = f.pcolor;
       r.appendChild(UT.Assets.portraitCanvas(f.charId, 46));
-      r.appendChild(el('div', 'grow', `<b>${f.name}</b> <small>${UT.CHARS[f.charId].name}</small><br>
+      r.appendChild(el('div', 'grow', `<b>${esc(f.name)}</b> <small>${UT.CHARS[f.charId].name}</small><br>
         <small>KO : ${f.stats.kos} · Chutes : ${f.stats.falls} · Dégâts : ${Math.floor(f.stats.dmgDealt)}</small>`));
       side.appendChild(r);
     });

@@ -72,7 +72,7 @@
     };
     const boucle = t => {
       if (!cv.isConnected) return; requestAnimationFrame(boucle); if (lent && ++n % 2) return;
-      const dt = Math.min(60, t - avant); avant = t; const d = window.devicePixelRatio > 1 ? Math.min(2, window.devicePixelRatio) : 1, W = Math.round(cv.offsetWidth * d), H = Math.round(cv.offsetHeight * d);
+      const dt = Math.max(0, Math.min(60, t - avant)); avant = t; const d = window.devicePixelRatio > 1 ? Math.min(2, window.devicePixelRatio) : 1, W = Math.round(cv.offsetWidth * d), H = Math.round(cv.offsetHeight * d);
       if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       const s = vue.s * d; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(s, 0, 0, s, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = lent ? 'medium' : 'high';
       const L = [];

@@ -1331,56 +1331,6 @@
 
   const DEF = { elsaho, nasta, banane, dadil, branlyx, mtn, yohan, bena, tyzus, yac6, ngako, toyran, tkn, toumi };
 
-  // Nettoie une planche : retire le voile presque transparent et les poussières laissés par le détourage
-  // (ils dessineraient un rectangle pâle autour du Toy). Un dessin qui déborde un peu de sa case y est
-  // remis en entier : chaque grand morceau va dans la case de son centre, les petits (gouttes, éclats)
-  // suivent le grand morceau le plus proche, et les cases sont agrandies d'un quart.
-  function clean(im, cols, rows) {
-    const W = im.naturalWidth, H2 = im.naturalHeight, c = document.createElement('canvas');
-    c.width = W; c.height = H2;
-    const x = c.getContext('2d', { willReadFrequently: true });
-    x.drawImage(im, 0, 0);
-    const cw = W / cols, ch = H2 / rows, mx = Math.round(cw / 8), my = Math.round(ch / 8), W2 = W + mx * 2 * cols, H3 = H2 + my * 2 * rows;
-    const out = x.createImageData(W2, H3), o32 = new Uint32Array(out.data.buffer);
-    const D = x.getImageData(0, 0, W, H2), s32 = new Uint32Array(D.data.buffer), d = D.data, N = W * H2;
-    for (let i = 3; i < d.length; i += 4) d[i] = d[i] < 60 ? 0 : d[i] > 200 ? 255 : Math.round((d[i] - 60) / 140 * 255);
-    const seen = new Uint8Array(N), L = new Int32Array(N), parts = [];
-    let end = 0;
-    for (let s = 0; s < N; s++) {
-      if (seen[s] || !d[s * 4 + 3]) continue;
-      const from = end; L[end++] = s; seen[s] = 1;
-      let sx = 0, sy = 0, x0 = W, x1 = 0, y0 = H2, y1 = 0;
-      const see = q => { if (!seen[q] && d[q * 4 + 3]) { seen[q] = 1; L[end++] = q; } };
-      for (let n = from; n < end; n++) {
-        const p = L[n], px = p % W, py = (p / W) | 0;
-        sx += px; sy += py;
-        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
-        if (px) see(p - 1); if (px < W - 1) see(p + 1); if (py) see(p - W); if (py < H2 - 1) see(p + W);
-      }
-      const n = end - from;
-      if (n < 60) end = from; // poussière
-      else parts.push({ from, end, n, cx: sx / n, cy: sy / n, x0, x1, y0, y1 });
-    }
-    const big = parts.filter(p => p.n > 12000);
-    for (const p of parts) {
-      let ref = p;
-      const cell = q => Math.floor(q.cx / cw) + cols * Math.floor(q.cy / ch);
-      // (une case faite seulement de petits morceaux, comme des étoiles, les garde pour elle)
-      if (p.n <= 12000 && big.some(b => cell(b) === cell(p))) {
-        let best = Infinity;
-        for (const b of big) { const dist = Math.hypot(Math.max(b.x0 - p.cx, 0, p.cx - b.x1), Math.max(b.y0 - p.cy, 0, p.cy - b.y1)) + Math.hypot(b.cx - p.cx, b.cy - p.cy) * 0.05; if (dist < best) { best = dist; ref = b; } }
-      }
-      const ox = mx * (2 * Math.floor(ref.cx / cw) + 1), oy = my * (2 * Math.floor(ref.cy / ch) + 1);
-      for (let n = p.from; n < p.end; n++) {
-        const X = L[n] % W + ox, Y = ((L[n] / W) | 0) + oy;
-        if (X >= 0 && Y >= 0 && X < W2 && Y < H3) o32[Y * W2 + X] = s32[L[n]];
-      }
-    }
-    c.width = W2; c.height = H3;
-    x.putImageData(out, 0, 0);
-    c.naturalWidth = W2; c.naturalHeight = H3;
-    return c;
-  }
 
   // ---------------- Chargement des planches ----------------
   // à part des sprites pré-découpés : seulement les Toys du combat en cours, effets en pleine résolution
@@ -1401,7 +1351,7 @@
     if (best) for (const g of best.q[1].S) g.n += best.q[0].S.length; return (D._lig = best ? best.q : [seul]);
   }
   const M = UT.Mouv = {
-    MAX, DEF, clean, stepMinions, stepCrazy, drawFront,
+    MAX, DEF, stepMinions, stepCrazy, drawFront,
     // un étudiant ennemi est-il à portée ? (pour que les bots se défendent)
     minionNear(f, g) { return g.minions.find(m => m.k >= 0 && m.st !== 2 && foes(g, m.owner, f) && Math.abs(m.x - f.x) < 110 && Math.abs(m.y - f.y) < 90); },
     // en ligne : état compact des étudiants
@@ -1424,25 +1374,20 @@
       UT.Assets.toyPic(id, skin); // illustration du lancement : préparée d'avance
       if (sheets[id]) return;
       const s = sheets[id] = {};
-      const img = (kind, pre = D.pre) => new Promise((ok, no) => {
-        const im = new Image(), tries = ['.webp', '.png']; let k = 0;
-        im.decoding = 'async';
-        im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => ok(im), () => ok(im));
-        im.onerror = () => { if (++k < tries.length) im.src = D.dir + pre + '-' + kind + tries[k]; else no(new Error(kind)); };
-        im.src = D.dir + pre + '-' + kind + tries[0];
-      });
-      img(D.fxKind || 'toymouv-fx').then(im => { s.fx = UT.Sprites.cutGrid(clean(im, 2, 2), 'toymouv-fx'); }).catch(e => console.warn('Toy Mouv de ' + id + ' : effets introuvables', e));
-      if (D.squad) img('toymouv-squad').then(im => {
-        s.squad = UT.Sprites.cutGrid(clean(im, 4, 3), 'toymouv-squad');
+      // préparées dans un fil à part (js/decoupe.js) : aucune saccade au début du combat
+      const img = (kind, sorte, cols, rows, pre = D.pre) => UT.Sprites.planche(D.dir + pre + '-' + kind, sorte, cols, rows);
+      img(D.fxKind || 'toymouv-fx', 'toymouv-fx', 2, 2).then(fr => { s.fx = fr; }).catch(e => console.warn('Toy Mouv de ' + id + ' : effets introuvables', e));
+      if (D.squad) img('toymouv-squad', 'toymouv-squad', 4, 3).then(fr => {
+        s.squad = fr;
         s.squadH = Math.max(...s.squad.filter(Boolean).map(f => f.h));
       }).catch(e => console.warn('Toy Mouv de ' + id + ' : équipe introuvable', e));
-      const poses = (sid, pre, px) => img('toymouv', pre).then(im => {
-        const fr = UT.Sprites.cutGrid(clean(im, 3, 2), 'toymouv');
+      const poses = (sid, pre, px) => img('toymouv', 'toymouv', 3, 2, pre).then(fr => {
         const put = () => {
           const C = UT.Sprites.ready && UT.Sprites.chars[sid];
           if (!C) return setTimeout(put, 200);
           for (const x of fr) if (x) x.ds = 140 / px / C.scale;
           C.anims.mouv = fr;
+          const m = UT.App.match, f = m && m.fighters.find(q => q.charId === id); if (f || sid === id) UT.Sprites.prepareMouv(sid, f ? f.skinId : skin);
         };
         put();
       }).catch(e => console.warn('Toy Mouv de ' + sid + ' : poses introuvables', e));

@@ -590,9 +590,7 @@
       const iy = f.y - f.ch.h - 40 + (f.state === 'crouch' ? 25 : 0);
       ctx.fillStyle = f.pcolor; ctx.strokeStyle = UT.Draw.OUT; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(f.x - 10, iy - 12); ctx.lineTo(f.x + 10, iy - 12); ctx.lineTo(f.x, iy); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.font = '900 18px "Lilita One", "Arial Black", sans-serif'; ctx.textAlign = 'center';
-      ctx.lineWidth = 5; ctx.strokeText(f.label, f.x, iy - 18);
-      ctx.fillStyle = f.pcolor; ctx.fillText(f.label, f.x, iy - 18);
+      UT.Draw.texte(ctx, f.label, f.x, iy - 18, 18, f.pcolor, { trait: 5, net: 36, pour: 18, bas: true });
     }
 
     drawStar(ctx, x, y, r, c) {
@@ -745,27 +743,12 @@
         const txt = this.countdown > 20 ? String(n2) : 'COMBAT !';
         const k = ((this.countdown - 20) % 60) / 60;
         const sz = (this.countdown > 20 ? 120 + k * 60 : 110) * s;
-        ctx.textAlign = 'center';
-        ctx.font = `italic 900 ${sz}px "Lilita One", "Arial Black", sans-serif`;
-        ctx.lineWidth = 12 * s; ctx.strokeStyle = UT.Draw.OUT;
-        ctx.strokeText(txt, W / 2, H / 2);
-        const gr = ctx.createLinearGradient(0, H / 2 - sz / 2, 0, H / 2 + sz / 2);
-        gr.addColorStop(0, '#fff6a8'); gr.addColorStop(0.5, '#ffb52e'); gr.addColorStop(1, '#ff5a1f');
-        ctx.fillStyle = gr; ctx.fillText(txt, W / 2, H / 2);
+        UT.Draw.texte(ctx, txt, W / 2, H / 2, sz, ['#fff6a8', '#ffb52e', '#ff5a1f'], { trait: 12, ital: true, net: 200, pour: 140 });
       }
       if (this.ending > 0 && this.aliveGroups() <= 1) {
-        ctx.textAlign = 'center';
-        const sz = 100 * s;
-        ctx.font = `italic 900 ${sz}px "Lilita One", "Arial Black", sans-serif`;
-        ctx.lineWidth = 12 * s; ctx.strokeStyle = UT.Draw.OUT;
-        ctx.strokeText('K.O. !', W / 2, H / 2);
-        ctx.fillStyle = '#ffd34d'; ctx.fillText('K.O. !', W / 2, H / 2);
+        UT.Draw.texte(ctx, 'K.O. !', W / 2, H / 2, 100 * s, '#ffd34d', { trait: 12, ital: true, net: 200, pour: 100 });
       } else if (this.ending > 0) {
-        ctx.textAlign = 'center';
-        ctx.font = `italic 900 ${90 * s}px "Lilita One", "Arial Black", sans-serif`;
-        ctx.lineWidth = 12 * s; ctx.strokeStyle = UT.Draw.OUT;
-        ctx.strokeText('TEMPS !', W / 2, H / 2);
-        ctx.fillStyle = '#ffd34d'; ctx.fillText('TEMPS !', W / 2, H / 2);
+        UT.Draw.texte(ctx, 'TEMPS !', W / 2, H / 2, 90 * s, '#ffd34d', { trait: 12, ital: true, net: 180, pour: 90 });
       }
       ctx.textBaseline = 'alphabetic';
     }

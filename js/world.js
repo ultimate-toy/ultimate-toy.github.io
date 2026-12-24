@@ -772,7 +772,7 @@
     draw(ctx, t) {
       if (this.type === 'mouv' && UT.Mouv.drawProj(ctx, this)) return;
       // effet de la planche fx du Toy (boule de feu, chien, manette…)
-      const V = VFX[this.vfxId] && VFX[this.vfxId].proj[this.type];
+      const V = VFX[this.vfxId] && VFX[this.vfxId].proj && VFX[this.vfxId].proj[this.type];
       const fi = V && V[2] === 'flap' && Math.floor(this.t / 5) % 2 ? V[3] : V && V[0];
       const vf = V && UT.Sprites && UT.Sprites.vfx(this.vfxId, fi);
       if (vf) {
@@ -1039,10 +1039,7 @@
             ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.2 + k * 0.8), 0, TAU); ctx.stroke(); break;
           case 'text':
             ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-            ctx.font = 'italic 900 34px "Lilita One", "Arial Black", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.lineWidth = 7; ctx.strokeStyle = UT.Draw.OUT; ctx.strokeText(p.str, p.x, p.y);
-            ctx.fillStyle = p.color; ctx.fillText(p.str, p.x, p.y); break;
+            UT.Draw.texte(ctx, p.str, p.x, p.y, 34, p.color, { trait: 7, ital: true, net: 68, pour: 34, bas: true }); break;
           case 'shock': {
             ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = 1 - k;

@@ -225,8 +225,8 @@
     const duo = [pick(others)]; duo.push(pick(others.filter(id => id !== duo[0])));
     const hero = el('button', 'hcard hero', `<span class="face"><span class="badge">★ Combat rapide</span><span class="duel"></span><span class="txt"><span class="lb">Jouer</span><span class="sb">Partie rapide contre 3 adversaires</span></span></span>`);
     const duel = hero.querySelector('.duel');
-    duo.forEach((id, i) => duel.appendChild(UT.Assets.carte(id, i ? 'r' : 'l')));
-    duel.appendChild(el('span', 'vs', 'VS'));
+    const eux = duo.map((id, i) => duel.appendChild(UT.Assets.carte(id, i ? 'r' : 'l')));
+    UT.Assets.ranger(duel, [[eux[0]], [eux[1]]], duel.appendChild(el('span', 'vs', 'VS')));
     on(hero, () => { UT.Audio.play('select'); M().showPlay(); });
     grid.appendChild(hero);
     grid.appendChild(hcard('red', 'En ligne', 'Joue avec tes potes', 'globe', online, 0.06));
@@ -294,12 +294,8 @@
   function mcard(cls, badge, label, sub, toys, fn, delay) {
     const b = el('button', 'hcard mcard ' + cls, `<span class="face"><span class="badge">${badge}</span><span class="duel"></span><span class="txt"><span class="lb">${label}</span><span class="sb">${sub}</span></span></span>`);
     const d = b.querySelector('.duel');
-    toys.forEach((side, k) => {
-      const g = el('span', 'side ' + (k ? 'r' : 'l') + ' n' + side.length);
-      side.forEach(id => g.appendChild(UT.Assets.carte(id, k ? 'r' : 'l', side.length > 1)));
-      d.appendChild(g);
-      if (k === 0 && toys.length > 1) d.appendChild(el('span', 'vs', 'VS'));
-    });
+    const eq = toys.map((side, k) => side.map(id => d.appendChild(UT.Assets.carte(id, k ? 'r' : 'l'))));
+    UT.Assets.ranger(d, eq, d.appendChild(el('span', 'vs', 'VS')));
     b.style.animationDelay = (delay || 0) + 's';
     on(b, () => { UT.Audio.play('select'); fn(); });
     return b;
@@ -647,7 +643,7 @@
           ctl.appendChild(stepper('toy' + i, '', toys, () => sl.c || 'random', v => { sl.c = v; sl.skin = null; renderSlots(); }));
         }
         if (!isOnline && st.cfg.mode === 'teams') {
-          ctl.appendChild(stepper('team' + i, '', [[0, 'Équipe rouge'], [1, 'Équipe bleue']], () => sl.team, v => { sl.team = +v; renderSlots(); }));
+          ctl.appendChild(stepper('team' + i, '', UT.Screen.h < 500 ? [[0, 'Rouge'], [1, 'Bleue']] : [[0, 'Équipe rouge'], [1, 'Équipe bleue']], () => sl.team, v => { sl.team = +v; renderSlots(); }));
         }
         if (isOnline) {
           const ready = i === 0 ? st.slots[0].ready : sl.ready;
@@ -833,8 +829,12 @@
   function versus(cfg, done) {
     killTimers();
     const ps = cfg.players.slice().sort((a, b) => cfg.mode === 'teams' ? a.team - b.team : 0);
+    // pendant l'écran VS, on prépare tout ce qui servira au combat : effets, tenues, décor
+    for (const p of ps) UT.Mouv.load(p.char, p.skin);
+    let pret = false; UT.Sprites.prepare(ps.map(p => [p.char, p.skin])).then(() => { pret = true; });
+    if (UT.wantStageHD) UT.wantStageHD(cfg.stage);
     const n = ps.length;
-    const v = el('div', 'versus');
+    const v = el('div', 'versus' + (n > 2 ? ' vs4' : ''));
     const row = el('div', 'vs-row');
     ps.forEach((p, i) => {
       const color = cfg.mode === 'teams' ? UT.TEAMCOLORS[p.team] : UT.PCOLORS[cfg.players.indexOf(p)];
@@ -845,10 +845,10 @@
       const pc = UT.Assets.portraitCanvas(p.char, 360);
       pc.className = 'big'; pc.style.width = ''; pc.style.height = '';
       pan.appendChild(pc);
-      pan.appendChild(el('div', 'vtag', p.kind === 'bot' ? (cfg.kind === 'online' ? 'EN LIGNE' : 'CPU') : (p.tag || 'J1')));
+      pan.appendChild(el('div', 'vtag', p.kind === 'bot' ? (cfg.kind === 'online' ? 'EN LIGNE' : 'CPU') : 'J' + (/^J([1-8])$/.exec(p.tag) || [0, 1])[1]));
       if (i >= n / 2) pc.classList.add('flip');
       pan.appendChild(el('div', 'vn', UT.CHARS[p.char].name));
-      pan.appendChild(el('div', 'vp', p.name));
+      pan.appendChild(el('div', 'vp')).textContent = p.name;
       row.appendChild(pan);
     });
     v.appendChild(row);
@@ -868,7 +868,9 @@
       setTimeout(() => { v.remove(); done(); }, 330);
     }
     v.addEventListener('pointerdown', finish);
-    later(finish, 2700);
+    // les tenues ne sont pas encore peintes (téléphone lent) : on laisse l'écran VS un peu plus longtemps
+    const t0 = performance.now(), fin = () => { if (pret || performance.now() - t0 > 6500) finish(); else later(fin, 120); };
+    later(fin, 2700);
     void prevNav; void prevBack;
   }
 

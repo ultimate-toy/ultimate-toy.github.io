@@ -18,6 +18,37 @@
   const on = (e, fn) => M().on(e, fn);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // ---------------- Vérification de ce qui arrive du réseau ----------------
+  // (un joueur malveillant peut envoyer n'importe quoi : seules des valeurs connues entrent dans le jeu)
+  const a = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  const nb = (v, min, max, def) => Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : def;
+  const connu = (liste, id) => typeof id === 'string' && UT.Catalog[liste].some(x => x.id === id) ? id : undefined;
+  const TEMPS = [0, 120, 180, 300, 480];
+  function joueurSain(p) {
+    p = p && typeof p === 'object' ? p : {};
+    const char = a(UT.CHARS, p.char) ? p.char : 'elsaho';
+    return {
+      char, skin: UT.Catalog.skins.some(s => s.id === p.skin && s.char === char) ? p.skin : char + '_base',
+      name: UT.Save.cleanName(p.name) || 'Joueur', emote: connu('emotes', p.emote), ko: connu('koEffects', p.ko), lvl: Math.round(nb(p.lvl, 1, 999, 1))
+    };
+  }
+  const reglesSaines = c => ({ mode: c.mode === 'teams' ? 'teams' : 'ffa', stocks: Math.round(nb(c.stocks, 1, 5, 3)), time: TEMPS.includes(c.time) ? c.time : 0 });
+  function salonSain(m) {
+    const c = m.cfg && typeof m.cfg === 'object' ? m.cfg : {};
+    return {
+      code: String(m.code || '').replace(/[^A-Z0-9]/g, '').slice(0, 4), host: m.host | 0, playing: !!m.playing,
+      cfg: Object.assign(reglesSaines(c), { exp: !!c.exp, stage: UT.STAGE_ORDER.includes(c.stage) ? c.stage : 'random' }),
+      players: (Array.isArray(m.players) ? m.players : []).slice(0, 4).map(p => Object.assign(joueurSain(p), { id: p && p.id | 0 }))
+    };
+  }
+  function combatSain(c) {
+    if (!c || typeof c !== 'object' || !Array.isArray(c.players) || c.players.length < 2 || c.players.length > 4) return null;
+    return Object.assign(reglesSaines(c), {
+      stage: UT.STAGE_ORDER.includes(c.stage) ? c.stage : UT.STAGE_ORDER[0], experimental: !!c.experimental, kind: 'online', rewardMul: 1.5,
+      players: c.players.map((p, i) => Object.assign(joueurSain(p), { netId: p && p.netId | 0, team: c.mode === 'teams' ? (p && p.team ? 1 : 0) : i, tag: 'J' + (i + 1) }))
+    });
+  }
+
   // ============================================================
   //  CONNEXION
   // ============================================================
@@ -54,6 +85,7 @@
           const to = setTimeout(() => { try { ws.close(); } catch (e) { } }, 10000);
           ws.onmessage = ev => {
             let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+            if (!m || typeof m !== 'object') return;
             if (m.t === 'hi') { clearTimeout(to); this.ws = ws; this.id = m.id; this.connecting = null; this.startPing(); resolve(); }
             this.recv(m);
           };
@@ -113,22 +145,26 @@
     // ---------------- messages reçus ----------------
     recv(m) {
       switch (m.t) {
-        case 's': if (this.role === 'guest') this.queue.push(m); break;
+        case 's':
+          if (this.role !== 'guest') break;
+          this.queue.push(m);
+          if (this.queue.length > 300) this.queue.splice(0, 150); // onglet caché : on n'empile pas des minutes de combat
+          break;
         case 'end': if (this.role === 'guest') this.queue.push({ end: m }); break;
         case 'in': this.inputs[m.id] = m.k | 0; break;
         case 'pong': this.ping = Math.round(performance.now() - m.at); if (this.view) this.view.ping(); break;
         case 'room': {
           const was = this.room;
-          this.room = m;
+          this.room = salonSain(m);
           if (this._wantRoom) { const f = this._wantRoom; this._wantRoom = null; f(); }
           else if (this.view) this.view.update(was);
           break;
         }
         case 'chat':
-          this.chat.push(m); if (this.chat.length > 60) this.chat.shift();
+          this.chat.push({ sys: !!m.sys, id: m.id | 0, name: UT.Save.cleanName(m.name), txt: String(m.txt || '').slice(0, 120) }); if (this.chat.length > 60) this.chat.shift();
           if (this.view) this.view.chat();
           break;
-        case 'start': if (!UT.App.match && m.cfg) this.launch(m.cfg, 'guest'); break;
+        case 'start': { const c = combatSain(m.cfg); if (!UT.App.match && this.room && c && c.players.some(p => p.netId === this.id)) this.launch(c, 'guest'); break; }
         case 'gone': this.replaceByBot(m.id); break;
         case 'closed':
           this.room = null; this.view = null;
@@ -147,10 +183,9 @@
     // config reçue (ou envoyée) -> combat local : moi = joueur 1, les autres = joueurs distants
     launch(cfg, role) {
       this.role = role; this.queue = []; this.inputs = {};
-      const c = Object.assign({}, cfg);
-      c.players = cfg.players.map(p => {
-        const ch = UT.CHARS[p.char] ? p.char : 'elsaho';
-        const base = { char: ch, skin: p.skin, name: p.name, team: p.team, tag: p.tag, emote: p.emote, ko: p.ko };
+      const c = combatSain(cfg);
+      c.players = c.players.map(p => {
+        const base = { char: p.char, skin: p.skin, name: p.name, team: p.team, tag: p.tag, emote: p.emote, ko: p.ko };
         return p.netId === this.id ? Object.assign(base, { kind: 'human', ctrlType: 'p1' }) : Object.assign(base, { kind: 'remote', netId: p.netId });
       });
       c.net = role;
@@ -174,7 +209,7 @@
       const rec = m._rec = [];
       let depth = 0;
       const fx = m.fx;
-      for (const k of ['add', 'dust', 'spark', 'burst', 'ring', 'vfx', 'splash', 'text', 'shock', 'spikes', 'pillar', 'lightning', 'slash', 'emote', 'ko']) {
+      for (const k of EFFETS) {
         const orig = fx[k].bind(fx);
         fx[k] = (...a) => {
           if (m._recOn && depth === 0) rec.push([k, ser(a, 0)]);
@@ -209,7 +244,14 @@
     },
 
     // ---------------- Invité ----------------
-    guestStep(m) {
+    guestStep(m) { try { this.guestPas(m); } catch (e) { this.souci(m, e); } },
+    // état reçu illisible : on l'ignore ; si ça continue, on quitte proprement le combat
+    souci(m, e) {
+      if (!m._soucis) console.warn('Combat en ligne : état illisible', e);
+      m.fx.list = [];
+      if ((m._soucis = (m._soucis || 0) + 1) > 90 && UT.App.match === m) { this.send({ t: 'leave' }); this.room = null; this.abort('Combat interrompu : les données reçues sont illisibles.'); }
+    },
+    guestPas(m) {
       // mes touches partent chez l'hôte (à chaque changement, et régulièrement pour rester à jour)
       if (m._me && m._me.ctrl) {
         const raw = m._me.ctrl.get();
@@ -251,11 +293,12 @@
     apply(m, s, quiet) {
       if (s.end) return this.finish(m, s.end);
       m._waitT = 0;
-      m.frame = s.f; m.countdown = s.c; m.timeLeft = s.tl; m.ending = s.e; m.flash = s.fl; m.cutT = s.mc || 0; m.cutF = s.mf || 0; m.crazyT = s.cz || 0;
+      const n = v => Number.isFinite(v) ? v : 0;
+      m.frame = n(s.f); m.countdown = n(s.c); m.timeLeft = n(s.tl); m.ending = n(s.e); m.flash = nb(s.fl, 0, 12, 0); m.cutT = n(s.mc); m.cutF = m.fighters[s.mf] ? s.mf : 0; m.crazyT = n(s.cz);
       s.F.forEach((a, i) => { if (m.fighters[i]) unpackF(m.fighters[i], a); });
       // projectiles : on garde les mêmes objets d'une image à l'autre (mouvement fluide)
       const old = m._pmap || new Map(), next = new Map();
-      m.projs = s.P.map(a => {
+      m.projs = s.P.slice(0, 80).map(a => {
         let p = old.get(a[0]);
         if (!p) { p = Object.create(UT.Proj.prototype); p.hitCD = new Map(); }
         unpackP(p, a, m);
@@ -263,29 +306,36 @@
         return p;
       });
       m._pmap = next;
-      UT.Mouv.unpackMinions(m, s.N);
-      for (const e of s.E) {
+      UT.Mouv.unpackMinions(m, Array.isArray(s.N) ? s.N.slice(0, 60) : null);
+      if (m.fx.list.length > 1500) m.fx.list.splice(0, 700);
+      for (const e of s.E.slice(0, 300)) {
         try {
-          if (e[0] === '@s') m.shake(e[1]);
-          else if (e[0] === '@a') { if (!quiet) UT.Audio.play(e[1], e[2]); }
-          else if (m.fx[e[0]]) m.fx[e[0]](...des(e[1], m));
+          if (e[0] === '@s') m.shake(nb(e[1], 0, 60, 0));
+          else if (e[0] === '@a') { if (!quiet && typeof e[1] === 'string') UT.Audio.play(e[1], nb(+e[2], 0, 10, 0)); }
+          else if (EFFETS.includes(e[0])) {
+            const A = des(e[1], m, 0);
+            if (DOSE[e[0]] && A[3] !== undefined) A[3] = nb(A[3], 0, 4, 1); // quantité d'éclats : jamais de quoi figer le jeu
+            if (e[0] === 'add') { if (!A[0] || typeof A[0].type !== 'string') continue; A[0].life = nb(A[0].life, 1, 900, 20); }
+            m.fx[e[0]](...A);
+          }
         } catch (err) { }
       }
     },
     finish(m, e) {
       if (m.over) return;
       m.fighters.forEach((f, i) => {
-        f.place = e.places[i] || m.fighters.length;
-        const st = e.st[i]; if (st) Object.assign(f.stats, { kos: st[0], falls: st[1], dmgDealt: st[2], dmgTaken: st[3] });
+        f.place = nb(e.places && e.places[i], 1, 4, m.fighters.length);
+        const st = e.st && e.st[i]; if (st) Object.assign(f.stats, { kos: nb(st[0], 0, 20, 0), falls: nb(st[1], 0, 20, 0), dmgDealt: nb(st[2], 0, 5000, 0), dmgTaken: nb(st[3], 0, 5000, 0) });
       });
       const ranking = m.fighters.slice().sort((a, b) => a.place - b.place);
-      const winners = (e.w || []).map(i => m.fighters[i]).filter(Boolean);
+      let winners = (Array.isArray(e.w) ? e.w : []).map(i => m.fighters[i]).filter(Boolean);
+      if (!winners.length) winners = [ranking[0]];
       m.over = true;
       this.role = null;
       const moi = m.fighters.find(f => f.human && f.ctrl && f.ctrl.type === 'p1');
       const perdu = moi && !winners.includes(moi);
       UT.Audio.play('victory', perdu ? 1 : 0); if (moi && !perdu) UT.Audio.play('voix');
-      if (m.cfg.onEnd) m.cfg.onEnd({ ranking, winners, winnerTeam: e.wt == null ? null : e.wt, match: m });
+      if (m.cfg.onEnd) m.cfg.onEnd({ ranking, winners, winnerTeam: e.wt === 0 || e.wt === 1 ? e.wt : null, match: m });
     },
 
     // contrôleur d'un joueur distant (côté hôte)
@@ -299,16 +349,24 @@
   // ---------------- Encodage compact de l'état ----------------
   const FK = ['x', 'y', 'vx', 'vy', 'facing', 'state', 'stateT', 'moveT', 'damage', 'stocks', 'out', 'respawnT', 'floatT', 'flashT', 'hitstop', 'invuln', 'intangible',
     'landT', 'airT', 'runT', 'flipT', 'fastFall', 'dodgeType', 'grounded', 'guardMeter', 'combo', 'comboT', 'trail', 'sprId', 'portraitId', 'transfoT', 'emoteT', 'mouvG', 'bugT', 'slowT', 'paraT', 'charmT', 'fimbuT', 'blindT', 'holdR', 'poisonT', 'hasteT', 'statueT', 'rireT', 'toileT'];
-  const BOOL = new Set(['out', 'fastFall', 'grounded']);
+  const BOOL = new Set(['out', 'fastFall', 'grounded']), TEXTE = new Set(['state', 'dodgeType']), TOY = new Set(['sprId', 'portraitId']);
+  // effets que l'hôte peut rejouer chez les invités, et ceux dont le 4e réglage est une quantité
+  const EFFETS = ['add', 'dust', 'spark', 'burst', 'ring', 'vfx', 'splash', 'text', 'shock', 'spikes', 'pillar', 'lightning', 'slash', 'emote', 'ko'], DOSE = { dust: 1, spark: 1, burst: 1 };
   const r1 = v => Math.round(v * 10) / 10;
   function packF(f) {
     const a = FK.map(k => { const v = f[k]; return typeof v === 'number' ? r1(v) : typeof v === 'boolean' ? (v ? 1 : 0) : (v == null ? null : v); });
     a.push(f.move ? f.move.id : null);
     return a;
   }
+  const connuToy = id => a(UT.CHARS, id) || a(UT.Sprites.chars, id);
   function unpackF(f, a) {
-    FK.forEach((k, i) => { const v = a[i]; f[k] = BOOL.has(k) ? !!v : (v === null ? undefined : v); });
-    const mid = a[FK.length];
+    FK.forEach((k, i) => {
+      const v = a[i];
+      if (BOOL.has(k)) f[k] = !!v;
+      else if (v === null) f[k] = undefined;
+      else if (TEXTE.has(k) ? typeof v === 'string' : TOY.has(k) ? connuToy(v) : typeof v === 'number') f[k] = v;
+    });
+    const mid = typeof a[FK.length] === 'string' ? a[FK.length] : null;
     if (!mid) f.move = null;
     else if (!f.move || f.move.id !== mid) f.move = (f.moves && (f.moves[mid] || Object.values(f.moves).find(x => x && x.id === mid))) || null;
   }
@@ -332,12 +390,13 @@
     for (const k in v) { if (typeof v[k] !== 'function') o[k] = ser(v[k], d + 1); }
     return o;
   }
-  function des(v, m) {
+  function des(v, m, d) {
     if (v == null || typeof v !== 'object') return v;
+    if (d > 6) return null;
     if (v.$f !== undefined) return m.fighters[v.$f];
-    if (Array.isArray(v)) return v.map(x => des(x, m));
+    if (Array.isArray(v)) return v.slice(0, 200).map(x => des(x, m, d + 1));
     const o = {};
-    for (const k in v) o[k] = des(v[k], m);
+    for (const k in v) if (k !== '__proto__') o[k] = des(v[k], m, d + 1);
     return o;
   }
 

@@ -55,3 +55,8 @@ Dans `js/net.js`, corrige l'adresse sur la ligne `const SERVER = …`.
 | `server.js` | Sert le jeu sur le PC (sur Render : seulement les combats) et branche le jeu en ligne sur l'adresse `/ws`. `/health` indique si le serveur tourne. |
 | `js/net.js` | Côté jeu : connexion, écran du salon, synchro des combats. |
 | `render.yaml`, `package.json` | Réglages pour Render. |
+
+## Sécurité
+
+Le serveur des combats n'accepte que les joueurs venant de https://ultimate-toy.github.io.
+Si l'adresse du jeu change un jour, il faut la mettre à jour dans `SITES` (online-server.js), dans `SERVER` (js/net.js) et dans la ligne « Content-Security-Policy » de index.html.

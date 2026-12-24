@@ -39,7 +39,10 @@
       for (const id in UT.CHARS) {
         const bk = B && B.chars && B.chars[id];
         if (bk && bk.sig === S.sig(id)) {
-          this.baked[id] = { data: bk, imgs: bk.files.map(f => img('assets/sprites/' + f + '?v=' + B.v)) };
+          const urls = bk.files.map(f => 'assets/sprites/' + f + '?v=' + B.v);
+          const b = this.baked[id] = { data: bk, imgs: [], urls: urls.map(u => new URL(u, location.href).href) }, att = { ok: false };
+          list.push(att);
+          S.decoupe(b).then(ok => { if (!ok) b.imgs = urls.map(u => img(u)); att.ok = true; done(); });
           continue;
         }
         // pas (ou plus) pré-découpé : ancienne planche + planches en grille, découpées au lancement
@@ -156,19 +159,50 @@
       tkn: [[1, 0.498], [1.01, 0.498], [1.01, 0.496], [1.025, 0.343]]
     },
     poseSrc(id, n) { return this.poses[id] && this.poses[id][n - 1] ? 'assets/ui/poses/' + id + '-' + n + '.webp' : null; },
-    // Toy d'une carte de menu, dans une pose au hasard, bien posé sur ses pieds
-    // (la pose d'attaque : seulement à gauche en 1 contre 1, sinon elle cache le visage d'à côté)
-    carte(id, cls, equipe) {
-      const L = this.poses[id];
-      if (!L) return this.splash(id, cls);
-      const n = 1 + Math.floor(Math.random() * (cls === 'l' && !equipe ? L.length : Math.min(3, L.length))), sp = document.createElement('span'), im = this.splash(id, '', n);
+    // place prise par chaque pose à gauche et à droite des pieds (en hauteurs de Toy), mesurée sur les images
+    larg: {
+      elsaho: [[.36, .37], [.3, .3], [.31, .36], [.35, .65]], nasta: [[.32, .34], [.39, .31], [.31, .29], [.41, .42]], banane: [[.35, .37], [.34, .34], [.33, .37], [.4, .61]],
+      dadil: [[.28, .28], [.36, .28], [.35, .34], [.32, .32]], branlyx: [[.3, .39], [.31, .28], [.41, .39], [.31, .69]], mtn: [[.38, .29], [.37, .33], [.36, .32], [.45, .36]],
+      yohan: [[.4, .34], [.36, .27], [.28, .3], [.22, .38]], bena: [[.27, .27], [.27, .34], [.34, .32], [.38, .4]], tyzus: [[.26, .38], [.3, .38], [.29, .33], [.19, .38]],
+      toumi: [[.42, .35], [.33, .29], [.3, .29], [.23, .31]], yac6: [[.29, .29], [.29, .34], [.29, .29], [.36, .35]], ngako: [[.28, .28], [.28, .28], [.28, .28], [.33, .33]],
+      tkn: [[.31, .31], [.31, .31], [.31, .31], [.18, .33]]
+    },
+    // Toy d'une carte de menu, dans une pose au hasard (les poses trop larges sont écartées : elles écraseraient les autres)
+    carte(id, cls) {
+      const L = this.poses[id] || [[1, 0.5]], E = this.larg[id] || [[0.42, 0.42]], ok = L.map((_, i) => i).filter(i => E[i][0] + E[i][1] < 0.85), i = ok[Math.floor(Math.random() * ok.length)];
+      const sp = document.createElement('span'), im = this.splash(id, '', i + 1), r = cls === 'r';
       sp.className = 'tp ' + (cls || '');
-      im.style.setProperty('--ax', cls === 'r' ? 1 - L[n - 1][1] : L[n - 1][1]);
-      im.style.setProperty('--hk', L[n - 1][0]);
+      im.style.setProperty('--ax', r ? 1 - L[i][1] : L[i][1]);
+      im.style.setProperty('--hk', L[i][0]);
+      sp._g = E[i][r ? 1 : 0]; sp._d = E[i][r ? 0 : 1];
       sp.appendChild(im);
       return sp;
     },
-    // comme toyPic, mais dans la pose n (0 = la grande illustration). Une tenue qui a son propre dessin garde ce dessin.
+    // Range les Toys d'une carte côte à côte, aussi grands que possible, sans jamais qu'ils se chevauchent.
+    // eq = [[gauche…], [droite…]] ; à 2 contre 2, sur deux rangées si les Toys y sont plus grands.
+    ranger(duel, eq, vs) {
+      const place = () => {
+        const W = duel.clientWidth, H = duel.clientHeight;
+        if (!W || !H) return;
+        const J = 6, large = r => r.reduce((s, t) => s + t._g + t._d, 0), haut = (R, h) => Math.min(h, ...R.map(r => (W - J * (r.length + 1)) / large(r)));
+        let R = [eq[0].concat(eq[1])], h = haut(R, H * 0.97);
+        if (eq[0].length === 2 && eq[1].length === 2) {
+          const R2 = [[eq[0][0], eq[1][0]], [eq[0][1], eq[1][1]]], h2 = haut(R2, H / 2 * 0.95);
+          if (h2 > h) { R = R2; h = h2; }
+        }
+        R.forEach((r, k) => {
+          const vide = (W - large(r) * h) / (r.length + 1);
+          let x = 0;
+          for (const t of r) { x += vide + t._g * h; t.style.left = x + 'px'; t.style.bottom = (R.length - 1 - k) * H / 2 + 'px'; t.style.setProperty('--h', h + 'px'); x += t._d * h; }
+        });
+        if (vs) { // entre les deux camps, à hauteur des têtes (au milieu de la carte sur deux rangées)
+          const n = eq[0].length, g = R.length > 1 ? null : R[0][n - 1], d = R.length > 1 ? null : R[0][n];
+          vs.style.left = g ? (parseFloat(g.style.left) + g._d * h + parseFloat(d.style.left) - d._g * h) / 2 + 'px' : '50%';
+          vs.style.bottom = (R.length > 1 ? H / 2 : Math.min(h * 0.93, H - 18)) + 'px';
+        }
+      };
+      new ResizeObserver(place).observe(duel);
+    },    // comme toyPic, mais dans la pose n (0 = la grande illustration). Une tenue qui a son propre dessin garde ce dessin.
     posePic(id, skin, n) {
       const sk = skin && UT.Catalog.skins.find(s => s.id === skin), src = n && !(sk && sk.splash) && this.poseSrc(id, n);
       if (!src) return this.toyPic(id, skin);
@@ -535,6 +569,7 @@
       this.lastCfg = cfg;
       cfg.onEnd = res => this.endMatch(res, cfg);
       this.match = new UT.Match(cfg);
+      UT.Sprites.prepare(this.match.fighters.map(f => [f.charId, f.skinId]));
       this.resize();
       document.body.classList.add('ingame');
       this.showTouch(true);
@@ -688,13 +723,32 @@
     render() {
       const ctx = this.ctx;
       UT.Sprites.picBudget = 1; // une illustration de menu préparée au plus par image (voir sprites.js)
-      if (this.match) this.match.render(ctx, this.W, this.H, this.dpr);
+      const m = this.match;
+      if (m && m.cfg.net === 'guest') { // en ligne : une image reçue illisible ne doit pas figer le jeu
+        try { m.render(ctx, this.W, this.H, this.dpr); } catch (e) { for (let i = 0; i < 6; i++) ctx.restore(); UT.Net.souci(m, e); }
+      } else if (m) m.render(ctx, this.W, this.H, this.dpr);
       else this.renderMenuBg(ctx);
       if (UT.Previews.items.size) UT.Previews.draw();
       if (this.podiumDraw) this.podiumDraw();
       if (UT.Sprites.pump) UT.Sprites.pump(this.match ? 3 : 8);
     },
 
+    // Où poser le Toy vedette et à quelle taille : dans l'espace libre à côté des cartes, sans passer sous l'encart « Nouveau » ni sur son nom
+    placeVedette() {
+      const W = UT.Screen.w, H = UT.Screen.h, k = W + 'x' + H + UT.Save.mainToy(), c = this._ved, now = performance.now();
+      if (c && c.k === k && c.el.isConnected && now - c.t < 400) return c; // remesuré 2 à 3 fois par seconde : suit les rotations du téléphone
+      const V = { k, t: now, x: W * 0.765, y: H * 0.84, sc: Math.min(H / 345, W / 610) };
+      const body = document.querySelector('.hub-body'), el = document.querySelector('.featured'), nw = document.querySelector('.news');
+      if (!body || !el) return V;
+      const g = this.gameRect(body), f = this.gameRect(el), n = nw && this.gameRect(nw), l = g.l + g.w + 6;
+      const place = () => { const demi = 85 * V.sc; V.x = Math.max(l + demi, Math.min((l + Math.min(W, n && n.w > 4 ? n.l : W, f.l)) / 2, W - demi)); return V.x + demi; };
+      if (place() > f.l + 4) { // écran étroit : le Toy monte au-dessus de son nom
+        V.y = Math.min(V.y, f.t - 34 * V.sc);
+        V.sc = Math.min(V.sc, (V.y - 58) / 205); place();
+      }
+      V.el = el;
+      return this._ved = V;
+    },
     // Fond animé des menus : arène + Toy vedette
     renderMenuBg(ctx) {
       const W = this.W, H = this.H, mb = this.menuBg;
@@ -720,8 +774,7 @@
       const id = UT.Save.mainToy();
       const ch = UT.CHARS[id];
       const pal = Object.assign({}, ch.pal, UT.Save.skinFor(id).pal);
-      const scale = Math.min(H / 345, W / 610);
-      const x = W * 0.765, y = H * 0.84;
+      const V = this.placeVedette(), scale = V.sc * this.dpr, x = V.x * this.dpr, y = V.y * this.dpr;
       // halo léger
       const g = ctx.createRadialGradient(x, y - 60 * scale, 10, x, y - 60 * scale, 200 * scale);
       g.addColorStop(0, pal.energy + '55'); g.addColorStop(1, 'rgba(0,0,0,0)');

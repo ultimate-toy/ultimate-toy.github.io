@@ -7,6 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- sécurité : la page n'exécute que les scripts du jeu et ne parle qu'à ses propres serveurs -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws: https://ultimate-toy.onrender.com wss://ultimate-toy.onrender.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Ultimate Toy</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
@@ -49,6 +52,7 @@
   <script src="js/input.js"></script>
   <script src="js/characters.js"></script>
   <script src="js/draw.js"></script>
+  <script src="js/decoupe.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/fighter.js"></script>
   <script src="js/world.js"></script>

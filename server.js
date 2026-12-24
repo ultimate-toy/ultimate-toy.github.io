@@ -18,7 +18,8 @@ const TYPES = {
 };
 
 // ce que le navigateur a le droit de demander (« Images histoire » sert au tournage des bandes-annonces)
-const PUBLIC = /^(index\.html|manifest\.json|(css|js|assets|Images histoire)\/(?!.*(^|\/)\.).+)$/;
+// (les pages web enregistrées par erreur, « …_files », restent privées : elles contiennent des infos de connexion)
+const PUBLIC = /^(index\.html|manifest\.json|(css|js|assets|Images histoire)\/(?!.*(^|\/)\.)(?!.*_files\/).+)$/;
 const SITE = 'https://ultimate-toy.github.io/'; // l'adresse du jeu pour les joueurs
 const empreintes = new Map(); // fichier -> empreinte de son contenu
 
@@ -26,7 +27,12 @@ const online = require('./online-server'); // jeu en ligne : salons + temps rée
 
 const server = http.createServer((req, res) => {
   let p;
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
+  if (p.includes('\0')) { res.writeHead(400); return res.end(); }
   // petit état du serveur (utile pour vérifier qu'il tourne en ligne)
   if (p === '/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify(Object.assign({ ok: true, version: (process.env.RENDER_GIT_COMMIT || 'pc').slice(0, 7) }, online.stats()))); }
   // sur Render, ce serveur ne gère que les combats en ligne : le jeu (40 Mo par joueur) est distribué par GitHub Pages
@@ -54,6 +60,9 @@ const server = http.createServer((req, res) => {
   });
 });
 server.on('upgrade', online.upgrade);
+// une demande tordue ou une connexion très lente ne bloque pas le serveur
+server.headersTimeout = 10000; server.requestTimeout = 15000; server.maxConnections = 600;
+server.on('clientError', (e, sock) => sock.destroy());
 server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  ULTIMATE TOY est lancé !\n');
   console.log('  Sur ce PC :        http://localhost:' + PORT);

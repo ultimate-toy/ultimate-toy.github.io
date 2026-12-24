@@ -308,5 +308,32 @@ UT.Draw = (function () {
   }
   function clonePose(p) { const o = {}; for (const k of UT.POSE_KEYS) o[k] = p[k]; return o; }
 
-  return { fighter, shade, lerpPose, clonePose, OUT, circle, stroke };
+  // Texte à contour noir, dessiné une seule fois dans une petite image puis réutilisé à toutes les tailles.
+  // (un texte qui change de taille à chaque image force le navigateur à redessiner toutes ses lettres : gros à-coups)
+  // o : { trait: épaisseur du contour, ital, net: taille à laquelle l'image est préparée, bas: y = ligne de base (sinon : milieu) }
+  // coul : une couleur, ou plusieurs (dégradé de haut en bas)
+  const textes = new Map();
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => textes.clear()); // la police du jeu vient d'arriver
+  function texte(ctx, str, x, y, taille, coul, o) {
+    const N = o.net || taille, k = str + '|' + N + '|' + coul + '|' + o.trait + (o.ital ? 'i' : '');
+    let T = textes.get(k);
+    if (!T) {
+      const c = document.createElement('canvas'), g = c.getContext('2d'), police = (o.ital ? 'italic ' : '') + '900 ' + N + 'px "Lilita One", "Arial Black", sans-serif';
+      const e = o.trait * N / (o.pour || N);
+      g.font = police;
+      const w = Math.ceil(g.measureText(str).width + N * 0.3 + e * 2), h = Math.ceil(N * 1.35 + e * 2);
+      c.width = w; c.height = h;
+      g.font = police; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.lineWidth = e; g.strokeStyle = OUT; g.strokeText(str, w / 2, h / 2);
+      let f = coul;
+      if (Array.isArray(coul)) { f = g.createLinearGradient(0, h / 2 - N / 2, 0, h / 2 + N / 2); coul.forEach((q, i) => f.addColorStop(i / (coul.length - 1), q)); }
+      g.fillStyle = f; g.fillText(str, w / 2, h / 2);
+      if (textes.size > 90) textes.delete(textes.keys().next().value);
+      textes.set(k, T = { c, N });
+    }
+    const z = taille / T.N, w = T.c.width * z, h = T.c.height * z;
+    ctx.drawImage(T.c, x - w / 2, y - h / 2 - (o.bas ? taille * 0.33 : 0), w, h);
+  }
+
+  return { fighter, shade, lerpPose, clonePose, OUT, circle, stroke, texte };
 })();

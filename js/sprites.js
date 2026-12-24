@@ -579,41 +579,44 @@
     nspec: ['sneutral'], sspec: ['sside'], uspec: ['sup'], dspec: ['sdown'],
     throwF: ['throw'], throwB: ['throw'], throwU: ['throw'], throwD: ['throw']
   };
-  const median = a => { const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
-  function cutGrid(img, kind) {
-    const [g, , perFrameFeet] = GRID_KINDS[kind], center = perFrameFeet === 'center';
-    const cols = g === 'A' || g === 'Q' ? 4 : g === 'S' ? 1 : g === 'C' ? 2 : 3, rows = g === 'S' ? 1 : g === 'Q' ? 3 : 2, W = img.naturalWidth, H = img.naturalHeight, cw = W / cols, chh = H / rows;
-    const src = document.createElement('canvas'); src.width = W; src.height = H;
-    const sx = src.getContext('2d', { willReadFrequently: true }); sx.drawImage(img, 0, 0);
-    const d = sx.getImageData(0, 0, W, H).data;
-    const cells = [];
-    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
-      const X0 = Math.round(q * cw), Y0 = Math.round(r * chh), X1 = Math.round((q + 1) * cw), Y1 = Math.round((r + 1) * chh);
-      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, cx = 0, cn = 0;
-      for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
-        const o = (y * W + x) * 4;
-        if (d[o + 3] <= 40) continue;
-        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        if (d[o] + d[o + 1] + d[o + 2] < 200) { cx += x - X0; cn++; }
-      }
-      cells.push(x1 < 0 ? null : { X0, Y0, x0, y0, x1, y1, bx: cn ? cx / cn : (x0 + x1) / 2 - X0 });
-    }
-    const ok = cells.filter(Boolean);
-    if (!ok.length) return [];
-    // même ligne de pieds et même axe pour toute la planche : les pas en avant / sauts restent visibles, sans tremblement
-    const feet = median(ok.map(k => k.y1 - k.Y0)), axis = median(ok.map(k => k.bx));
-    return cells.map(k => {
-      if (!k) return null;
-      const P = 2, w = k.x1 - k.x0 + 1, h = k.y1 - k.y0 + 1;
-      const c = document.createElement('canvas'); c.width = w + P * 2; c.height = h + P * 2;
-      c.getContext('2d').drawImage(src, k.x0, k.y0, w, h, P, P, w, h);
-      // déjà en haute définition : pas d'agrandissement ni de planche HD à calculer
-      c._big = c._huge = c; c._hdLock = true;
-      if (center) return { c, w: c.width, h: c.height, ax: c.width / 2, ay: c.height / 2, top: P, sx: 0, sy: 0, hd: c, grid: true };
-      const ay = (perFrameFeet ? k.y1 : k.Y0 + feet) - k.y0 + P + 1;
-      return { c, w: c.width, h: c.height, ax: k.X0 + axis - k.x0 + P, ay, top: P, sx: 0, sy: 0, hd: c, grid: true };
+  // le découpage lui-même est dans js/decoupe.js (partagé avec le worker)
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // déjà en haute définition : pas d'agrandissement ni de planche HD à calculer
+  const pret = cells => { for (const f of cells) if (f) { const c = f.c; c._big = c._huge = c; c._hdLock = true; f.sx = f.sy = 0; f.hd = c; f.grid = true; } return cells; };
+  function cutGrid(img, kind) { return pret(UT.Decoupe.cutGrid(img, GRID_KINDS[kind], mk)); }
+  // Planche à nettoyer puis découper, sans figer le jeu : dans un worker si le navigateur le permet, sinon ici.
+  // Deux fils : un pour les Toys et leurs tenues, un pour les planches des Toy Mouv.
+  let nbDem = 0;
+  const dem = new Map(), fil = () => {
+    try {
+      if (!(window.Worker && window.OffscreenCanvas && window.createImageBitmap) || location.protocol === 'file:') return null;
+      const o = new Worker('js/decoupe.js');
+      o.onmessage = e => {
+        const m = e.data, q = dem.get(m.n);
+        if (!q) return;
+        if (m.b) return q.image(m.i, m.b);
+        dem.delete(m.n);
+        if (m.fini) q.fini(); else if (m.cells) q.ok(pret(m.cells)); else if (m.absent) q.no(new Error('planche absente')); else q.ici();
+      };
+      o.onerror = () => { if (o === ouvrier) ouvrier = null; if (o === ouvrier2) ouvrier2 = null; for (const [n, q] of [...dem]) if (q.o === o) { dem.delete(n); q.ici(); } };
+      return o;
+    } catch (e) { return null; }
+  };
+  let ouvrier = fil(), ouvrier2 = ouvrier && fil();
+  S.planche = function (base, kind, cols, rows) { // base : adresse sans l'extension
+    const urls = ['.webp', '.png'].map(x => new URL(base + x, location.href).href);
+    return new Promise((ok, no) => {
+      const ici = () => {
+        const im = new Image(); let k = 0; im.decoding = 'async';
+        im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => { }).then(() => ok(cutGrid(UT.Decoupe.clean(im, cols, rows, mk), kind))).catch(no);
+        im.onerror = () => { if (++k < urls.length) im.src = urls[k]; else no(new Error('planche absente')); };
+        im.src = urls[0];
+      };
+      if (!ouvrier2) return ici();
+      const n = ++nbDem; dem.set(n, { ok, no, ici, o: ouvrier2 });
+      ouvrier2.postMessage({ n, urls, cols, rows, spec: [GRID_KINDS[kind][0], 0, GRID_KINDS[kind][2]] });
     });
-  }
+  };
   S.cutGrid = cutGrid;
   // remplace les animations d'un Toy par celles de ses nouvelles planches
   S.applyGrids = function (id) {
@@ -1167,21 +1170,32 @@
     const small = Math.min(screen.width || innerWidth, screen.height || innerHeight);
     return small < 600 ? 0.85 : 1;
   })();
+  // Images d'un Toy découpées par le worker : prêtes à dessiner (sinon le navigateur redécode la planche
+  // entière à la première apparition de chaque pose, en plein combat). false : à faire ici, à l'ancienne.
+  S.decoupe = function (B) {
+    if (!ouvrier) return Promise.resolve(false);
+    const L = [];
+    return envoie({ planches: B.urls, frames: B.data.frames, K: S.res }, null, (i, b) => { L[i] = b; })
+      .then(() => { if (B.data.frames.some((_, i) => !L[i])) return false; B.bmps = L; return true; });
+  };
   S.fromBaked = function (id, B) {
     const D = B.data, K = S.res;
-    if (B.imgs.some(i => !i.naturalWidth)) return;
-    const frames = D.frames.map(([a, x, y, w, h, ax, ay, top]) => {
+    if (!B.bmps && B.imgs.some(i => !i.naturalWidth)) return;
+    const frames = D.frames.map(([a, x, y, w, h, ax, ay, top], i) => {
       const W = Math.max(1, Math.round(w * K)), H = Math.max(1, Math.round(h * K));
-      const c = document.createElement('canvas'); c.width = W; c.height = H;
-      const g = c.getContext('2d');
-      if (K !== 1) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
-      g.drawImage(B.imgs[a], x, y, w, h, 0, 0, W, H);
+      let c = B.bmps && B.bmps[i];
+      if (!c) {
+        c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d');
+        if (K !== 1) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
+        g.drawImage(B.imgs[a], x, y, w, h, 0, 0, W, H);
+      }
       c._big = c._huge = c; c._hdLock = true;
       return { c, w: W, h: H, ax: ax * W / w, ay: ay * H / h, top: top * H / h, sx: 0, sy: 0, hd: c, grid: true };
     });
     const anims = {};
     for (const k in D.anims) anims[k] = D.anims[k].map(i => frames[i]);
-    S.chars[id] = { anims, scale: D.scale / K, mode: 'alpha', baked: true, gridAnims: Object.fromEntries((D.grid || []).map(k => [k, true])) };
+    S.chars[id] = { anims, scale: D.scale / K, mode: 'alpha', baked: true, src: { urls: B.urls, data: D.frames, list: frames }, gridAnims: Object.fromEntries((D.grid || []).map(k => [k, true])) };
   };
   // mémoire occupée par les images des Toys (en Mo), pour vérifier
   S.memMo = function () {
@@ -1283,59 +1297,51 @@
   };
   // copies sans âme du mode Histoire : tout le Toy vire au turquoise de Toyran
   for (const id in UT.CHARS) SKIN_FX['copie_' + id] = { copy: true };
-  function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  // la peinture elle-même est dans js/decoupe.js (partagée avec le worker)
   function recolor(fr, fx, srcC) {
     srcC = srcC || fr.c;
-    const SK = srcC.width / fr.w, CW = srcC.width, CH = srcC.height;
-    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    const c = document.createElement('canvas'); c.width = srcC.width; c.height = srcC.height;
     const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(srcC, 0, 0);
-    const im = x.getImageData(0, 0, CW, CH), d = im.data;
-    if (fx.copy) {
-      for (let o = 0; o < d.length; o += 4) {
-        if (!d[o + 3]) continue;
-        const l = (d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11) / 255;
-        d[o] = 18 + 130 * l; d[o + 1] = 22 + 205 * l; d[o + 2] = 40 + 190 * l;
-      }
-      x.putImageData(im, 0, 0);
-      return c;
-    }
-    const L = fx.light && hexRGB(fx.light), R = fx.red && hexRGB(fx.red), K = fx.cloth && hexRGB(fx.cloth), P = fx.pink && hexRGB(fx.pink), O = fx.orange && hexRGB(fx.orange), Y = fx.raye && hexRGB(fx.raye);
-    const hh = Math.max(1, fr.ay - fr.top);
-    for (let y = 0; y < CH; y++) {
-      const ry = (y / SK - fr.top) / hh;           // 0 = haut de la tête, 1 = pieds
-      const body = ry > (fr.pic && fx.haut || 0.3) && ry < 0.92; // haut : grandes illustrations où le vêtement monte plus haut que 0.3
-      if (!body) continue;
-      for (let xx = 0; xx < CW; xx++) {
-        const o = (y * CW + xx) * 4;
-        if (d[o + 3] < 30) continue;
-        const r = d[o], g = d[o + 1], b = d[o + 2];
-        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        const lum = (r + g + b) / 3, sat = mx ? (mx - mn) / mx : 0;
-        let T = null, k = 0;
-        if (P && r > 140 && r - g > 10 && b >= g - 4 && r >= b - 6 && ry < 0.75) { T = P; k = lum / 290; }
-        // t-shirt orange (Yac6) : très saturé, plus que la peau
-        else if (O && sat > 0.72 && r > 140 && r > g * 1.25 && g > b * 1.3 && ry < 0.66) { T = O; k = Math.min(1, lum / 140); }
-        else if (L && lum > 150 && sat < 0.22 && ry < (fx.lightMax || 0.72)) { T = L; k = lum / 255; }
-        else if (fx.uni && lum > 48 && ry < 0.72 && sat > 0.28 && (g > r * 1.08 || b > r * 1.08 || (g > r * 0.8 && b < g * 0.7))) { T = L; k = 0.8; }
-        else if (R && sat > 0.55 && r > g * 2.4 && r > b * 2 && lum < 170) { T = R; k = Math.min(1, lum / 110); }
-        else if (K && (!fx.moitie || (xx / SK < fr.ax) === (ry < 0.66)) && (!fx.moitie || ry > 0.6 || r - b < 10) && mx < 95 && lum > 14 && sat < 0.5 && ry < (fx.clothMax || 1) && ry > (fx.clothMin || 0)) { T = K; k = 0.35 + 0.65 * lum / 95; }
-        if (!T) continue;
-        if (fx.bande && ry > fx.bande[0] && ry < fx.bande[1]) { T = fx.bandeCol || [44, 42, 50]; if (fx.bandeCol) k = 0.8; }
-        if (Y) { if (ry < 0.43) continue; if (Math.floor(ry * 17) % 2) T = Y; } // pas sur les dents
-        d[o] = Math.min(255, T[0] * k * 1.25); d[o + 1] = Math.min(255, T[1] * k * 1.25); d[o + 2] = Math.min(255, T[2] * k * 1.25);
-      }
-    }
-    x.putImageData(im, 0, 0);
+    UT.Decoupe.peindre(x, c.width, c.height, fr, fx);
     return c;
   }
+  // Tenues recolorées : toutes les images des Toys du combat sont peintes d'avance dans le worker, dès l'écran VS
+  // (en plein combat, chaque pose peinte coûtait 30 à 100 ms : le jeu saccadait). Sans worker : à la demande, comme avant.
+  const tenues = new Map(); // « toy:tenue » -> promesse
+  const peinte = (c) => { c._big = c._huge = c; c._hdLock = true; return c; };
+  const envoie = (msg, move, image) => new Promise(fini => { const n = ++nbDem; dem.set(n, { image, fini, ici: fini, o: ouvrier }); ouvrier.postMessage(Object.assign({ n }, msg), move || []); });
+  // liste : [[toy, tenue], …] du prochain combat ; renvoie une promesse (tout est prêt)
+  S.prepare = function (liste) {
+    // les tenues des combats d'avant sont libérées
+    const garde = new Set(liste.map(q => q[1]));
+    for (const id in S.chars) for (const a in S.chars[id].anims) for (const fr of S.chars[id].anims[a]) if (fr && fr.skins) for (const k in fr.skins) if (!garde.has(k)) delete fr.skins[k];
+    for (const k of tenues.keys()) if (!garde.has(k.split(':')[1])) tenues.delete(k);
+    if (!ouvrier) return Promise.resolve();
+    return Promise.all(liste.map(([id, skin]) => {
+      const C = S.chars[id], fx = SKIN_FX[skin], k = id + ':' + skin;
+      if (!C || !C.src || !fx) return null;
+      if (!tenues.has(k)) tenues.set(k, envoie({ planches: C.src.urls, frames: C.src.data, K: S.res, fx }, null, (i, b) => { const fr = C.src.list[i]; fr.skins = fr.skins || {}; if (!fr.skins[skin]) fr.skins[skin] = peinte(b); }));
+      S.prepareMouv(id, skin);
+      return tenues.get(k);
+    }));
+  };
+  // idem pour les poses du Toy Mouv (planche à part, chargée au début du combat)
+  S.prepareMouv = function (id, skin) {
+    const C = S.chars[id], fx = SKIN_FX[skin], A = C && C.anims.mouv, k = id + ':' + skin + ':mouv';
+    if (!ouvrier || !A || !fx || tenues.has(k)) return;
+    tenues.set(k, Promise.all(A.map((fr, i) => fr && !(fr.skins && fr.skins[skin]) ? createImageBitmap(fr.c).then(b => ({ b, i, fr: { w: fr.w, h: fr.h, ax: fr.ax, ay: fr.ay, top: fr.top } })) : null)).then(L => {
+      const bmps = L.filter(Boolean);
+      return ouvrier && envoie({ bmps, fx }, bmps.map(q => q.b), (i, b) => { const fr = A[i]; fr.skins = fr.skins || {}; if (!fr.skins[skin]) fr.skins[skin] = peinte(b); });
+    }).catch(() => { }));
+  };
   function frameCanvas(fr, skin) {
     const fx = skin && SKIN_FX[skin];
     if (!fx) return fr.c;
     fr.skins = fr.skins || {};
     if (fr.skins[skin]) return fr.skins[skin];
     const sc = recolor(fr, fx);
-    if (fr.hd) { sc._big = sc._huge = recolor(fr, fx, fr.hd); sc._hdLock = true; }
+    if (fr.hd) { sc._big = sc._huge = fr.hd === fr.c ? sc : recolor(fr, fx, fr.hd); sc._hdLock = true; }
     return (fr.skins[skin] = sc);
   }
   // version teintée (contour lumineux, aura, éclats) : faite sur l'image HD si elle existe

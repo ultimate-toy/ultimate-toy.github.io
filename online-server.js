@@ -12,11 +12,19 @@ const MAX_PLAYERS = 4;        // par salon
 const MAX_CLIENTS = 200;      // en tout sur le serveur
 const MAX_MSG = 64 * 1024;    // taille max d'un message reçu
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans O/0/I/1 (confusion)
-const TOYS = /^[a-z0-9_]{1,24}$/;
+const MAX_PAR_IP = 16;        // connexions depuis un même endroit (une famille, une classe…)
+const MAX_ENVOI = 1024 * 1024; // octets en attente chez un joueur trop lent : on saute des images plutôt que de remplir la mémoire
+const MAX_DEBIT = 2 * 1024 * 1024; // octets reçus par seconde et par joueur
+const TOYS = /^(?!constructor$)[a-z][a-z0-9_]{0,23}$/;
+// sites autorisés à ouvrir une connexion (sur le PC : seulement la page servie par ce même serveur)
+const SITES = ['https://ultimate-toy.github.io'];
 
 const clients = new Set();
 const rooms = new Map(); // code -> salon
 let nextId = 1;
+const parIp = new Map();  // adresse -> connexions ouvertes
+const essais = new Map(); // adresse -> mauvais codes de salon récents (contre ceux qui essaient tous les codes)
+const adresse = req => process.env.RENDER && (req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
 
 // ---------------- WebSocket (RFC 6455, le strict nécessaire) ----------------
 function encode(str) {
@@ -35,7 +43,9 @@ function ctrlFrame(op, payload) {
 }
 
 class Client {
-  constructor(sock) {
+  constructor(sock, ip) {
+    this.ip = ip;
+    this.octets = 0; this.lent = 0;
     this.id = nextId++;
     this.sock = sock;
     this.buf = Buffer.alloc(0);
@@ -46,12 +56,19 @@ class Client {
     this.alive = true;
     this.rate = 0; this.rateT = Date.now();
     sock.setNoDelay(true);
-    sock.on('data', d => this.onData(d));
+    sock.on('data', d => { try { this.onData(d); } catch (e) { console.error('message refusé :', e.message); this.close(); } });
+    sock.on('end', () => this.close()); // parti sans prévenir (onglet fermé, téléphone coupé) : sa place est libérée tout de suite
     sock.on('close', () => this.onClose());
     sock.on('error', () => this.close());
   }
   send(obj) { this.sendRaw(typeof obj === 'string' ? obj : JSON.stringify(obj)); }
-  sendRaw(str) { if (!this.sock.destroyed) this.sock.write(encode(str)); }
+  sendRaw(str, image) { // image : état du combat, qu'on peut sauter si le joueur n'arrive plus à suivre
+    if (this.sock.destroyed) return;
+    const n = this.sock.writableLength;
+    if (n > MAX_ENVOI * 4) return this.close();
+    if (image && n > MAX_ENVOI) return;
+    this.sock.write(encode(str));
+  }
   close() { if (!this.sock.destroyed) { try { this.sock.write(ctrlFrame(8)); } catch (e) { } this.sock.destroy(); } }
 
   onData(d) {
@@ -84,16 +101,20 @@ class Client {
   onMessage(str) {
     // anti-inondation : ~200 messages/s maximum (60 états + touches + discussion)
     const now = Date.now();
-    if (now - this.rateT > 1000) { this.rateT = now; this.rate = 0; }
+    if (now - this.rateT > 1000) { this.rateT = now; this.rate = 0; this.octets = 0; this.lent = 0; }
+    this.octets += str.length;
+    if (this.octets > MAX_DEBIT) return this.close();
     if (++this.rate > 200) return;
     let m;
     try { m = JSON.parse(str); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
+    // tout ce qui n'est pas le combat lui-même : 12 messages par seconde suffisent largement
+    if (m.t !== 's' && m.t !== 'in' && m.t !== 'end' && ++this.lent > 12) return;
     handle(this, m, str);
   }
 
   onClose() {
-    clients.delete(this);
+    if (clients.delete(this)) { const n = (parIp.get(this.ip) || 1) - 1; if (n > 0) parIp.set(this.ip, n); else parIp.delete(this.ip); }
     leaveRoom(this);
   }
 }
@@ -123,9 +144,23 @@ function roomState(r) {
     players: r.players.map(p => ({ id: p.id, name: p.name, char: p.char, skin: p.skin, emote: p.emote, ko: p.ko, lvl: p.lvl }))
   };
 }
-function broadcast(r, obj, except) {
+function broadcast(r, obj, except, image) {
   const s = typeof obj === 'string' ? obj : JSON.stringify(obj);
-  for (const p of r.players) if (p !== except) p.sendRaw(s);
+  for (const p of r.players) if (p !== except) p.sendRaw(s, image);
+}
+// config du combat : refaite ici à partir du salon, l'hôte ne choisit que l'arène et l'ordre des joueurs
+function configCombat(r, k) {
+  const c = r.cfg, vus = new Set(), L = [];
+  for (const q of k && Array.isArray(k.players) ? k.players.slice(0, MAX_PLAYERS) : []) {
+    const p = q && r.players.find(x => x.id === q.netId);
+    if (p && !vus.has(p)) { vus.add(p); L.push(p); }
+  }
+  if (!vus.has(r.host)) return null;
+  const stage = typeof k.stage === 'string' && TOYS.test(k.stage) ? k.stage : 'jade';
+  return {
+    mode: c.mode, stocks: c.stocks, time: c.time, stage, experimental: c.exp, kind: 'online', rewardMul: 1.5,
+    players: L.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, team: c.mode === 'teams' ? i % 2 : i, tag: 'J' + (i + 1) }))
+  };
 }
 function sendRoom(r) {
   const st = roomState(r);
@@ -160,8 +195,11 @@ function handle(c, m, raw) {
       break;
     }
     case 'join': {
-      const code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const E = essais.get(c.ip);
+      if (E && E.n >= 20) return c.send({ t: 'err', code: 'nope', txt: 'Trop d\'essais. Attends une minute.' });
+      const code = String(m.code || '').slice(0, 12).toUpperCase().replace(/[^A-Z0-9]/g, '');
       const room = rooms.get(code);
+      if (!room) essais.set(c.ip, { n: (E ? E.n : 0) + 1 });
       if (!room) return c.send({ t: 'err', code: 'nope', txt: 'Aucun salon avec ce code.' });
       if (room.players.length >= MAX_PLAYERS) return c.send({ t: 'err', code: 'full', txt: 'Ce salon est complet (4 joueurs).' });
       if (room.playing) return c.send({ t: 'err', code: 'busy', txt: 'Un combat est en cours dans ce salon. Réessaie à la fin.' });
@@ -195,33 +233,50 @@ function handle(c, m, raw) {
       break;
     }
     case 'start': // l'hôte lance : la config complète du combat part chez tout le monde
-      if (!r || r.host !== c || r.playing || r.players.length < 2) return;
-      r.playing = true;
-      broadcast(r, raw, c);
+      if (!r || r.host !== c || r.playing) return;
+      {
+        const cfg = configCombat(r, m.cfg);
+        if (!cfg) return;
+        r.playing = true;
+        for (const p of r.players) if (p !== c && cfg.players.some(q => q.netId === p.id)) p.send({ t: 'start', cfg });
+        // parti juste avant le départ : l'hôte met un bot à sa place
+        for (const q of m.cfg.players) if (q && Number.isInteger(q.netId) && !r.players.some(p => p.id === q.netId)) c.send({ t: 'gone', id: q.netId });
+      }
       sendRoom(r);
       break;
     case 's':   // état du combat (hôte -> invités), relayé tel quel
     case 'end': // fin du combat
       if (!r || r.host !== c || !r.playing) return;
       if (m.t === 'end') { r.playing = false; broadcast(r, raw, c); sendRoom(r); }
-      else broadcast(r, raw, c);
+      else broadcast(r, raw, c, true);
       break;
     case 'in':  // touches d'un invité -> hôte
       if (r && r.playing && r.host !== c) r.host.sendRaw('{"t":"in","id":' + c.id + ',"k":' + ((+m.k) | 0) + '}');
       break;
-    case 'ping': c.send({ t: 'pong', at: m.at }); break;
+    case 'ping': c.send({ t: 'pong', at: +m.at || 0 }); break;
   }
 }
 
 // ---------------- Branchement sur le serveur HTTP ----------------
+// la page qui se connecte est-elle bien le jeu ? (un autre site ne peut pas se servir du serveur dans le dos des joueurs)
+function siteOk(req) {
+  const o = req.headers.origin;
+  if (!o) return false;
+  if (SITES.includes(o)) return true;
+  if (process.env.RENDER) return false;
+  try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
+}
 function upgrade(req, sock) {
+  sock.on('error', () => sock.destroy());
   if (req.url.split('?')[0] !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') return sock.destroy();
   const key = req.headers['sec-websocket-key'];
-  if (!key || clients.size >= MAX_CLIENTS) return sock.destroy();
+  const ip = adresse(req);
+  if (!siteOk(req)) return sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+  if (!key || key.length > 64 || clients.size >= MAX_CLIENTS || (parIp.get(ip) || 0) >= MAX_PAR_IP) return sock.destroy();
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const c = new Client(sock);
-  clients.add(c);
+  const c = new Client(sock, ip);
+  clients.add(c); parIp.set(ip, (parIp.get(ip) || 0) + 1);
   c.send({ t: 'hi', id: c.id });
 }
 
@@ -233,6 +288,8 @@ setInterval(() => {
     try { c.sock.write(ctrlFrame(9)); } catch (e) { }
   }
 }, 30000).unref();
+
+setInterval(() => essais.clear(), 60000).unref();
 
 function stats() { return { clients: clients.size, rooms: rooms.size }; }
 

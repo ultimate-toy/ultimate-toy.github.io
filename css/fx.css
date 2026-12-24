@@ -663,9 +663,6 @@ canvas.toy-pic { animation: toyBreath 3.8s ease-in-out var(--td, 0s) infinite; t
   font-family: var(--display); font-size: 13px; text-transform: uppercase; letter-spacing: .5px; background: var(--ink); color: var(--gold);
 }
 .hcard.hero .duel { flex: 1; min-height: 0; position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; margin-top: -6px; }
-.hcard.hero .duel canvas { width: 52%; height: 100%; flex-shrink: 0; }
-.hcard.hero .duel canvas.l { margin-right: -4%; }
-.hcard.hero .duel canvas.r { margin-left: -4%; }
 .hcard.hero .duel .vs {
   position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-8deg); padding: 2px 10px 0; z-index: 2;
   font-family: var(--display); font-style: italic; font-size: clamp(20px, calc(var(--vw) * 2.3), 34px); color: var(--gold);
@@ -769,9 +766,6 @@ html.compact .tb-track { gap: 10px; padding-left: 10px; }
 img.toy-splash { display: block; pointer-events: none; user-select: none; transform-origin: 50% 100%; animation: splashBreath 4.2s ease-in-out var(--td, 0s) infinite; }
 @media (prefers-reduced-motion: reduce) { img.toy-splash { animation: none; } }
 /* carte « Jouer » : les deux Toys face à face */
-.hcard.hero .duel img.toy-splash { height: 100%; width: auto; max-width: 56%; object-fit: contain; object-position: 50% 100%; flex-shrink: 1; min-width: 0; }
-.hcard.hero .duel img.l { margin-right: -9%; }
-.hcard.hero .duel img.r { margin-left: -9%; transform: scaleX(-1); }
 .hcard:hover .duel img.toy-splash { animation-duration: 1.6s; }
 /* fiche d'un Toy */
 /* grande illustration fixe, aux couleurs du skin (canvas), qui respire très légèrement */
@@ -792,7 +786,6 @@ html.compact .day .day-pic { max-width: 40px; }
 .hdk > .face { container-type: inline-size; }
 .hdk .lb { font-size: min(13px, calc(var(--vw) * 1.0), 13.5cqi); }
 .hcard.hero .duel { container-type: size; }
-.hcard.hero .duel .vs { top: auto; bottom: min(62cqh, 52cqw); transform: translate(-50%, 50%) rotate(-8deg); }
 
 /* les 6 stats d'un Toy */
 .stats6 { display: grid; gap: 5px; }
@@ -915,9 +908,10 @@ html.mob .cs-item h3, html.mob.compact .cs-item h3 { font-size: 14px; line-heigh
 html.mob .cs-info > * { flex-shrink: 0; }
 /* fiche d'un Toy sur petit écran : tient dans la hauteur de l'écran, seule la colonne d'infos défile
    (l'illustration reste visible, le bouton reste en bas ; la planche d'animations est dessous) */
+.cs.legend { height: calc(var(--vh) * 100 - 100px); flex: none; }
 html.compact .cs.legend { height: calc(var(--vh) * 100 - 72px); min-height: 0 !important; }
-html.compact .cs.legend .cs-detail, html.compact .cs.legend .cs-info { min-height: 0; }
-html.compact .cs.legend .cs-info > * { flex-shrink: 0; }
+.cs.legend .cs-detail, .cs.legend .cs-info { min-height: 0; }
+.cs.legend .cs-info > * { flex-shrink: 0; }
 html.compact .cs.legend .cs-info > .btn:last-child { position: sticky; bottom: 0; z-index: 2; margin-top: auto; }
 html.mob .cs-info .btn.huge { position: sticky; bottom: 0; z-index: 2; width: 100%; margin-top: auto; }
 /* accueil */
@@ -949,13 +943,6 @@ html.mob .setting { padding-top: 2px; padding-bottom: 2px; }
   font-family: var(--display); font-size: 13px; text-transform: uppercase; letter-spacing: .5px; background: var(--ink, #120d1a); color: var(--gold);
 }
 .hcard.mcard .duel { flex: 1; min-height: 0; position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 6px; }
-.hcard.mcard .side { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.hcard.mcard .side img.toy-splash { height: 100%; width: auto; max-width: 100%; min-width: 0; object-fit: contain; object-position: 50% 100%; }
-.hcard.mcard .side.n2 img.toy-splash { max-width: 62%; height: 86%; }
-.hcard.mcard .side.n2 img.toy-splash + img.toy-splash { margin-left: -16%; height: 100%; }
-.hcard.mcard .side.r img.toy-splash { transform: scaleX(-1); }
-.hcard.mcard .side.l { margin-right: -6%; }
-.hcard.mcard .side.r { margin-left: -6%; }
 .hcard.mcard .vs {
   position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) rotate(-8deg); padding: 2px 9px 0; z-index: 2;
   font-family: var(--display); font-style: italic; font-size: clamp(18px, calc(var(--vw) * 2), 28px); color: var(--gold); background: var(--ink, #120d1a);
@@ -1364,16 +1351,11 @@ html.rot .content, html.rot .cs-list, html.rot .cs-info, html.rot .res-side, htm
 html.compact .lk-grid.k-skins { grid-auto-rows: 132px; }
 html.compact .sh-autres .sh-n { font-size: 11px; } html.compact .sh-autres .sh-p { font-size: 11px; white-space: nowrap; } html.compact .sh-autres .sh-b { padding: 3px 5px; }
 
-/* Toys des cartes dans d'autres poses : centrés sur leurs pieds, un bras ou une jambe peut dépasser */
-.hcard.mcard .duel { container-type: size; }
-.hcard .duel .tp { position: relative; flex: 1 1 0; min-width: 0; height: 100%; }
-.hcard .duel .tp.tp.tp.tp img.toy-splash { position: absolute; bottom: 0; left: 50%; margin: 0; width: auto; max-width: none; height: calc(min(98cqh, 82cqw) * var(--hk, 1)); translate: calc(-100% * var(--ax, .5)) 0; }
+/* Toys des cartes : placés un par un par UT.Assets.ranger (js/main.js), sans jamais se chevaucher */
+.hcard .duel .tp { position: absolute; width: 0; height: 0; }
+.hcard .duel .tp.tp.tp.tp img.toy-splash { position: absolute; bottom: 0; left: 0; margin: 0; width: auto; max-width: none; height: calc(var(--h, 0px) * var(--hk, 1)); translate: calc(-100% * var(--ax, .5)) 0; }
 .hcard .duel .tp.tp.tp.tp.r img.toy-splash { transform: scaleX(-1); }
-.hcard.mcard .duel .side.n2 .tp.tp.tp.tp img.toy-splash { height: calc(min(90cqh, 50cqw) * var(--hk, 1)); }
-.hcard.mcard .duel > .vs { top: auto; bottom: min(90cqh, 76cqw); transform: translate(-50%, 50%) rotate(-8deg); }
-.hcard.mcard .duel:has(.n2) > .vs { bottom: min(92cqh, 54cqw); }
-.hcard.mcard .duel:has(.n2) > .side { margin: 0; }
-
+.hcard.hcard .duel > .vs { top: auto; transform: translate(-50%, 50%) rotate(-8deg); }
 /* ---------- Cosmétiques animés (js/cosmetiques.js) ---------- */
 .sh-cos { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 58px); }
 .vt-scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
@@ -1392,3 +1374,22 @@ html.compact .res-podium canvas { border-width: 3px; box-shadow: 4px 4px 0 rgba(
 .lt-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .topbar h1.lt { overflow: visible; }
 html.compact .topbar h1.lt { --lt: 1.8; }
+
+/* ---------- Corrections : rien ne se superpose ---------- */
+/* écran VS à plus de 2 : le « VS » passe au-dessus des visages */
+.versus.vs4 .vs-mid { top: 13%; font-size: clamp(44px, calc(var(--vh) * 17), 130px); }
+/* barres de défilement aux couleurs du jeu, partout */
+:where(#ui) * { scrollbar-width: thin; scrollbar-color: #5a6be0 transparent; }
+/* petits écrans : noms entiers, rien ne passe sur les pseudos */
+.versus.vs4 .vn { font-size: min(calc(var(--vw) * 2.25), 34px); padding: 0 6px; }
+html.compact .versus .vs-p .vn { bottom: 19%; } html.compact .versus .vs-p .vp { bottom: calc(19% - 22px); }
+html.compact .versus .vs-p canvas.big { top: 45%; }
+html.compact .cs-list { width: 168px; }
+html.compact .cs-item { gap: 8px; padding: 4px 8px; } html.compact .cs-item canvas { width: 42px !important; height: 42px !important; } html.compact .cs-item > div { min-width: 0; }
+html.compact .cs-item h3 { font-size: 14px; line-height: 1.05; overflow-wrap: anywhere; }
+html.compact .stp-v { font-size: 11px; }
+html.compact .picker { scrollbar-width: none; }
+.picker .pk canvas { width: 100% !important; height: 100% !important; } /* le visage entier, pas juste les cheveux */
+html.compact .hub2 .featured .fn { font-size: clamp(22px, calc(var(--vw) * 3.5), 40px); }
+/* pendant un combat, le calque des étincelles de menu ne sert à rien : la carte graphique l'ignore */
+body.ingame #fxlayer { display: none; }
