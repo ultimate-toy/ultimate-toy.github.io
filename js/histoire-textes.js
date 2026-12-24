@@ -689,7 +689,7 @@ UT.HISTOIRE = [
       {
         id: 'c7a', titre: 'Le grand tournoi', but: 'Tout le monde contre tout le monde : reste le dernier debout !', melee: true, joue: ['elsaho', 'toumi'], vies: 3,
         contre: [{ c: 'bena', copie: true, niv: 1 }, { c: 'tkn', copie: true, niv: 1 }, { c: 'banane', copie: true, niv: 1 }],
-        scene: 'tunnel', entree: 'pelouse',
+        scene: ['huveaune', 'tunnel'], entree: 'pelouse',
         apres: [
           ['copie:tyzus', 'VAINQUEUR. ELSAHO. RÉCOMPENSE : UNE BRIQUE DE LAIT.'],
           ['elsaho', 'C\'est tout ? Et l\'énergie du jeton ?'],
@@ -777,7 +777,7 @@ UT.HISTOIRE = [
       {
         id: 'c8a', titre: 'La rue sans bruit', but: 'Bats les deux copies avec Nasta.', equipes: true, allie: true, joue: ['elsaho', 'nasta'], vies: 2,
         contre: [{ c: 'yac6', copie: true, niv: 2 }, { c: 'yohan', copie: true, niv: 2 }],
-        scene: 'avenue', entree: 'terrasse',
+        scene: ['quai', 'metro', 'noailles', 'avenue'], entree: 'terrasse',
         apres: [
           ['', 'Une odeur horrible remonte la rue.'],
           ['elsaho', 'Yac. Franchement.'],
@@ -894,7 +894,7 @@ UT.HISTOIRE = [
       {
         id: 'c9a', titre: 'Une place trop normale', but: 'Bats les deux copies avec Yac6.', equipes: true, allie: true, joue: ['elsaho', 'yac6'], vies: 2,
         contre: [{ c: 'ngako', copie: true, niv: 3 }, { c: 'tkn', copie: true, niv: 2 }],
-        scene: 'pomme', entree: 'parking',
+        scene: ['tramdedans', 'tram', 'pomme'], entree: 'parking',
         apres: [
           ['copie:ngako', 'BON RETOUR. CRÉATEUR.'],
           ['yac6', 'Il te parle, là ?'],
@@ -995,13 +995,13 @@ UT.HISTOIRE = [
   // debloque : Toyran rejoint les Toys (avec son arène) ; bonus : monnaie violette en plus ; cachee : la scène cachée, en difficulté Tyran
   {
     id: 'ch10', num: 'Finale', titre: 'Un tour de clé', lieu: 'garde', tenue: 'elsaho_createur', libere: 'toyran', debloque: true, bonus: 40,
-    pourquoi: 'L\'équipe est coupée en deux. Elsaho prend le jeton et monte seul vers Notre-Dame de la Garde.',
+    pourquoi: 'L\'équipe est coupée en deux. Elsaho prend le jeton, saute dans le train de La Pomme et part seul vers Notre-Dame de la Garde.',
     resume: 'Tout en haut de Marseille, quelqu\'un attend une réponse depuis très longtemps.',
     combats: [
       {
         id: 'c10a', titre: 'La garde royale', but: 'Bats les deux gardes devant la basilique.', equipes: true, joue: ['elsaho'], vies: 3,
         contre: [{ c: 'mtn', copie: true, niv: 2 }, { c: 'bena', copie: true, niv: 1 }], soldats: ['G', 'V', 'H', 'C'], lieu: '_parvis', images: ['10a'], fond: '10a',
-        scene: 'montee', entree: 'parvis',
+        scene: ['stcharles', 'vieuxport', 'montee'], entree: 'parvis',
         apres: [
           ['copie:mtn', 'LE CRÉATEUR. PEUT. ENTRER.'],
           ['elsaho', 'Fallait commencer par là.'],

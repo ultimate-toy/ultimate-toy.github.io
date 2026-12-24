@@ -84,6 +84,8 @@ UT.Audio = (function () {
     gallop() { noise(0.09, 0.3, 320); tone(75, 0.1, 'sine', 0.25, 45); },
     whip() { noise(0.12, 0.6, 2600, null, null, 'highpass'); tone(1900, 0.12, 'sawtooth', 0.14, 160); noise(0.35, 0.3, 900); },
     cheer() { noise(1, 0.3, 1100, null, null, 'bandpass'); const t = ctx ? ctx.currentTime : 0; [392, 392, 523, 659].forEach((f, i) => tone(f, 0.15, 'square', 0.07, null, null, t + i * 0.15)); },
+    rail() { tone(92, 0.07, 'square', 0.1, 50); noise(0.05, 0.12, 900); }, // roues sur les rails
+    crisse() { tone(2100, 0.55, 'sawtooth', 0.05, 1500); tone(2700, 0.5, 'sawtooth', 0.035, 1900); noise(0.5, 0.07, 5200); }, // frein d'urgence
     drum(low) { tone(low ? 120 : 210, 0.14, 'sine', 0.32, low ? 55 : 130); noise(0.04, 0.12, 1800); },
     klaxon() { const t = ctx ? ctx.currentTime : 0; for (const q of [0, 0.17]) for (const f of [415, 523]) tone(f, q ? 0.32 : 0.11, 'square', 0.11, f, null, t + q); },
     laugh() { const t = ctx ? ctx.currentTime : 0; for (let i = 0; i < 6; i++) tone(430 - i * 28, 0.09, 'triangle', 0.3, 300 - i * 20, null, t + i * 0.12); },

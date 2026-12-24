@@ -131,6 +131,18 @@ C'est un calcul : on ajustera en y jouant.
 - **Le Gabian mécanique** : FAIT (24/12/2026), à partir du chapitre 4. Il vole, crie (« ! » rouge), puis pique. S'il rate, son bec reste planté : c'est le moment de le frapper. Code `v` dans `js/soldats.js`, image `assets/Toy/Soldats/gabian.webp`.
 - **Les 4 habitants cachés** (mamie, pizzaïolo, minot, mécanicienne) : FAIT, 8 rencontres dans les rues des chapitres 2 à 9, +10 pièces la première fois. Répliques dans `gens` (`js/histoire-scenes.js`), à corriger librement.
 - **Cinématique « L'attaque des gabians »** (chapitre 4) : FAIT. C'est un souvenir raconté par le pizzaïolo (image `4g`), car les habitants sont déjà figés quand Elsaho arrive.
+- **Le métro et le tram** : FAIT (24/12/2026), idée du joueur. Des soldats tirent le frein d'urgence pour nous ralentir : il faut sauter et les frapper. Si la rame s'arrête, on recommence avec de l'aide (freins plus doux).
+  - Chapitre 8, avant la Canebière : couloir `quai` (station Rond-Point du Prado), puis `metro` (Périer, Castellane, Notre-Dame du Mont, Noailles). Nasta conduit.
+  - Chapitre 9, avant La Pomme : `tramdedans` (Réformés, Longchamp), puis `tram` sur le toit (Cinq Avenues, La Blancarde, Air Bel). Là, les gabians plantent leur bec dans le toit pour freiner, et des poutres arrivent : panneau flèche en haut = sauter, flèche en bas = se baisser.
+  - Images du joueur dans `Images histoire` (`metro*`, `tram*`) et `assets/histoire`. Un combat peut avoir plusieurs scènes : `scene: ['quai', 'metro', 'noailles', 'avenue']`.
+- **Nouveaux lieux** : FAIT (24/12/2026), avec les images du joueur. Géographie vérifiée.
+  - Chapitre 5 : le couloir des Caillols commence à l'arrêt William Booth (juste avant le terminus), puis le terminus avec le vrai tram.
+  - Chapitre 7 : `huveaune`, entre La Valentine et le Vélodrome.
+  - Chapitre 8 : `noailles`, le marché entre le métro et la Canebière.
+  - Chapitre 9 : l'église des Réformés derrière les vitres du tram (à la place du Vieux-Port, où le tram ne passe pas).
+  - Finale : `stcharles` puis `vieuxport`, avant la montée. L'image `vieux-port` = la rue du port sans les rails (sol pris dans l'image de Saint-Charles).
+- **Nouveaux ennemis** (`js/soldats.js`) : `k` contrôleur (pince de près, amende qui ralentit de loin), `r` rat (saute, mord, reste accroché), `s` sanglier (gratte le sol, charge, se cogne et reste sonné). Majuscule = élite.
+- **Nouveaux habitants** (image `pnj2`) : épicier (Noailles), conductrice (William Booth), papi à la pétanque (Huveaune), poissonnière (Vieux-Port).
 - **Les habitants figés** : FAIT, 8 habitants placés dans les rues (`assets/histoire/habitant-1` à `8`).
 - **Les 13 tenues** : deux façons de faire.
   - **Rapide :** 1 nouvelle illustration par Toy pour les menus et les dialogues, et la tenue recolorée en combat. 13 images.

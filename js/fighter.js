@@ -138,6 +138,7 @@
       if (this.emoteT > 0) this.emoteT--;
       if (this.bugT > 0) this.bugT--;
       if (this.slowT > 0) this.slowT--;
+      if (this.lourdT > 0) this.lourdT--; // gêné par une amende ou par un rat (mode Histoire)
       if (this.paraT > 0) this.paraT--;
       if (this.charmT > 0) this.charmT--;
       if (this.fimbuT > 0) this.fimbuT--;
@@ -242,7 +243,7 @@
       if (dx) {
         this.facing = dx;
         // spdMul : bonus de vitesse d'une autre forme (Toyran transformé)
-        const target = dx * ch.runSpeed * g.mods.speed * (this.spdMul || 1) * (this.slowT > 0 ? 0.45 : this.paraT > 0 ? 0.6 : 1) * (this.charmT > 0 ? 0.45 : 1) * (this.hasteT > 0 ? 1.35 : 1);
+        const target = dx * ch.runSpeed * g.mods.speed * (this.spdMul || 1) * (this.slowT > 0 ? 0.45 : this.lourdT > 0 ? 0.55 : this.paraT > 0 ? 0.6 : 1) * (this.charmT > 0 ? 0.45 : 1) * (this.hasteT > 0 ? 1.35 : 1);
         this.vx = approach(this.vx, target, 5200 * DT);
         if (this.state !== 'run') { this.setState('run'); this.runT = 0; if (Math.abs(this.vx) < 100) g.fx.dust(this.x, this.y, -dx); }
         this.runT++;
@@ -266,7 +267,7 @@
       if (b.attack > 0) return this.startAirAttack(g);
       if ((b.dodge > 0 || this.buf.dodgeGuard > 0) && this.airDodgeOK) return this.startAirDodge(g);
       // contrôle en l'air
-      if (dx) this.vx = approach(this.vx, dx * ch.airSpeed * g.mods.speed * (this.spdMul || 1) * (this.slowT > 0 ? 0.55 : this.paraT > 0 ? 0.7 : 1), 3600 * DT);
+      if (dx) this.vx = approach(this.vx, dx * ch.airSpeed * g.mods.speed * (this.spdMul || 1) * (this.slowT > 0 ? 0.55 : this.lourdT > 0 ? 0.7 : this.paraT > 0 ? 0.7 : 1), 3600 * DT);
       else this.vx = approach(this.vx, 0, 600 * DT);
       // saut variable (relâcher = saut plus court)
       if (!this.jumpHeld() && this.vy < 0 && this.airT < 14 && !this.cutJump && this.jumpedFromGround) {
@@ -646,7 +647,7 @@
       this.invuln = 150; this.floatT = 120;
       this.jumpsLeft = this.ch.airJumps;
       this.usedUpB = false; this.usedSideB = false; this.airDodgeOK = true;
-      this.guardMeter = 100; this.bugT = 0; this.slowT = 0; this.paraT = 0; this.charmT = 0; this.fimbuT = 0; this.blindT = 0; this.holdR = 0; this.poisonT = 0; this.hasteT = 0; this.statueT = 0; this.rireT = 0; this.toileT = 0;
+      this.guardMeter = 100; this.bugT = 0; this.slowT = 0; this.lourdT = 0; this.paraT = 0; this.charmT = 0; this.fimbuT = 0; this.blindT = 0; this.holdR = 0; this.poisonT = 0; this.hasteT = 0; this.statueT = 0; this.rireT = 0; this.toileT = 0;
       this.grabbed = null; this.grabbedBy = null;
       g.fx.ring(this.x, this.y - 50, this.pcolor, 80);
     }

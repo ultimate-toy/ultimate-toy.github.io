@@ -264,7 +264,10 @@
     const s = STEPS[si], c = s.combats[ci];
     // couloir + cinématique avant le combat ; s'il est passé, le combat apprend aussi à bouger et à sauter
     const sn = nuitDe(s, c);
-    if (c.scene) return UT.Scenes.lance(c.scene, { retour: map, suite: passee => fight(si, ci, c.joue[0], !passee, !passee && c.entree) });
+    if (c.scene) { // une scène, ou plusieurs l'une après l'autre
+      const L = [].concat(c.scene), suivante = (i, passee) => i < L.length ? UT.Scenes.lance(L[i], { retour: map, suite: p => suivante(i + 1, p) }) : fight(si, ci, c.joue[0], !passee, !passee && c.entree);
+      return suivante(0);
+    }
     dialogue(sn, c.avant, () => c.joue.length > 1 ? choose(s, c, id => fight(si, ci, id)) : fight(si, ci, c.joue[0], false, c.entree), c.fond);
   }
   const nuitDe = (s, c) => c.nuit ? Object.assign({}, s, { nuit: true }) : s;
@@ -307,7 +310,7 @@
       mode: team ? 'teams' : 'ffa', stocks: c.vies || 2, time: 0, stage: c.lieu || s.lieu, kind: 'story', players, night: !!(s.nuit || c.nuit), triste: TRISTES.includes(c.id), chef: CHEFS.includes(c.id),
       story: { si, ci, hero, marche }, back: map, onStart: g => { begin(g, c); if (c.renforts || c.cle || c.pluie || c.chariots || c.aubin) cfg.dessous = ctx => { if (c.aubin) UT.Scenes.aubin(ctx, 0, -70, g._st.aub); if (c.renforts) UT.Scenes.potes.dessine(ctx, g._st.pot); if (c.pluie) UT.Scenes.lait.dessine(ctx, g._st.lait); if (c.cle) for (const f of g.fighters.slice(1, c.cle === 2 ? 3 : 2)) UT.Scenes.cleDos(ctx, f, g._st.tour); if (c.chariots) UT.Scenes.chariot.dessine(ctx, g._st.ch); }; if (cfg.entree) UT.Scenes.arrive(cfg.entree, g); }, tick: g => { if (!UT.Scenes.tick(g)) tick(g, c); }, entree
     };
-    if (c.soldats) UT.Soldats.charge();
+    if (c.soldats) UT.Soldats.charge(c.soldats);
     if (c.lieu) { // arène faite pour l'histoire : on attend ses images
       const moi = ++attente; M().clear(); UT.App.menuBg.mode = 'none';
       UT.Scenes.attend(c.images).then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });
