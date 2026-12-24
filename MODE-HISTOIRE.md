@@ -31,7 +31,7 @@ Elsaho se réveille, traverse la galerie des clés et suit une copie d'Unity jus
 > **Pourquoi on va ensuite plus loin :** Les portes du sanctuaire se referment. Au fond du temple, quelqu'un joue à la manette : une copie ne jouerait pas.
 
 ### 1. Quatorze jours (Sanctuaire de Jade, la nuit)
-**Libéré :** Tyzus. Les jardins, puis la chambre de Tyzus dans le temple. Il garde son jeton depuis 14 jours, sans pause. Une fois libéré, il s'endort au milieu de ses phrases. Son jeton fait partie de la magie.
+**Libéré :** Tyzus. Les jardins, puis la chambre de Tyzus dans le temple. **Toyran l'a enfermé là depuis 14 jours pour obtenir son jeton Fortnite, la seule clé de Notre-Dame de la Garde** (demande du joueur, 24/12/2026). Tyzus ne dort pas et ne fait aucune pause, pour ne pas lâcher le jeton. Une fois libéré, il s'endort au milieu de ses phrases.
 > **Pourquoi on va ensuite plus loin :** De sa fenêtre, Tyzus entend Manoxlababy hurler que tout le monde est en retard pour le foot en salle. Yac6 est avec lui : ils attendent les autres depuis tout à l'heure.
 
 ### 2. Le débat (Urban Soccer)
@@ -39,6 +39,7 @@ Elsaho se réveille, traverse la galerie des clés et suit une copie d'Unity jus
 - Yac6 et Manoxlababy attendent les autres depuis tout à l'heure pour le foot en salle. Personne ne vient : tout le monde est figé, et eux ne le savent pas.
 - Manoxlababy s'énerve de plus en plus. Quand Elsaho arrive, c'est lui qui prend.
 - **Blague qui revient :** Yac6 pète, et fait croire à chaque fois que c'est Elsaho. Manoxlababy le croit, ce qui l'énerve encore plus. Même quand il raconte sa rencontre avec Toyran, très sérieusement, ça finit comme ça. Yac6 n'est plus « l'Ancien » : il dit « mon gars », jamais « mon petit ».
+- **La frappe surpuissante** (demande du joueur, 24/12/2026) : au plateau de débat, Yac6 accuse encore Elsaho du pet. Pour se venger, Manoxlababy lui envoie un ballon en pleine figure, et ça part en bagarre.
 - Manoxlababy refuse d'admettre qu'il a perdu : il faut le battre deux fois.
 > **Pourquoi on va ensuite plus loin :** Yac6 a vu passer l'avocat du Tyran avec un gros dossier : la liste de tous les Toys figés. Pour retrouver les autres, il faut ce dossier, et il est à Air Bel.
 
@@ -48,19 +49,20 @@ Elsaho se réveille, traverse la galerie des clés et suit une copie d'Unity jus
 
 ### 4. Le pacte du roi (Terrasse du Port)
 **Libéré :** Unity Legendary. Le King of Pigeons a signé avec Toyran contre une promesse : retrouver Fatima Boost. Après sa défaite, il comprend que Toyran a menti.
-> **Pourquoi on va ensuite plus loin :** Unity avoue : seul le jeton de Tyzus ouvre la porte de Notre-Dame de la Garde, et Toyran a un espion dans la bande des Caillols. Il faut les prévenir avant lui.
+> **Pourquoi on va ensuite plus loin :** Unity avoue : pour mettre la main sur le jeton de Tyzus, Toyran a un espion dans la bande des Caillols. Il faut les prévenir, et vite.
 
 ### 5. La bande des Caillols (Les Caillols)
-**Libéré :** Ngako, Bena, Branlyx. **Course** contre Ngako au Stade de la Pomme : il s'arrête net s'il croise une fille. Bena se bat tantôt avec toi, tantôt contre toi. Branlyx harcèle tout le monde de messages. On croise Nasta, qui disparaît en riant. À la fin, l'espion se révèle : Toumi vole le jeton.
+**Libéré :** Ngako, Bena, Branlyx. **Course** contre Ngako au Stade de la Pomme : il s'arrête net s'il croise une fille. **Bena n'est pas un mec aléatoire : il est investi dans la religion et fait des rappels** (demande du joueur, 25/12/2026) ; il lutte contre sa clé, donc il se bat par moments avec toi. Branlyx est trop borderline pour lui, il parle que de filles : ils se clashent. Ngako essaie de calmer, mais Bena le clashe aussi (« Tu fais que des tout droit », « gros chameau »), et ça part en combat, Bena contre les deux. Elsaho et les autres arrivent, calment tout le monde et leur disent qu'ils ont besoin d'eux pour battre un certain Toyran. On croise Nasta, qui disparaît en riant. À la fin, l'espion se révèle : Toumi vole le jeton.
 > **Pourquoi on va ensuite plus loin :** Toumi a volé le jeton et s'est enfui vers La Valentine. Sans jeton, pas de porte. Sans porte, pas de Toyran.
 
 ### 6. Le masque (La Valentine)
-**Libéré :** Toumi. Une poursuite entre les vitrines pleines de masques. Battu, Toumi enlève son masque de menteur (pas celui de Spider) et rend le jeton. Il révèle que Toyran connaît Elsaho depuis longtemps.
-> **Pourquoi on va ensuite plus loin :** Le jeton est récupéré, mais il est vide : son énergie alimente le grand tournoi du Vélodrome. Là-bas, Nasta rit tout seul. Sauf que cette fois, son rire sonne faux.
+**Libéré :** Toumi. Une poursuite entre les vitrines pleines de masques. **Toyran lui a promis des amis en échange du jeton** (demande du joueur, 24/12/2026). En vrai, Toumi s'en fout du jeton : il veut des amis et vivre une aventure avec eux. Battu, Toumi enlève son masque de menteur (pas celui de Spider) et rend le jeton. Les autres lui disent qu'il est déjà dans l'aventure avec eux, et Tyzus conclut : « Ce jeton, c'est le nôtre. » Il révèle que Toyran connaît Elsaho depuis longtemps.
+> **Pourquoi on va ensuite plus loin :** Le jeton est récupéré, mais il est vide : Nasta a pris toute son énergie pour le grand tournoi du Vélodrome. Tout le monde dit que Nasta est fou. Personne lui a jamais demandé pourquoi il rigole.
 
 ### 7. Le détraqué (Stade Vélodrome)
-**Libéré :** Nasta. Le ton devient plus sérieux.
-- Le grand tournoi de Toyran. Nasta n'est pas contrôlé : il joue la carte de la folie et rit de tout.
+**Libéré :** Nasta. Le ton devient plus sérieux. Tout le monde le prend pour un détraqué, un mec qui fait des dingueries. Lui, à la base, voulait juste s'amuser et rigoler, mais personne ne comprend son humour. **Toyran lui a promis qu'à côté de lui tout ça serait fini : un monde sans moqueries, où chacun peut être qui il veut vraiment** (demande du joueur, 24/12/2026). À la finale, Nasta dit à Toyran qu'il y a cru, et ils décident de le faire « sans les clés ».
+- Sur la route, le film de Parrot : Branlyx l'insulte (« fucking parrot »), Parrot est le premier à lui répondre, ils deviennent potes et il le dépose au Vélodrome. Ils reviennent ensemble dans la finale : « Je sais pas qui je préfère, entre mon fucking parrot et Gabriella. »
+- Le grand tournoi de Toyran. Nasta n'est pas contrôlé : il a choisi de suivre Toyran, joue la carte de la folie et rit de tout.
 - Puis il arrête de rire. « On peut plus rien faire pour moi. Je suis comme ça, et personne peut me sauver. »
 - Il a décidé de tourner sa propre clé jusqu'au bout, pour redevenir une figurine et ne plus jamais se réveiller.
 - Elsaho refuse de le laisser faire. Le combat sert à le retenir, pas à le battre. L'équipe reste avec lui et chacun lui rappelle un moment où il a été là pour eux.
@@ -69,7 +71,7 @@ Elsaho se réveille, traverse la galerie des clés et suit une copie d'Unity jus
 
 ### 8. Les anciens de Sully (La Canebière)
 **Libéré :** Dadil, puis Banane Avion, et Aubin.
-- Le Crous Canebière, figé en plein service. Dadil prend toujours de la bouffe de merde, et Banane en a marre de lui.
+- Le Crous Canebière, figé en plein service. Dadil prend toujours de la bouffe de merde (« C'est quoi, ce bloc de dirt, encore ? »), il rend Banane fou toute la journée pour des bêtises et lui met la honte partout. Aubin règle l'embrouille, mais dit quand même à Dadil, en rigolant, qu'il est insupportable (demande du joueur, 24/12/2026).
 - En se disputant, ils se racontent leurs souvenirs. **Souvenir jouable** à l'école Sully, avec **Aubin**, un ancien de la Sully Squad : c'était lui, l'équilibre entre tout le monde. Quand ça partait en dispute, il calmait le jeu. Il reste anonyme : peau blanche, cheveux blancs, allure un peu bourgeoise, et **pas de visage**.
 - 💡 Aubin est figé à la table d'à côté depuis le début. On le libère, et il les réconcilie en une phrase.
 - L'équipe vote pour laisser Dadil figé… et perd le vote. L'énergie du jeton est retrouvée.
@@ -166,7 +168,7 @@ C'est un calcul : on ajustera en y jouant.
 - **Film d'ouverture « Le jour où Marseille s'est arrêtée »** (44 s, `assets/histoire/ouverture.mp4`, 8,5 Mo) : joué au début du prologue, avant le réveil d'Elsaho. « Passer » saute seulement le film. Si la vidéo ne peut pas être lue, trois phrases la remplacent. Dans le code : `film: 'ouverture'` dans la scène, puis `yield* c.film()`.
 - **Quatre autres films** (dans `assets/histoire`, environ 8 à 9 Mo chacun) :
   - `toyverse` : la première fois qu'on ouvre le mode histoire.
-  - `parrot` (42 s) : chapitre 7, fin du couloir `huveaune`. Un perroquet géant attrape Branlyx et le lâche au-dessus du Vélodrome.
+  - `parrot` (52 s) : chapitre 7, fin du couloir `huveaune`. Un perroquet géant attrape Branlyx, ils s'insultent, deviennent potes, et il le dépose au Vélodrome.
   - `elsaho` : chapitre 9, couloir `ecrans`.
   - `toyran` : finale, juste avant le dernier duel (son passé n'est raconté qu'à la fin).
 - Film au milieu d'un couloir : `film: 'nom', filmTard: true`. Film dans un dialogue : une réplique avec `{ film: 'nom' }`. Dans tous les cas, l'histoire continue si la vidéo ne peut pas être lue.
@@ -185,3 +187,4 @@ C'est un calcul : on ajustera en y jouant.
 - Chapitre 9 fait avec les images du joueur (9A à 9D1) : couloirs `pomme` et `ecrans` (les écrans géants s'allument et montrent les souvenirs), arrivées `parking` et `apparition`. `regles` : Toyran change la gravité, la vitesse ou les dégâts. `perdu` : combat perdu d'avance contre Toyran, perdre fait avancer l'histoire. L'image 9D2 n'a pas été reçue : la scène du secret est jouée avec les personnages du jeu. Yac6 avoue pour les pets (« Demain, je nierai tout »). Partis : Unity, Dadil, Branlyx, Manoxlababy, Ngako, Toumi, Bena. Restés : Nasta, Tyzus, Yac6, Banane, Nadir, Aubin.
 - Difficulté des chapitres 5 à 9 réglée avec un bot de niveau 3 en Normal, jamais encore avec un vrai joueur.
 - Finale faite avec les images du joueur (10A à 10E) : couloirs `montee` et `atelier`, arrivées `parvis` et `nef`, arène `_parvis`. Cinq combats : les gardes ; trois copies contre Elsaho, puis les 12 potes traversent l'arène un par un (`renforts`) ; Toyran à trois, avec une clé géante à éviter en sautant (`tour`) ; Toyran transformé, dont Elsaho réécrit les règles (`code`) ; le dernier un contre un, où ils se parlent et qui finit sans K.O. (`doux`). Tenue *Le Créateur*. Toyran a 3 vies dans les deux combats en équipe (`boss`).
+

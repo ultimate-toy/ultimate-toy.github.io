@@ -612,10 +612,19 @@
     }
   };
   // un pote qui traverse l'arène en courant et fonce dans les copies (la finale)
+  // Parrot, le perroquet géant, et Branlyx pendu à sa patte (images du joueur, deux dessins pour les ailes) ; y = hauteur des pieds de Branlyx
+  function parrot(ctx, x, y, dir, pas, e) {
+    const A = pret('parrot-haut'), B = pret('parrot-bas'), b = pret('parrot-branlyx'); if (!A || !B || !b) return;
+    const u = (pas / 24) % 1, bas = u >= 0.5, m = Math.min(1, (u * 2 % 1) * 4), gx = -136 + (bas ? m : 1 - m) * -44, gy = 76 - (bas ? m : 1 - m) * 10;
+    ctx.save(); ctx.translate(x, y - 212 * e + Math.cos(u * TAU) * 9); ctx.scale(dir * e, e); ctx.rotate(-0.05);
+    if (bas) ctx.drawImage(B, -354, -80); else ctx.drawImage(A, -330, -275);
+    ctx.save(); ctx.translate(gx, gy); ctx.rotate(0.16 + Math.sin(pas * 0.12) * 0.1); ctx.drawImage(b, -34, -8); ctx.restore(); ctx.restore(); // devant l'aile, pour qu'on le voie toujours
+  }
   const COURSE = {
     tick(g, L, a, b) {
       for (const o of L) {
-        o.x += o.d * 15; o.pas++; if (o.d > 0 ? o.x > b : o.x < a) o.fini = true; if (o.pas % 8 === 0) g.fx.dust(o.x - o.d * 40, 0, 1, 0.6);
+        const loin = o.id === 'branlyx' ? 420 : 0; // Parrot est immense : il sort bien de l'écran
+        o.x += o.d * 15; o.pas++; if (o.d > 0 ? o.x > b + loin : o.x < a - loin) o.fini = true; if (o.pas % 8 === 0) g.fx.dust(o.x - o.d * 40, 0, 1, 0.6);
         for (const f of g.fighters) {
           if (f.team !== 1 || f.out || f.respawnT > 0 || f.grabbedBy || o.vus.includes(f.id) || Math.abs(f.x - o.x) > 92 || f.y < -190 || f.state === 'ko') continue;
           o.vus.push(f.id); f.damage = Math.min(UT.MAX_HP - 1, f.damage + 12); f.vy = -760; f.vx = o.d * 460; f.y -= 2; f.grounded = false;
@@ -627,6 +636,7 @@
     },
     dessine(ctx, L) {
       for (const o of L) {
+        if (o.id === 'branlyx' && pret('parrot-haut')) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(o.x, 2, 90, 11, 0, 0, TAU); ctx.fill(); parrot(ctx, o.x + o.d * 120, -26, o.d, o.pas, 0.85); continue; }
         const A = UT.Sprites.chars[o.id], n = (A && A.anims && A.anims.run && A.anims.run.length) || 5;
         ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(o.x, 2, 36, 8, 0, 0, TAU); ctx.fill();
         UT.Sprites.draw(ctx, o.id, UT.Sprites.get(o.id, 'run', Math.floor(o.pas / 4) % n), { x: o.x, y: 0, facing: o.d, skin: o.id + '_base' });
@@ -715,7 +725,7 @@
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
         yield c.dit('elsaho', 'Station Rond-Point du Prado. Et le métro est là. Portes ouvertes.');
-        yield c.dit('yac6', 'Un métro à l\'heure ? À Marseille ? C\'est un PIÈGE.');
+        yield c.dit('yac6', 'Oh le tob ! Un métro à l\'heure ? À Marseille ? C\'est un PIÈGE.');
         yield c.dit('elsaho', 'La Canebière, c\'est quatre stations. On le prend.');
       },
       marche(c) {
@@ -731,7 +741,7 @@
         yield c.dit('nasta', 'J\'ai dit que oui, donc oui.');
         yield c.dit('yac6', 'Je monte en premier. Pour choisir ma place.');
         c.son('land'); y.anim = null; yield* c.court(y, QUAI(410), 22); yield* c.porte(y); n.anim = null; yield* c.court(n, QUAI(410), 30); yield* c.porte(n);
-        yield c.dit('elsaho', 'On va mourir.'); c.noir(1, 0.4); yield 28;
+        yield c.dit('elsaho', 'Et voilà, c\'était sûr. On va mourir.'); c.noir(1, 0.4); yield 28;
       }
     },
     // ---------------- Chapitre 9 : le toit du tram, de Longchamp à Air Bel ----------------
@@ -811,7 +821,7 @@
       *arrivee(c) {
         c.pt = []; c.yac.dy = 0; c.yac.saut = 0; c.yac.anim = ['idle', 0]; c.vue(1120, -190, 1240, 0.6); c.son('crisse'); c.secoue(12); for (let i = 0; i < 80 && !c.passe; i++) { this.roule(c, 0); yield 1; } RUE.v = 0;
         const n = c.passeur('nasta', 'nasta_base', 2250, -1); c.me.x = clamp(c.me.x, 500, 1700); yield c.vers(1100); c.me.facing = 1; yield* c.court(n, 1260, 44); n.anim = ['idle', 0]; yield 8;
-        yield c.dit('nasta', 'Air Bel ! Terminus ! Deux véhicules, zéro accident !');
+        yield c.dit('nasta', 'Air Bel ! Terminus ! Deux véhicules, zéro accident ! La perf !');
         yield c.dit('yac6', 'Et l\'abribus ?');
         yield c.dit('nasta', 'Il était déjà comme ça.');
         yield c.dit('elsaho', 'Air Bel… C\'est ici qu\'on a réveillé Nadir. La Pomme, c\'est juste après.');
@@ -1064,11 +1074,11 @@
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
         yield c.dit('', 'Clic. Clic. Clic. Clic.');
-        yield c.dit('elsaho', 'Le bruit vient de là-dedans. Et quelqu\'un a tout bouché avec des cartons.');
+        yield c.dit('elsaho', 'Le bruit vient de là-dedans. Et c\'est barricadé… de l\'extérieur.');
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
-        if (!vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0)) { vu.casse = 1; c.consigne(''); c.pense('elsaho', 'C\'est… une chambre ? Dans un temple ?'); } }
+        if (!vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0)) { vu.casse = 1; c.consigne(''); c.pense('elsaho', 'Une chambre fermée de l\'extérieur… C\'est une prison, ça.'); } }
         if (x > 1110) une('pile', () => c.pense('elsaho', 'Des assiettes jusqu\'au plafond. Il est là depuis combien de temps ?'));
         if (x > 1400) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
       },
@@ -1081,7 +1091,11 @@
         c.noir(1, 0.4); yield 30; c.image('1d'); c.noir(0, 0.8); yield 50;
         yield c.dit('tyzus', 'Réveillé ? J\'ai pas dormi depuis quatorze jours.');
         yield c.dit('elsaho', 'Quatorze… T\'as mangé, au moins ?');
-        yield c.dit('tyzus', 'Pas le temps. Le Maître m\'a dit : « garde le jeton, et ne fais aucune pause ». Alors j\'en fais pas.');
+        yield c.dit('tyzus', 'Ils me passent des assiettes. Je mange d\'une main. L\'autre, elle lâche pas mon jeton Fortnite.');
+        yield c.dit('elsaho', 'Qui t\'a enfermé ici ?');
+        yield c.dit('tyzus', 'Un type avec un masque. Il m\'a dit : « Donne-moi le jeton, et tu sors. »');
+        yield c.dit('elsaho', 'Et t\'as pas craqué ?');
+        yield c.dit('tyzus', 'J\'ai joué deux semaines pour l\'avoir, ce truc ! Je vais pas lui donner juste parce qu\'il a fermé une porte. Je dors plus, je fais plus de pause, rien.');
         yield c.dit('elsaho', 'Même quand t\'as vraiment, vraiment besoin d\'une pause ?');
         yield c.dit('tyzus', '… On va pas parler de ça.');
         yield c.dit('elsaho', 'Il est beau, ton jeton. Je peux le voir ?');
@@ -1148,11 +1162,11 @@
         yield c.dit('', 'PROOOOUT.');
         c.noir(1, 0.25); yield 18; c.image('2d1'); c.noir(0, 0.35); yield 20;
         yield c.dit('yac6', 'Oh là là. Elsaho. Sérieusement ?');
-        yield c.dit('elsaho', 'Quoi ? Mais c\'est pas moi !');
+        yield c.dit('elsaho', 'Hein ? Mais c\'est pas moi !');
         c.tremble();
         yield c.dit('yohan', 'T\'ARRIVES EN RETARD, ET EN PLUS TU PÈTES ?!');
         yield c.dit('elsaho', 'Le nuage est derrière LUI ! Il est vert ! On le voit !');
-        yield c.dit('yac6', 'Moi, je ne mens jamais.');
+        yield c.dit('yac6', 'QUOI ?! … Moi, je ne mens jamais.');
         c.noir(1, 0.3); yield 22; c.image(null); c.vue(2960, -170, 1000, 9); yield 10; c.noir(0, 0.4); yield 20;
         yield c.dit('elsaho', 'Écoutez-moi. Toute la ville est figée. Et vous avez une clé dans le dos !');
         yield c.dit('yohan', 'C\'est l\'excuse la plus nulle que j\'aie jamais entendue.');
@@ -1173,7 +1187,7 @@
         yield c.dit('', 'PROOOOUT.');
         yield c.dit('yac6', 'Elsaho, franchement…');
         yield c.dit('elsaho', 'MAIS C\'EST LUI !');
-        yield c.dit('yac6', 'En garde, mon gars. Je vais te donner une leçon.');
+        yield c.dit('yac6', 'QUOI ?! En garde, mon gars. Je vais te donner une leçon.');
         yield* c.court(c.manox, 1200, 40);
         c.vue(0, -190, 1300, 0.9); yield 30;
       }
@@ -1185,7 +1199,14 @@
       caisses: [['2-mur', 520, 270, 300, 3], ['2-sac', 960, 116, 138], ['2-pupitre', 1860, 104, 118]],
       planches: [[1130, -250, 220]],
       pieces: [[1018, -195], [1190, -305], [1290, -305]],
-      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(380, -220, 1250); const m = c.manox = c.passeur('yohan', 'yohan_base', 2040, -1); m.anim = ['idle', 0]; m.cle = true; c.joue(this.ouverture(c)); },
+      debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(380, -220, 1250); const m = c.manox = c.passeur('yohan', 'yohan_base', 2040, -1); m.anim = ['idle', 0]; m.cle = true; const y = c.yac = c.passeur('yac6', 'yac6_base', 2230, -1); y.anim = ['idle', 0]; c.joue(this.ouverture(c)); },
+      // le ballon de la frappe : c.ballon = { x, y, r, feu }
+      peint(ctx, c) {
+        const b = c.ballon, S = UT.Sprites, v = b && S.vfx('elsaho', 3); if (!v) return;
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(b.x, 5, 26, 6, 0, 0, TAU); ctx.fill();
+        if (b.feu > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 90 * b.feu); g.addColorStop(0, '#ff9a2e'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, 90 * b.feu, 0, TAU); ctx.fill(); ctx.restore(); }
+        S.drawVfx(ctx, v, b.x, b.y, b.r, { flip: -1 });
+      },
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
         yield c.dit('yohan', 'Un, deux. Un, deux. Test micro. J\'AI JAMAIS PERDU. Ok, le micro marche.');
@@ -1202,17 +1223,53 @@
         c.vue(1700, -190, 1260, 0.5); yield c.vers(1690); me.facing = 1; yield 16;
         yield c.dit('yohan', 'Mesdames et messieurs, bienvenue au grand débat ! Question du jour : est-ce que j\'ai déjà perdu ?');
         yield c.dit('elsaho', 'Y a personne, Manox.');
+        yield c.dit('yac6', 'Si, moi. J\'étais venu pour le buffet.');
         yield c.dit('yohan', 'Réponse : NON. Débat terminé. J\'ai gagné.');
         c.vue(1960, -90, 680, 0.6); yield 36;
         yield c.dit('elsaho', 'T\'as une clé dans le dos. Quelqu\'un te contrôle.');
         yield c.dit('yohan', 'Personne me contrôle. C\'est MOI qui contrôle la clé.');
         yield c.dit('elsaho', 'Ça veut rien dire.');
         yield c.dit('yohan', 'Tu vois ? T\'as déjà plus d\'arguments.');
-        c.secoue(10); c.son('parry'); c.vue(1860, -170, 1000, 1.2);
-        yield c.dit('yohan', 'Les mots, c\'est fait. Maintenant, les poings !');
+        c.son('fart'); c.secoue(12); c.vue(2060, -130, 860, 1);
+        yield c.dit('', 'PROOOOUT.');
+        yield c.dit('yac6', 'Elsaho… En plein débat. Quel manque de respect.');
+        yield c.dit('elsaho', 'Il est JUSTE À CÔTÉ de toi, Manox ! C\'est LUI !');
+        yield c.dit('yac6', 'QUOI ?!');
+        c.secoue(10); c.son('parry');
+        yield c.dit('yohan', 'Ça fait QUATRE fois. Quatre fois que tu me pètes au nez. Là, je vais te FIMBU !');
+        yield* this.frappe(c);
+        yield c.dit('yac6', 'Oh le tob… Belle frappe. Un peu violente. Mais belle.');
+        yield c.dit('elsaho', 'Et voilà, c\'était sûr. Ça part en bagarre.');
+        c.pose(null); c.son('jump'); c.vue(1760, -170, 1100, 0.8); yield 14;
+        yield c.dit('yohan', 'Viens ! Moi, je perds JAMAIS !');
         yield* c.court(m, 2500, 34);
-        yield c.dit('elsaho', 'J\'aurais dû rester dormir avec Tyzus.');
         yield* SCENES.jardins.suit(c, 2500);
+      },
+      // la frappe surpuissante : le ballon traverse le pupitre et emporte Elsaho
+      *frappe(c) {
+        const me = c.me, m = c.manox, g = c.g, b = c.ballon = { x: 1998, y: -26, r: 74, feu: 0 };
+        c.son('land'); c.vue(2030, -110, 760, 0.8); yield 30;
+        yield c.dit('yohan', 'FRAPPE… SURPUISSANTE !');
+        yield* c.court(m, 2150, 14); m.dir = -1; m.anim = ['light', 4]; // il prend son élan
+        for (let i = 1; i <= 30; i++) { b.feu = i / 30; c.secoue(1 + i / 8); if (i % 10 === 1) c.son('drum'); yield 1; }
+        c.vue(1700, -170, 1250, 2.4); yield* c.court(m, 2056, 9);
+        m.anim = ['heavy', 3]; c.son('hit', 1); c.son('ko'); c.secoue(18); if (!c.passe) g.flash = 6;
+        const P = c.caisses.find(k => k.n === '2-pupitre');
+        for (let i = 0; i < 40 && b.x > me.x + 40; i++) {
+          b.x -= 30; b.y += (-70 - b.y) * 0.2;
+          if (!c.passe) g.fx.add({ type: 'dot', x: b.x + 30, y: b.y, vx: 160, vy: (Math.random() - 0.5) * 120, life: 22, size: 16, color: i % 2 ? '#ff9a2e' : '#ffd23f' });
+          if (P && !P.vole && b.x < P.x + P.w) { // son propre pupitre n'y survit pas
+            P.vole = 1; c.caisses = c.caisses.filter(k => k !== P); g.stage.platforms.splice(g.stage.platforms.indexOf(P), 1); c.debris.push({ x: P.x + P.w / 2, w: P.w * 1.2 });
+            c.son('hit', 1); c.secoue(14); if (!c.passe) g.fx.burst(P.x + P.w / 2, -60, '#d9b98a', 1.4);
+          }
+          yield 1;
+        }
+        c.ballon = null; c.pose(['hurt', 0]); c.son('hit', 1); c.son('ko'); c.secoue(26);
+        if (!c.passe) { g.flash = 9; g.fx.burst(me.x + 20, -70, '#ff9a2e', 2); }
+        me.vy = -560;
+        for (let i = 0; i < 30; i++) { me.x -= 13; if (i === 18) c.pose(['ko', 3]); yield 1; }
+        c.pose(['ko', 5]); c.son('land'); c.secoue(10); g.fx.dust(me.x, 0, -1, 2);
+        m.anim = ['idle', 0]; yield 46;
       }
     },
     plateau: {
@@ -1221,7 +1278,7 @@
       *entree(c) {
         yield* arrivee(c);
         c.vue(440, -100, 640, 0.7); yield 46;
-        yield c.dit('yohan', 'Je te préviens : j\'ai jamais perdu. Jamais. Demande à n\'importe qui.');
+        yield c.dit('yohan', 'La frappe, c\'était l\'échauffement. Et je te préviens : j\'ai jamais perdu. Demande à n\'importe qui.');
         yield c.dit('elsaho', 'Ils sont tous figés, Manox.');
         yield c.dit('yohan', 'Donc personne dit le contraire !');
         c.vue(0, -190, 1300, 0.8); yield 36;
@@ -1268,9 +1325,10 @@
         c.noir(1, 0.3); yield 22; c.image('3d1'); c.noir(0, 0.4); yield 24;
         yield c.dit('tkn', 'Monsieur Elsaho ! Sortie de vitrine sans autorisation ! Quatre clés cassées ! Et un pet en salle fermée !');
         c.tremble(); c.son('parry');
-        yield c.dit('elsaho', 'QUOI ?! Mais le pet, c\'est LUI !');
+        yield c.dit('elsaho', 'HEIN ?! Mais le pet, c\'est LUI !');
         yield c.dit('yac6', 'Je confirme tout, monsieur l\'avocat. J\'étais là. C\'était terrible.');
-        yield c.dit('elsaho', 'T\'es accusé AVEC MOI, Yac !');
+        yield c.dit('elsaho', 'T\'es accusé AVEC MOI, Yac !');
+        yield c.dit('yac6', 'QUOI ?!');
         c.tremble();
         yield c.dit('tkn', 'Assez ! Faites entrer les témoins !');
         c.noir(1, 0.4); yield 30;
@@ -1316,7 +1374,7 @@
         p.dy = 0; c.son('land'); c.secoue(16); yield 24;
         yield c.dit('copie:banane', 'LIVRAISON. PAR AVION.');
         yield c.dit('elsaho', 'Nadir, on a un passager !');
-        yield c.dit('tkn', 'Il a pas de ticket ! Vire-le ! Et attention aux DOS D\'ÂNE !');
+        yield c.dit('tkn', 'Wesh, c\'est une dinguerie ! Il a même pas de ticket ! Vire-le ! Et attention aux DOS D\'ÂNE !');
         c.passeurs.length = 0; c.vue(20, 60, 1560, 0.9); yield 40;
       }
     },
@@ -1337,7 +1395,7 @@
       },
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
-        yield c.dit('elsaho', 'La mer. Elle bouge plus. On dirait du verre.');
+        yield c.dit('elsaho', 'WOW. La mer, elle bouge plus. On dirait du verre.');
         yield c.dit('yohan', 'ON EST ARRIVÉS À L\'HEURE ! C\'est le plus beau jour de ma vie.');
         yield c.dit('tkn', 'Unity est au bout du quai. Dans mon dossier, il a coché « Roi » dans la case « Métier ».');
         yield c.dit('elsaho', 'Restez derrière moi.');
@@ -1451,9 +1509,9 @@
       *entree(c) {
         yield* SCENES.gardes.saute(c);
         c.vue(502, -110, 680, 0.7); yield 46;
-        yield c.dit('mtn', 'Au Sanctuaire, t\'as battu ma copie. Félicitations. Elle savait même pas lancer un pigeon.');
+        yield c.dit('mtn', 'Au Sanctuaire, t\'as battu ma copie. Ok. Mais est-ce que t\'as Bellingham Boost ?');
         c.vue(120, -170, 1200, 0.8); yield 30;
-        yield c.dit('elsaho', 'Je veux pas te battre. Je veux te ramener.');
+        yield c.dit('elsaho', 'Je sais même pas ce que c\'est. Je veux pas te battre, Unity. Je veux te ramener.');
         yield c.dit('mtn', 'Alors gagne.');
         c.vue(100, -190, 1300, 0.8); yield 36;
       }
@@ -1493,7 +1551,7 @@
       *rencontre(c) {
         const me = c.me, t = c.toumi;
         c.vue(3060, -170, 1040, 0.5); yield c.vers(2960); me.facing = 1; yield 16;
-        yield c.dit('toumi', 'Elsaho ! Mon frère ! Enfin quelqu\'un de normal !');
+        yield c.dit('toumi', 'Elsaho ! Mon frère ! Ah ouais, là, je suis hypé !');
         yield c.dit('elsaho', 'Toumi ! T\'es pas figé, toi ?');
         yield c.dit('toumi', 'Moi ? Non. Aucune clé. Rien du tout. Regarde pas derrière moi, j\'ai mal au dos.');
         c.vue(3190, -90, 640, 0.6); yield 40;
@@ -1514,9 +1572,9 @@
         yield* arrivee(c);
         c.vue(320, -120, 860, 0.7); yield 46;
         yield c.dit('copie:ngako', 'MA TENUE. EST MIEUX. QUE LA TIENNE.');
-        yield c.dit('copie:bena', 'JE SUIS AVEC VOUS. CONTRE VOUS. ERREUR.');
+        yield c.dit('copie:bena', 'RAPPEL. RAPPEL. RAPPEL.');
         c.vue(0, -190, 1300, 0.8); yield 36;
-        yield c.dit('elsaho', 'Même la copie de Bena sait pas dans quel camp elle est.');
+        yield c.dit('elsaho', 'Même en copie, Bena, il fait des rappels.');
       }
     },
     // ---------------- Chapitre 5 : la course contre Ngako, au Stade de la Pomme ----------------
@@ -1601,44 +1659,55 @@
     },
     // ---------------- Chapitre 5 : le repaire de la bande ----------------
     repaire: {
-      id: 'repaire', soldats: [['H', 1560, 1320, 1720]], heros: 'elsaho', depart: 200, images: ['5a', '5b', '5-banc', '5-barriere', '5-debris', 'c-echafaudage'], debris: '5-debris',
+      id: 'repaire', soldats: [['H', 1560, 1320, 1720]], heros: 'bena', depart: 200, images: ['5a', '5b', '5-banc', '5-barriere', '5-debris', 'c-echafaudage'], debris: '5-debris',
       decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['5a', 780, 1536], ['5b', 0, 1536]] },
       caisses: [['5-barriere', 600, 340, 212, 3], ['5-banc', 1110, 180, 54]],
       planches: [[1350, -210, 300, 'c-echafaudage', 0.35]],
       pieces: [[1200, -110], [1390, -245], [1480, -245]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(400, -230, 1300);
-        c.bena = c.passeur('bena', 'bena_base', 80, 1); c.bena.anim = ['idle', 0];
+        c.nga = c.passeur('ngako', 'ngako_base', 80, 1); c.nga.anim = ['idle', 0];
         const b = c.kipa = c.passeur('branlyx', 'branlyx_base', 2240, 1); b.anim = ['idle', 0]; b.cle = true;
         c.joue(this.ouverture(c));
       },
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
         yield c.dit('', 'Bzzz. Bzzz. Bzzz. Bzzz.');
-        yield c.dit('elsaho', 'Bena, ton téléphone vibre.');
-        yield c.dit('bena', 'Il vibre depuis mardi.');
+        yield c.dit('ngako', 'Bena, ton téléphone vibre.');
+        yield c.dit('bena', 'Il vibre depuis mardi. C\'est Branlyx.');
+        yield c.dit('ngako', 'Elsaho et les autres arrivent. On récupère Branlyx, et tu restes CALME.');
+        yield c.dit('bena', 'Mais je suis calme !');
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
         if (!vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 960) { vu.casse = 1; c.consigne(''); } }
         if (x > 980) une('m1', () => { UT.Audio.play('hover'); c.pense('branlyx', 'Message 209 : « T\'es là ? »'); });
-        if (x > 1290) une('m2', () => { UT.Audio.play('hover'); c.pense('branlyx', 'Message 210 : « Je te vois arriver. Pourquoi tu réponds pas ? »'); });
+        if (x > 1290) une('m2', () => { UT.Audio.play('hover'); c.pense('branlyx', 'Message 210 : « Elle m\'a mis un cœur. Ça veut dire quoi, un cœur ? »'); });
         if (x > 1580) une('m3', () => { UT.Audio.play('hover'); c.pense('branlyx', 'Message 211 : « Allô ? »'); });
         if (x > 1800) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
       },
       *rencontre(c) {
         const me = c.me, b = c.kipa;
         c.vue(2090, -180, 1080, 0.5); yield c.vers(1980); me.facing = 1; yield 16;
-        yield c.dit('elsaho', 'Branlyx. On est juste derrière toi.');
-        yield c.dit('branlyx', 'Attends, je finis d\'écrire. « Elsaho… t\'es… où… »');
+        yield c.dit('bena', 'Branlyx. 214 messages, frère. 214.');
         b.dir = -1; c.son('guard'); yield 26;
-        yield c.dit('branlyx', 'AH ! T\'as VU mes messages ! Et t\'as PAS répondu !');
-        yield c.dit('elsaho', 'T\'en as envoyé 211 !');
-        yield c.dit('branlyx', '214. Je viens d\'en envoyer trois.');
-        c.bena.x = 1560; yield* c.court(c.bena, 1850, 28); c.bena.anim = ['idle', 0];
-        yield c.dit('bena', 'Laisse, Elsaho. Celui-là, il est pour moi. J\'ai plus de batterie à cause de lui.');
+        yield c.dit('branlyx', 'AH ! Tu les as VUS, fucking dog ! Bon, écoute, y a une fille…');
+        yield c.dit('bena', 'Non.');
+        yield c.dit('branlyx', 'Attends, tu sais même pas ! Y en a DEUX !');
+        yield c.dit('bena', 'Baisse un peu le regard, frère. C\'est un rappel.');
+        yield c.dit('branlyx', 'Je l\'ai baissé ! Sur mon téléphone ! Elle a mis « vu » !');
+        yield c.dit('bena', 'Du matin au soir, les filles, les filles, les filles. T\'es pas fatigué ?');
+        c.nga.x = 1560; yield* c.court(c.nga, 1850, 28); c.nga.anim = ['idle', 0]; me.facing = -1;
+        yield c.dit('ngako', 'Oh, oh, doucement, les gars ! On se calme !');
+        yield c.dit('bena', 'Toi, ça va ! Au foot salle, tu fais que des tout droit !');
+        yield c.dit('ngako', 'Mais… je viens vous CALMER, moi !');
+        yield c.dit('bena', 'Tu veux quoi ? T\'as pas changé ton ensemble depuis trois jours ! Tu mets le bonnet, il fait 40 degrés ! GROS CHAMEAU !');
+        yield c.dit('branlyx', 'HAHAHA ! Gros chameau !');
+        yield c.dit('ngako', 'C\'est un STYLE ! Et toi, tu fais des rappels à tout le monde, et tu clashes tout le monde !');
+        yield c.dit('bena', 'C\'est pas des clashs. C\'est des rappels.');
         c.secoue(12); c.son('parry');
-        yield c.dit('branlyx', 'PERSONNE ME LAISSE EN « VU » !');
+        yield c.dit('ngako', '… Ok. J\'ai essayé d\'être gentil. Branlyx, on le prend à deux.');
+        yield c.dit('branlyx', 'Avec plaisir ! Il m\'a laissé en « VU », ce fucking dog !');
         c.noir(1, 0.4); yield 30;
       }
     },
@@ -1715,7 +1784,7 @@
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
-        if (x > 980) une('m1', () => c.pense('toumi', 'Partez… C\'est mieux pour vous.'));
+        if (x > 980) une('m1', () => c.pense('toumi', 'Encore deux minutes, et j\'aurai plein de potes. Il me l\'a promis.'));
         if (x > 1050 && !vu.casse) { c.consigne(`Casse la barricade avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1560) { vu.casse = 1; c.consigne(''); } }
         if (x > 1720) une('m2', () => c.pense('toumi', 'Je vais bien. Tout va bien. Je suis normal.'));
         if (x > 2280) une('m3', () => c.pense('elsaho', 'Plus il dit que ça va, moins je le crois.'));
@@ -1757,7 +1826,7 @@
         yield c.dit('toumi', 'C\'est ce qu\'on dit toujours AVANT de taper !');
         yield c.dit('ngako', 'Il a pas tort.');
         c.noir(1, 0.3); yield 22; c.image(null); c.vue(780, -260, 1420, 9); yield 10; c.noir(0, 0.35); yield 24;
-        yield c.dit('toumi', 'Si tu m\'attrapes trois fois, je m\'arrête. Promis. … Enfin, je crois.');
+        yield c.dit('toumi', 'Si tu m\'attrapes trois fois, je m\'arrête. Promis. … Ah ouais, là, je me suis hypé tout seul.');
       },
       // le nombre d'esquives avant qu'il soit essoufflé : de plus en plus
       souffle: zone => Math.max(1, zone + 1 + ({ calme: -1, normal: 0, tyran: 1 }[UT.Story.data().diff] || 0)),
@@ -1786,8 +1855,8 @@
         for (let i = 1; i <= 26; i++) { const u = i / 26; t.x = a[0] + (X - a[0]) * u; t.dy = a[1] * (1 - u * u); yield 1; }
         t.dy = 0; t.dir = -1; t.anim = ['idle', 0]; c.son('land'); c.secoue(8); yield c.vers(X - 260); me.facing = 1; yield 16;
         yield c.dit('elsaho', 'Trois fois. C\'est fini, Toumi. Rends le jeton.');
-        yield c.dit('toumi', 'Je peux pas. Si je m\'arrête, il va tous vous casser. TOUS.');
-        yield c.dit('elsaho', 'Qui ça ? Toyran ?');
+        yield c.dit('toumi', 'Je peux pas ! Sans le jeton, j\'aurai personne, moi !');
+        yield c.dit('elsaho', 'Comment ça, personne ? C\'est Toyran qui t\'a dit ça ?');
         t.trem = 1; c.secoue(12); c.son('parry');
         yield c.dit('', 'Sa clé se met à tourner. Dans les vitrines, ses reflets lèvent la tête.');
         const g = c.passeur('toumi', 'toumi_base', X - 130, -1), d = c.passeur('toumi', 'toumi_base', X + 150, -1); g.k = d.k = 0.95;
@@ -1815,7 +1884,10 @@
         yield c.dit('toumi', 'Si. Écoute.');
         yield c.dit('', 'HAHAHAHAHA !');
         yield c.dit('elsaho', 'C\'est le rire de Nasta.');
-        yield c.dit('toumi', 'Non. Le rire de Nasta, il est vrai. Celui-là, il est appris par cœur.');
+        yield c.dit('toumi', 'Non. Lui, quand il rigole, il arrive plus à s\'arrêter. Là, il fait semblant.');
+        yield c.dit('elsaho', 'C\'est le détraqué, tu sais. Avec lui, on comprend jamais rien.');
+        yield c.dit('toumi', 'Vous l\'appelez tous comme ça. Quelqu\'un lui a demandé si ça lui plaisait ?');
+        yield c.dit('elsaho', '… Non.');
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
@@ -1871,7 +1943,7 @@
         if (x > 1500) une('c', () => c.consigne(''));
         if (vu.m1 && x < 2560 && ++c.tl % 62 === 0) c.lait.push({ x: x + c.me.vx * 0.9 + (Math.random() - 0.4) * 260, t: 0 });
         LAIT.tick(c.g, c.lait); c.me.damage = 0;
-        if (x > 1650) une('m2', () => c.pense('nasta', 'C\'est trop drôle ! C\'est TELLEMENT drôle ! HAHAHA !'));
+        if (x > 1650) une('m2', () => c.pense('nasta', 'C\'est une BLAGUE ! Vous l\'avez pas ? … Pourquoi personne l\'a jamais ?'));
         if (x > 2240) une('m3', () => c.pense('nasta', 'Haha. … Ha. … Y a quelqu\'un ?'));
         if (x > 2800) une('fin', () => { c.consigne(''); c.lait.length = 0; c.joue(this.rencontre(c), () => c.termine(false)); });
       },
@@ -1879,10 +1951,10 @@
         c.vue(3010, -180, 1060, 0.5); yield c.vers(2960); c.me.facing = 1; yield 14;
         yield c.dit('elsaho', 'Nasta ? C\'est moi. J\'entre.');
         c.noir(1, 0.4); yield 28; c.image('7d1'); c.musique('emotion'); c.noir(0, 0.5); yield 44;
-        yield c.dit('nasta', 'ELSAHO ! T\'as vu ? J\'ai gagné le tournoi ! Contre PERSONNE ! HAHAHA !');
+        yield c.dit('nasta', 'ELSAHO ! T\'as vu ? J\'ai gagné le tournoi ! Contre PERSONNE ! LA PERF ! HAHAHA !');
         yield c.dit('elsaho', 'Nasta… t\'as pas de clé dans le dos. Personne te contrôle.');
-        yield c.dit('nasta', 'Non ! C\'est moi tout seul ! C\'est encore PLUS drôle, non ?');
-        yield c.dit('elsaho', 'Depuis combien de temps t\'es là, tout seul ?');
+        yield c.dit('nasta', 'Non ! C\'est moi qui ai choisi ! C\'est encore PLUS drôle, non ?');
+        yield c.dit('elsaho', 'Choisi quoi ?');
         yield c.dit('nasta', '… Attrape la brique ! HAHAHA !');
         c.noir(1, 0.4); yield 30; c.image(null);
       }
@@ -1915,7 +1987,7 @@
       },
       *sortie(c) {
         c.vue(3060, -170, 1040, 0.5); yield c.vers(2990); c.me.facing = 1; c.nasta.x = 2600; yield* c.court(c.nasta, 2860, 26); c.nasta.anim = ['idle', 0];
-        yield c.dit('nasta', 'J\'ai pris des olives. Elles sont figées. Ça croque.');
+        yield c.dit('nasta', 'J\'ai pris des olives. Elles sont figées, ça croque. La perf.');
         yield c.dit('elsaho', 'Avance, Nasta. Le Crous est au bout de la rue.');
         yield* SCENES.jardins.suit(c, 3500);
       }
@@ -1954,8 +2026,8 @@
         yield c.dit('elsaho', 'Mon téléphone vibre. Encore Branlyx.');
         yield c.dit('toumi', 'Laisse. Il est juste derrière nous.');
         yield* c.film(); c.musique('rues'); // Parrot attrape Branlyx
-        yield c.dit('elsaho', '« Les gars, je suis déjà arrivé. »');
-        yield c.dit('toumi', '… Il était pas derrière nous ?');
+        yield c.dit('elsaho', '« Les gars, je suis déjà arrivé. Un perroquet géant m\'a déposé. C\'est mon pote, maintenant. »');
+        yield c.dit('toumi', 'Un perroquet GÉANT ?! Ah ouais, là, il m\'a hypé !');
         yield c.dit('tyzus', 'Cherche pas. C\'est Branlyx.');
         yield* SCENES.jardins.suit(c, 3500);
       }
@@ -2063,7 +2135,7 @@
       },
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
-        yield c.dit('elsaho', 'Pourquoi il y a des frites… dans les AIRS ?');
+        yield c.dit('elsaho', 'WOW ! Pourquoi il y a des frites… dans les AIRS ?');
         yield c.dit('nasta', 'Le temps s\'est arrêté en plein service. Elles sont fraîches, tu crois ?');
         yield c.dit('elsaho', 'N\'y pense même pas.');
         yield c.dit('dadil', 'QUI EST LÀ ?! C\'est MA cantine, espèces de fions !');
@@ -2073,23 +2145,27 @@
         if (x > 940) une('m1', () => { c.pense('dadil', 'Attention au chariot ! … Ah non, en fait, fais PAS attention !'); c.consigne(`Saute par-dessus les chariots avec <b>${T('jump')}</b>`); });
         if (vu.m1 && x < 2620 && ++c.tc % 105 === 0) { c.ch.push({ x: Math.min(c.me.x + 1050, 3620), v: -11, vus: [] }); UT.Audio.play('klaxon'); }
         CHARIOT.tick(c.g, c.ch, Math.max(1010, x - 1300), 4000); c.me.damage = 0;
-        if (x > 1600) une('m2', () => { c.consigne(''); c.pense('banane', 'Dadil, arrête de jouer avec les chariots et FINIS TON ASSIETTE.'); });
+        if (x > 1600) une('m2', () => { c.consigne(''); c.pense('banane', 'Dadil, lâche ces chariots ! Tu me fous la HONTE !'); });
         if (x > 2360) une('m3', () => c.pense('elsaho', 'C\'est qui, lui ? Il a l\'air calme, au moins.'));
         if (x > 2820) une('fin', () => { c.consigne(''); c.ch.length = 0; c.joue(this.rencontre(c), () => c.termine(false)); });
       },
       *rencontre(c) {
         c.vue(3010, -180, 1060, 0.5); yield c.vers(2960); c.me.facing = 1; yield 14;
         c.noir(1, 0.4); yield 28; c.image('8d1'); c.noir(0, 0.5); yield 44;
-        yield c.dit('dadil', 'Goûte.');
-        yield c.dit('banane', 'Non.');
-        yield c.dit('dadil', 'Goûte, espèce de fion ! Burger, poisson, raclette, frites !');
-        yield c.dit('banane', 'Ça BOUGE, Dadil.');
-        yield c.dit('dadil', 'C\'est que c\'est frais.');
-        yield c.dit('elsaho', 'Tout est figé, et vous, vous arrivez ENCORE à vous disputer ?');
-        yield c.dit('banane', 'Je suis bloqué à cette table avec LUI. Aide-moi. Ou achève-moi.');
+        yield c.dit('banane', 'T\'en as pas marre de manger de la merde ? C\'est quoi, ce bloc de dirt, encore ?');
+        yield c.dit('dadil', 'Franchement, t\'abuses. Faut manger un peu de légumes, des trucs comme ça.');
+        yield c.dit('banane', 'Des LÉGUMES ? Où ça, des légumes ?!');
+        yield c.dit('dadil', 'BAH LÀ ! La frite, c\'est une PATATE ! Vas-y, goûte ! Goûte ! GOÛTE, espèce de fion !');
+        yield c.dit('banane', 'Oh le toy… Ça BOUGE, Dadil.');
+        yield c.dit('elsaho', 'Tout est figé, et vous, vous arrivez ENCORE à vous embrouiller ?');
+        yield c.dit('banane', 'La dernière fois, il a gueulé mon nom dans toute la file. Parce que j\'avais pris UN YAOURT.');
+        yield c.dit('dadil', 'À LA FRAISE ! FALLAIT QUE LES GENS SACHENT !');
+        yield c.dit('banane', 'Mais arrête de CRIER !');
+        yield c.dit('dadil', 'JE CRIE PAS ! C\'EST MA VOIX !');
+        yield c.dit('banane', 'Tu vois ? C\'est ça, TOUTE LA JOURNÉE.');
         c.tremble(); c.secoue(12); c.son('parry');
         yield c.dit('', 'Derrière leurs chaises, deux clés se mettent à tourner.');
-        yield c.dit('dadil', 'Personne quitte la table avant d\'avoir FINI !');
+        yield c.dit('dadil', 'PERSONNE QUITTE LA TABLE AVANT D\'AVOIR FINI !');
         yield c.dit('elsaho', 'Dehors, tous les deux. Vous allez tout casser.');
         c.noir(1, 0.4); yield 30; c.image(null);
       }
@@ -2107,7 +2183,7 @@
       *ouverture(c) {
         yield 16; yield c.dit('', 'L\'école Sully. Il y a longtemps.');
         c.noir(0, 1.2); yield 60;
-        yield c.dit('dadil', 'Dépêche, Banane ! À midi, y a FRITES !');
+        yield c.dit('dadil', 'BANANE ! BANANE ! BANAAAANE ! À MIDI, Y A FRITES !');
         yield c.dit('banane', 'Un homme mystérieux ne court pas, Dadil.');
         yield c.dit('dadil', 'Y a personne dans le couloir.');
         yield c.dit('banane', '… ATTENDS-MOI !');
@@ -2123,21 +2199,21 @@
         if (x > 640) une('m1', () => c.pense('dadil', 'T\'as regardé l\'épisode, hier ?'));
         if (x > 1130) une('m2', () => c.pense('banane', 'CHUT ! Pas si fort !'));
         if (x > 1620) une('m3', () => c.pense('dadil', 'Moi, je l\'ai raconté à toute la classe. Même la fin, quand t\'as pleuré.'));
-        if (x > 2200) une('m4', () => c.pense('banane', '… Tu as raconté QUOI ?'));
+        if (x > 2200) une('m4', () => c.pense('banane', 'Oh le toy. T\'as raconté QUOI ?'));
         if (x > 2640) une('fin', () => c.joue(this.rencontre(c), () => c.termine(false)));
       },
       *rencontre(c) {
         const d = c.dadil; d.x = Math.max(d.x, 2700); d.dy = 0; c.vue(2850, -180, 1080, 0.5); yield* c.court(d, 2960, 20); d.dir = -1; d.anim = ['idle', 0]; yield c.vers(2740); c.me.facing = 1; yield 14;
         yield c.dit('banane', 'C\'était un SECRET !');
-        yield c.dit('dadil', 'Mais tout le monde a rigolé ! C\'était gentil !');
+        yield c.dit('dadil', 'MAIS ÇA VA ! TOUT LE MONDE A RIGOLÉ !');
+        yield c.dit('banane', 'De MOI ! Ils ont rigolé de MOI !');
         const a = c.passeur('aubin', '', 3420, -1); c.vue(2960, -180, 1160, 0.5); yield* c.court(a, 3110, 40); a.anim = ['idle', 0];
         yield c.dit('aubin', 'Qu\'est-ce qu\'il se passe, ENCORE ?');
         c.noir(1, 0.4); yield 28; c.image('8d2'); c.noir(0, 0.5); yield 44;
-        yield c.dit('dadil', 'C\'est lui !');
+        yield c.dit('dadil', 'C\'EST LUI !');
         yield c.dit('banane', 'C\'est LUI !');
-        yield c.dit('aubin', 'Stop. On respire.');
-        yield c.dit('banane', 'Il m\'a affiché devant toute l\'école !');
-        yield c.dit('aubin', 'D\'accord. Alors réglez ça ici. Et si ça va trop loin, je vous sépare.');
+        yield c.dit('banane', 'Il m\'a mis la honte devant toute l\'école !');
+        yield c.dit('aubin', 'Stop, stop, stop. Réglez ça ici. Et si ça part trop loin, je vous sépare.');
         c.noir(1, 0.4); yield 30; c.image(null);
       }
     },
@@ -2313,6 +2389,7 @@
         for (let i = 0; i < 26; i++) { a.x += 11; b.x += 11; a.pas++; b.pas++; yield 1; } a.anim = b.anim = ['crouch', 0]; yield 20;
         yield c.dit('yac6', 'Tu crois qu\'il nous a vus ?');
         yield c.dit('nasta', 'Vu, non. Entendu, oui. T\'as PÉTÉ, Yac.');
+        yield c.dit('yac6', 'QUOI ?!');
         me.facing = -1; c.son('parry'); yield 10;
         a.dir = b.dir = -1; a.anim = b.anim = null; for (let i = 0; i < 34; i++) { a.x -= 14; b.x -= 14; a.pas++; b.pas++; yield 1; } c.passeurs.length = 0; yield 16;
         yield c.dit('elsaho', 'J\'entends des voix. Super.');
@@ -2350,8 +2427,9 @@
         yield 16; c.noir(0, 0.9); yield 50;
         yield c.dit('elsaho', 'Une serrure en forme de clé. Et moi, j\'ai un jeton.');
         c.son('coin'); c.secoue(4); yield 30;
-        yield c.dit('', 'Le jeton de Tyzus brille. La serrure brille. Rien ne s\'ouvre.');
-        yield c.dit('elsaho', 'Bon. À l\'ancienne.');
+        yield c.dit('', 'Le jeton de Tyzus s\'enfonce dans la serrure. Clac. Elle s\'ouvre.');
+        yield c.dit('elsaho', '… Et la porte est coincée. Personne a jamais dû venir lui rendre visite.');
+        yield c.dit('elsaho', 'Désolé, Toyran. Je frappe avant d\'entrer.');
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;

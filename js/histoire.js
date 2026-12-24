@@ -385,6 +385,7 @@
     if (g.ending > 0) return unband();
     if (c.bosses && g.countdown <= 20) dosDane(g, S);
     if (c.girouette && g.countdown <= 20) girouette(g, S);
+    if (c.clash && g.countdown <= 20) clash(g, S);
     if (c.reflets && g.countdown <= 20) reflets(g, S);
     if (c.pluie && g.countdown <= 20) pluie(g, S);
     if (c.soldats && g.countdown <= 0) UT.Soldats.vagues(g, S, c.soldats, data().diff);
@@ -431,7 +432,7 @@
   }
 
   // Dadil et Banane se disputent toutes les 13 secondes : pendant 5 secondes, ils ne s'occupent que l'un de l'autre
-  const PIQUES = [['dadil', 'T\'as pris MA place, espèce de fion !'], ['banane', 'T\'as mis tes DOIGTS dans mon assiette ?!'], ['dadil', 'Goûte, je te dis ! GOÛTE !'], ['banane', 'Mange la bouche FERMÉE !']];
+  const PIQUES = [['dadil', 'T\'AS PRIS MA PLACE, ESPÈCE DE FION !'], ['banane', 'T\'as mis tes DOIGTS dans mon assiette ?!'], ['dadil', 'Goûte, je te dis ! GOÛTE !'], ['banane', 'Mange la bouche FERMÉE !']];
   function dispute(g, S) {
     const [me, d, b] = g.fighters, n = S.dis = (S.dis || 0) + 1, k = n % 780;
     if (me.out || d.out || b.out) {
@@ -498,10 +499,10 @@
   // ---------------- La finale ----------------
   // les potes arrivent : après dix secondes tout seul, chacun traverse l'arène en fonçant dans les copies
   const POTES = [
-    ['nasta', 'Tu croyais partir sans nous ?'], ['tyzus', 'J\'ai dormi dix minutes. Je suis en pleine forme !'], ['yac6', 'On laisse personne, mon gars !'],
-    ['banane', 'Un homme mystérieux surgit toujours au bon moment.'], ['tkn', 'OBJECTION ! Il n\'est PAS tout seul !'], ['mtn', 'Un roi ne laisse pas tomber les siens.'],
-    ['dadil', 'Poussez-vous, espèces de fions !'], ['branlyx', 'T\'es où ? T\'es où ? AH, T\'ES LÀ !'], ['yohan', 'JE SUIS À L\'HEURE ! POUR UNE FOIS !'],
-    ['ngako', 'Doucement avec la veste !'], ['toumi', 'Le vrai Toumi ! Regarde : y en a qu\'un !'], ['bena', 'Je suis avec toi ! Et cette fois, je change PAS !']
+    ['nasta', 'LA PERF ! Tu croyais partir sans nous ?'], ['tyzus', 'J\'ai dormi dix minutes. Je suis en pleine forme !'], ['yac6', 'OH LE TOB ! On laisse personne, mon gars !'],
+    ['banane', 'OH LE TOY ! Trois copies pour toi tout seul ?'], ['tkn', 'OBJECTION ! Il n\'est PAS tout seul !'], ['mtn', 'Ok, mais est-ce que vous avez BELLINGHAM BOOST ?!'],
+    ['dadil', 'POUSSEZ-VOUS, BANDE DE FIONS ! J\'ARRIIIIVE !'], ['branlyx', 'AH, T\'ES LÀ ! Vas-y, FONCE, FUCKING PARROT !'], ['yohan', 'JE SUIS À L\'HEURE ! ET JE VAIS VOUS FIMBU !'],
+    ['ngako', 'Doucement avec la veste !'], ['toumi', 'LÀ, je suis HYPÉ ! Et c\'est le vrai Toumi, hein ! Y en a qu\'un !'], ['bena', 'Rappel : on laisse pas un frère tout seul !']
   ];
   function renforts(g, S) {
     const L = g.fighters, me = L[0], m = g.stage.main, n = S.ren = (S.ren || 0) + 1, t = n - 600, i = Math.floor(t / 165), k = t % 165;
@@ -510,8 +511,8 @@
     if (t === -60) { unband(); UT.Audio.play('drum'); g.shake(6); }
     if (t >= 0 && k === 0 && POTES[i]) {
       const d = i % 2 ? -1 : 1, p = POTES[i];
-      S.pot.push({ id: p[0], x: d > 0 ? m.x - 330 : m.x + m.w + 330, d, vus: [], pas: 0 });
-      band(g, `<i>${UT.CHARS[p[0]].name}</i> ${p[1]}`, 'ok'); UT.Audio.play('parry'); me.damage = Math.max(0, me.damage - 8);
+      S.pot.push({ id: p[0], x: d > 0 ? m.x - 330 : m.x + m.w + (p[0] === 'branlyx' ? 640 : 330), d, vus: [], pas: 0 });
+      band(g, `<i>${UT.CHARS[p[0]].name}</i> ${p[1]}`, 'ok'); UT.Audio.play(p[0] === 'branlyx' ? 'roar' : 'parry'); me.damage = Math.max(0, me.damage - 8);
     }
     if (t === 165 * POTES.length) {
       band(g, 'Toute l\'équipe est là. Finis-les !', 'ok'); UT.Audio.play('go'); g.flash = 6;
@@ -562,9 +563,9 @@
 
   // Nasta remonte sa propre clé. On le retient en le touchant, et ses amis lui parlent. À 100, il redevient une figurine
   const MOTS = [
-    [42, 'tyzus', 'Quand j\'ai dormi quatorze jours, c\'est toi qui passais voir si je respirais.'],
-    [28, 'yohan', 'Je suis toujours en retard, et t\'es le seul qui m\'attend. Toujours.'],
-    [14, 'elsaho', 'On t\'a jamais demandé d\'aller bien. Juste de rester avec nous.']
+    [42, 'tyzus', 'Quand j\'arrivais pas à dormir, tu m\'appelais. C\'était DEHKA, Nasta !'],
+    [28, 'yohan', 'Je suis toujours en retard, et y a que toi qui m\'attends !'],
+    [14, 'elsaho', 'On s\'en fout que tu sois bizarre ! On veut juste que tu restes !']
   ];
   function retenir(g, S) {
     const [me, n] = g.fighters, D = me.stats.dmgDealt;
@@ -597,7 +598,16 @@
     S.off = 1; band(g, '<i>Toumi</i> Perdu ! Il est où, le vrai ?'); UT.Audio.play('parry');
   }
 
-  // un adversaire qui change de camp toutes les 11 secondes (Bena)
+  // Bena, Branlyx et Ngako se clashent pendant qu'ils se tapent dessus : une pique toutes les 7 secondes
+  const CLASHS = [['bena', 'Même là, tu cours tout droit !'], ['ngako', 'Touche pas au BONNET !'], ['branlyx', 'Attends, elle m\'a répondu ! … Ah non.'], ['bena', 'Trois jours, le même ensemble ! TROIS JOURS !'],
+    ['ngako', 'Et toi, ton survêt, il a quel âge ?'], ['bena', 'Range ce téléphone et bats-toi, frère !'], ['branlyx', 'T\'es jaloux, fucking dog !'], ['bena', '40 degrés, gros chameau !']];
+  function clash(g, S) {
+    const n = S.cl = (S.cl || 0) + 1, k = n % 420;
+    if (k === 150) { const p = CLASHS[Math.floor(n / 420) % CLASHS.length]; S.off = 1; band(g, `<i>${UT.CHARS[p[0]].name}</i> ${p[1]}`); UT.Audio.play('hover'); }
+    if (k === 370) unband();
+  }
+
+  // un adversaire qui lutte contre sa clé : il change de camp toutes les 11 secondes (Bena)
   function girouette(g, S) {
     const [me, b, copie] = g.fighters, n = S.gir = (S.gir || 0) + 1;
     if (b.out) return;
@@ -606,7 +616,7 @@
     if (camp === b.team) return;
     b.team = camp; b.pcolor = UT.TEAMCOLORS[camp]; S.off = 1;
     for (const f of g.fighters) if (f.ctrl && f.ctrl.target) f.ctrl.target = null;
-    band(g, camp ? '<i>Bena</i> Finalement, je suis CONTRE toi.' : '<i>Bena</i> En fait, je suis AVEC toi !', camp ? '' : 'ok');
+    band(g, camp ? '<i>Bena</i> La clé reprend le dessus ! RECULE !' : '<i>Bena</i> C\'est bon, je la tiens ! Vas-y, on le tape !', camp ? '' : 'ok');
     UT.Audio.play(camp ? 'parry' : 'coin'); if (b.respawnT <= 0) g.fx.burst(b.x, b.y - 60, b.pcolor, 1.2);
     if (!g.ending && g.aliveGroups() <= 1) { g.ending = 150; g.slow = 70; }
   }
