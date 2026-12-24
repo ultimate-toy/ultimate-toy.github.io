@@ -1706,7 +1706,7 @@
         yield c.dit('ngako', 'C\'est un STYLE ! Et toi, tu fais des rappels à tout le monde, et tu clashes tout le monde !');
         yield c.dit('bena', 'C\'est pas des clashs. C\'est des rappels.');
         c.secoue(12); c.son('parry');
-        yield c.dit('ngako', '… Ok. J\'ai essayé d\'être gentil. Branlyx, on le prend à deux.');
+        yield c.dit('ngako', 'Il veut pas lâcher, ça ! Ok. J\'ai essayé d\'être gentil. Branlyx, on le prend à deux.');
         yield c.dit('branlyx', 'Avec plaisir ! Il m\'a laissé en « VU », ce fucking dog !');
         c.noir(1, 0.4); yield 30;
       }
@@ -1762,7 +1762,7 @@
         c.vue(320, -120, 860, 0.7); yield 46;
         yield c.dit('copie:branlyx', 'T\'ES LÀ ? T\'ES LÀ ? T\'ES LÀ ?');
         c.vue(0, -190, 1300, 0.8); yield 36;
-        yield c.dit('ngako', 'Même sans âme, il lâche rien.');
+        yield c.dit('ngako', 'Même sans âme… il veut pas lâcher, ça !');
       }
     },
     // ---------------- Chapitre 6 : la galerie des masques ----------------

@@ -586,6 +586,7 @@ UT.HISTOIRE = [
           ['bena', 'Ouais, voilà. Toytruc.'],
           ['ngako', 'Et mon bonnet, alors ?'],
           ['bena', 'Il est bien, ton bonnet, frère. … Pour l\'hiver.'],
+          ['ngako', 'Il veut pas lâcher, ça !'],
           ['elsaho', 'BENA. … Bon. Toyran a un espion chez vous. Vous savez qui c\'est ?'],
           ['branlyx', 'Bah oui, je vous l\'ai écrit ! Message 87 !'],
           ['bena', 'J\'ai arrêté au troisième, je t\'ai dit.'],
@@ -654,7 +655,7 @@ UT.HISTOIRE = [
           ['tyzus', 'Et de deux. Il en reste combien, des Toumi ?'],
           ['toumi', 'Laissez-moi tranquille ! S\'il vous plaît !'],
           ['elsaho', 'Là-haut ! Sur la nacelle !'],
-          ['ngako', 'Il se balance, avec sa toile. Et moi, je dois courir. ENCORE.']
+          ['ngako', 'Il veut pas lâcher, ça ! Il se balance, avec sa toile, et moi, je dois courir. ENCORE.']
         ]
       },
       {
@@ -1178,6 +1179,7 @@ UT.HISTOIRE = [
           ['banane', 'Moi, je rentre à pied. … Il y a un épisode ce soir. Voilà. Je l\'ai dit.', { img: '10d4' }],
           ['toumi', 'Tiens, Ty. Notre jeton. Je l\'ai pas volé, cette fois. Je l\'ai juste… gardé au chaud.', { img: '10d4' }],
           ['bena', 'Toytruc, on lui pardonne. C\'est un rappel. … Par contre, la cape, il fait 40 degrés.', { img: '10d4' }],
+          ['ngako', 'Il veut pas lâcher, ça !', { img: '10d4' }],
           ['tyzus', 'Dehka !', { img: '10d4' }],
           ['nasta', 'Ton monde où personne se moque, là… Moi, j\'y ai cru, tu sais.', { img: '10d4' }],
           ['toyran', 'Je voulais vraiment le faire.', { img: '10d4' }],
