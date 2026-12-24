@@ -1218,6 +1218,7 @@ html.compact .sc-boite.narr { padding: 10px; } html.compact .sc-boite.libre { mi
 
 /* grande image de cinématique */
 .sc-img { position: absolute; inset: 0; background: #07060a; display: none; overflow: hidden; }
+.sc-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; } .sc-root.avec-film .sc-bar { display: none; }
 .sc-root.avec-img .sc-img { display: block; } .sc-root.avec-img .sc-bar { display: none; }
 .sc-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transform-origin: 50% 45%; animation: scZoom 22s ease-out both; }
 .sc-img img.choc { animation: scChoc .4s linear, scZoom 22s ease-out both; }

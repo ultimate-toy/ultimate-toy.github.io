@@ -14,7 +14,7 @@ const PORT = process.env.PORT || 8080;
 const ROOT = __dirname;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg'
+  '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.mp4': 'video/mp4'
 };
 
 // ce que le navigateur a le droit de demander (« Images histoire » sert au tournage des bandes-annonces)
@@ -47,6 +47,14 @@ const server = http.createServer((req, res) => {
       // fichier inchangé depuis la dernière visite : « 304 », le navigateur réutilise sa copie, même après une mise à jour du serveur
       const head = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'ETag': tag };
       if ((req.headers['if-none-match'] || '').replace(/^W\//, '') === tag) { res.writeHead(304, head); return res.end(); }
+      if (type === 'video/mp4') { // une vidéo se demande par morceaux (obligatoire pour l'iPhone)
+        head['Accept-Ranges'] = 'bytes'; const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+        if (r) {
+          const a = +r[1], b = Math.min(r[2] ? +r[2] : st.size - 1, st.size - 1); if (a > b) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); return res.end(); }
+          head['Content-Range'] = `bytes ${a}-${b}/${st.size}`; head['Content-Length'] = b - a + 1; res.writeHead(206, head); if (req.method === 'HEAD') return res.end();
+          return fs.createReadStream(file, { start: a, end: b }).on('error', () => res.destroy()).pipe(res);
+        }
+      }
       if (data) { res.writeHead(200, head); return res.end(data); }
       fs.readFile(file, (e, d) => { if (e) { res.writeHead(404); return res.end('Introuvable'); } res.writeHead(200, head); res.end(d); });
     };

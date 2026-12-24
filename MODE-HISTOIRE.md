@@ -163,6 +163,7 @@ C'est un calcul : on ajustera en y jouant.
 ## Couloirs et cinématiques (essai dans le prologue, 22/12/2026)
 
 - Code : `js/histoire-scenes.js`. Une scène = un décor long fait avec les images des terrains, des figurines, des caisses, des pièces d'or, et des cinématiques jouées par le moteur (aucune image en plus).
+- **Film d'ouverture « Le jour où Marseille s'est arrêtée »** (44 s, `assets/histoire/ouverture.mp4`, 8,5 Mo) : joué au début du prologue, avant le réveil d'Elsaho. « Passer » saute seulement le film. Si la vidéo ne peut pas être lue, trois phrases la remplacent. Dans le code : `film: 'ouverture'` dans la scène, puis `yield* c.film()`.
 - Prologue : réveil d'Elsaho, couloir du Sanctuaire de Jade, rencontre avec la copie, puis combat.
 - Dans `histoire-textes.js`, un combat avec `scene: 'nom'` lance la scène à la place du dialogue `avant`.
 - Avis après l'essai : « pas très beau ». On refait les couloirs avec de vraies images : 75 prompts dans `PROMPTS-HISTOIRE.md`.

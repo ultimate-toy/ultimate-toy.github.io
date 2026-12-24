@@ -257,6 +257,7 @@
       p.addEventListener('click', e => { e.stopPropagation(); UT.Audio.play('back'); this.passer(); });
       r.appendChild(p);
       r.addEventListener('pointerdown', () => { if (this.cine) this.appui = true; });
+      r.addEventListener('click', () => { if (this.filmEl && this.bloque) this.filmPlay(); }); // le téléphone veut un vrai appui pour lancer une vidéo avec du son
       document.getElementById('ui').appendChild(r);
     }
     noir(k, sec) { this.noirEl.style.transition = this.passe ? 'none' : `opacity ${sec || 0.6}s`; this.noirEl.style.opacity = k; this.sombre = k > 0.5; }
@@ -265,6 +266,31 @@
       const e = this.imgEl; this.root.classList.toggle('avec-img', !!n); e.innerHTML = '';
       if (n && !this.passe) { const i = img(n).cloneNode(); i.alt = ''; e.appendChild(i); }
     }
+    // ----- film : une vraie vidéo plein écran (yield* c.film()) ; rend false si elle n'a pas pu être lue -----
+    *film() {
+      const v = this.video; if (!v || this.passe) return false;
+      let vu = false, attente = 0, dernier = -1; this.filmEl = v; this.bloque = false; this.essais = 0;
+      try { v.currentTime = 0; } catch (e) { /* pas encore chargée */ }
+      v.muted = false; UT.Audio.stopMusic(); this.root.insertBefore(v, this.boite); this.root.classList.add('avec-film'); this.filmPlay();
+      yield () => {
+        if (!this.filmEl) return vu = true; // « Passer »
+        if (v.ended || v.error) return true;
+        const s = UT.Save.data.settings, r = this.root.clientWidth / (this.root.clientHeight || 1);
+        v.volume = Math.min(1, s.master / 0.8) * 0.8; if (!s.master) v.muted = true;
+        v.style.objectFit = r > 1.77 && r < 2.3 ? 'cover' : 'contain'; // écran allongé : on coupe les bandes noires du film, jamais les sous-titres
+        if (this.bloque) { if (!this.full) this.ecrit('', 'Appuie pour lancer la cinématique'); if (this.appui) { this.appui = false; this.filmPlay(); } return false; }
+        if (v.currentTime > 0.05) { vu = true; if (this.full) this.efface(); }
+        if (v.currentTime !== dernier) { dernier = v.currentTime; attente = 0; } else if (++attente > 600) return true; // 10 s sans avancer : on continue sans elle
+        else if (v.paused && attente % 60 === 59) this.filmPlay();
+        return false;
+      };
+      this.finFilm(); return vu;
+    }
+    filmPlay() {
+      const v = this.filmEl, p = v && v.play(); if (!p) return;
+      p.then(() => { this.bloque = false; }, e => { if (this.filmEl !== v || e.name !== 'NotAllowedError') return; if (++this.essais > 2) { v.muted = true; this.bloque = false; } else this.bloque = true; });
+    }
+    finFilm() { const v = this.filmEl; if (!v) return; this.filmEl = null; this.bloque = false; v.pause(); v.remove(); this.root.classList.remove('avec-film'); this.efface(); }
     tremble() { const e = this.imgEl.firstChild; if (e && !this.passe) { e.classList.remove('choc'); void e.offsetWidth; e.classList.add('choc'); } }
     // ----- outils pour les scénarios -----
     son(n, p) { if (!this.passe) UT.Audio.play(n, p); }
@@ -326,11 +352,11 @@
       document.body.classList.remove('cine'); this.root.classList.remove('cine');
       const f = this.finCine; this.finCine = null; if (f) f();
     }
-    passer() { if (this.gen) { this.passe = true; this.efface(); } }
+    passer() { if (this.filmEl) return this.finFilm(); if (this.gen) { this.passe = true; this.efface(); } } // pendant un film : on passe seulement le film
     // ----- à chaque image -----
     tick() {
       const g = this.g, me = this.me, def = this.def;
-      if (g.frame === 1 && !def.arene) UT.Audio.music('rues');
+      if (g.frame === 1 && !def.arene && !this.video) UT.Audio.music('rues');
       // appuis (clavier, manette, doigts) : on ne garde que le moment où on appuie
       const h = this.vrai.get();
       if (this.cine) for (const k of ['jump', 'attack', 'special']) if (h[k] && !this.prev[k]) this.appui = true;
@@ -466,14 +492,23 @@
   }
 
   function nettoie() {
-    document.body.classList.remove('cine');
+    document.body.classList.remove('cine'); if (cur) cur.finFilm();
     const r = document.getElementById('story-scene'); if (r) r.remove();
     cur = null;
   }
+  // la vidéo est créée tout de suite, dans l'appui du joueur : sans ça, un iPhone refuse de la lancer avec le son
+  function prepareFilm(n) {
+    const v = document.createElement('video'); v.className = 'sc-film'; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.src = `assets/histoire/${n}.mp4`;
+    const p = v.play(); if (p) p.catch(() => { }); v.pause(); return v;
+  }
+  // jeu en arrière-plan ou en pause : le film s'arrête aussi
+  function pauseFilm(oui) { const v = cur && cur.filmEl; if (!v) return; if (oui) v.pause(); else if (!cur.g.paused && !document.hidden) cur.filmPlay(); }
+  document.addEventListener('visibilitychange', () => pauseFilm(document.hidden));
   let demande = 0;
   async function lance(id, o) {
     const def = SCENES[id]; if (!def) return o.suite(true);
-    const moi = ++demande; UT.Menu.clear(); // écran vide le temps de charger les images
+    const moi = ++demande, film = def.film ? prepareFilm(def.film) : null; UT.Menu.clear(); // écran vide le temps de charger les images
+    if (film) UT.Audio.stopMusic();
     await attend(COMMUNS.concat(def.images, (def.gens || []).map(q => GENS[q[0]].pic || 'pnj'), (def.habitants || []).map(h => 'habitant-' + h[0]))); if (def.soldats) await UT.Soldats.charge(def.soldats.map(s => s[0]).concat((def.vagues || []).map(v => v[1]))); if (def.toyran) await toyran();
     if (moi !== demande || UT.App.match) return;
     nettoie();
@@ -481,7 +516,7 @@
     UT.App.startMatch({
       mode: 'ffa', stocks: 1, time: 0, stage: '_scene', kind: 'story', scene: true, back: o.retour, night: !!def.nuit,
       players: [UT.Menu.humanPlayer(def.heros, UT.Save.skinFor(def.heros).id, { team: 0 })],
-      onStart: g => { cur = new Scene(def, g, o.suite); def.debut(cur); },
+      onStart: g => { if (cur) cur.finFilm(); cur = new Scene(def, g, o.suite); cur.video = film; def.debut(cur); },
       tick: () => cur && cur.tick(), dessous: ctx => cur && cur.dessous(ctx), dessus: ctx => cur && cur.dessus(ctx)
     });
   }
@@ -847,7 +882,7 @@
     },
     // ---------------- Prologue : le réveil d'Elsaho, puis le couloir ----------------
     reveil: {
-      id: 'reveil', heros: 'elsaho', depart: 860, images: ['0a', '0b', '0d'],
+      id: 'reveil', heros: 'elsaho', depart: 860, images: ['0a', '0b', '0d'], film: 'ouverture',
       // la galerie, puis les étagères de clés (même toit : on passe d'une image à l'autre sans trait), puis la porte ronde
       decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 860, bouts: [['0a', 0, 1536], ['0b', 0, 845], ['0a', 845, 1536], ['0b', 0, 1536]] },
       figurines: [
@@ -865,12 +900,16 @@
       },
       *ouverture(c) {
         const me = c.me, g = c.g;
-        yield 30;
-        yield c.dit('', 'Marseille. Plus un bruit. Plus une voiture. Même les pigeons sont immobiles.');
-        yield c.dit('', 'Quelqu\'un a tourné une clé… et toute la ville s\'est arrêtée.');
-        c.noir(0, 1.6); c.vue(850, -130, 640, 0.16);
-        yield 190;
-        yield c.dit('', 'Au Sanctuaire de Jade, l\'une de ces clés se met à trembler.');
+        yield 2;
+        const film = yield* c.film(); UT.Audio.music('rues'); // « Le jour où Marseille s'est arrêtée »
+        if (!film) { // vidéo illisible : la même histoire en trois phrases
+          yield 30;
+          yield c.dit('', 'Marseille. Plus un bruit. Plus une voiture. Même les pigeons sont immobiles.');
+          yield c.dit('', 'Quelqu\'un a tourné une clé… et toute la ville s\'est arrêtée.');
+        }
+        c.noir(0, film ? 0.9 : 1.6); c.vue(850, -130, 640, film ? 0.4 : 0.16);
+        yield film ? 75 : 190;
+        if (!film) yield c.dit('', 'Au Sanctuaire de Jade, l\'une de ces clés se met à trembler.');
         for (let i = 0; i < 9; i++) { // tic… tac… de plus en plus vite
           c.trem = 1 + i * 0.7; c.tour = i * 0.25; c.son('drum', i % 2); c.secoue(2 + i);
           yield Math.max(6, 34 - i * 4);
@@ -2388,7 +2427,7 @@
     cleDos(ctx, f, tour) { if (f.out || f.respawnT > 0 || f.cache || f.state === 'ko') return; cle(ctx, f.x - f.facing * 50, f.y - 62, 0.95, f.facing > 0 ? 0 : Math.PI, tour || 0); }, lait: LAIT, chariot: CHARIOT, potes: COURSE, pret, toyran, // clé dans le dos pendant un combat
     aubin(ctx, x, y, saut) { pnj(ctx, 'aubin', x, y, 1, saut || 0); },
     tick(g) { if (!cur || cur.g !== g) return false; cur.tick(); return true; }, nettoie, liste: SCENES,
-    enCours: () => cur,
+    enCours: () => cur, pauseFilm, film: () => !!(cur && cur.filmEl),
     // « Passer » du menu pause : la cinématique, ou tout le couloir
     passer() { if (!cur) return; if (cur.gen) cur.passer(); else cur.termine(true); }
   };

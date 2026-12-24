@@ -625,7 +625,7 @@
         if (p) { p.remove(); UT.Menu.nav = null; UT.Menu.back = null; } else UT.Menu.showPause(m);
         return;
       }
-      m.paused = !m.paused;
+      m.paused = !m.paused; if (m.cfg.scene) UT.Scenes.pauseFilm(m.paused);
       if (UT.Input.touch.release) UT.Input.touch.release();
       const p = document.getElementById('pause');
       if (m.paused) { if (!p) UT.Menu.showPause(m); }
@@ -726,7 +726,7 @@
       const m = this.match;
       if (m && m.cfg.net === 'guest') { // en ligne : une image reçue illisible ne doit pas figer le jeu
         try { m.render(ctx, this.W, this.H, this.dpr); } catch (e) { for (let i = 0; i < 6; i++) ctx.restore(); UT.Net.souci(m, e); }
-      } else if (m) m.render(ctx, this.W, this.H, this.dpr);
+      } else if (m) { if (!m.cfg.scene || !UT.Scenes.film()) m.render(ctx, this.W, this.H, this.dpr); } // pendant un film, inutile de dessiner le jeu caché derrière
       else this.renderMenuBg(ctx);
       if (UT.Previews.items.size) UT.Previews.draw();
       if (this.podiumDraw) this.podiumDraw();
