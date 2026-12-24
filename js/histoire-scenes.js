@@ -35,7 +35,7 @@
     ctx.save(); ctx.translate(x, y - s); ctx.scale(dir < 0 ? -1 : 1, 1); if (pas) ctx.rotate(Math.sin(pas * 0.22) * 0.05); ctx.drawImage(i, -w / 2, -h, w, h); ctx.restore();
   }
   function tete(id) { // son portrait dans la bulle
-    const c = document.createElement('canvas'), i = img(UT.PNJ[id].pic), f = () => c.getContext('2d').drawImage(i, 10, 0, 570, 570, 6, 8, 180, 180);
+    const c = document.createElement('canvas'), i = img(UT.PNJ[id].pic), [x, y, w] = UT.PNJ[id].cadre || [10, 0, 570], f = () => c.getContext('2d').drawImage(i, x, y, w, w, 6, 8, 180, 180);
     c.width = c.height = 192; if (i.complete) f(); else i.addEventListener('load', f); return c;
   }
 
@@ -188,6 +188,33 @@
     ctx.save(); ctx.translate(x, 9); if (dir < 0) ctx.scale(-1, 1); ctx.drawImage(i, -w / 2, -h, w, h); ctx.restore();
   }
 
+  // ---------------- Les habitants qui se sont cachés : ils parlent quand on s'approche ----------------
+  // [x, y, largeur, hauteur, pied x, pied y] dans assets/histoire/pnj.webp : il parle, il a peur ; k : sa taille
+  const GENS = {
+    mamie: { k: 0.4, parle: [0, 0, 332, 368, 141, 364], peur: [334, 0, 222, 356, 144, 352] },
+    pizza: { k: 0.42, parle: [558, 0, 357, 406, 159, 401], peur: [917, 0, 273, 393, 170, 388] },
+    minot: { k: 0.35, parle: [1192, 0, 300, 371, 100, 366], peur: [0, 408, 206, 366, 99, 360] },
+    meca: { k: 0.39, parle: [208, 408, 274, 411, 122, 406], peur: [484, 408, 246, 393, 127, 388] }
+  };
+  function gens(ctx, p, t) {
+    const i = pret('pnj'); if (!i) return; const G = GENS[p.id], b = p.i >= 0, c = b ? G.parle : G.peur, d = p.danger && !b ? Math.sin(t * 1.5) * 1.6 : 0, s = b ? 1 + Math.sin(t * 0.22) * 0.014 : 1;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(p.x, 4, 48, 9, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(p.x + d, 6); ctx.scale(p.dir * G.k, G.k * s); ctx.drawImage(i, c[0], c[1], c[2], c[3], -c[4], -c[5], c[2], c[3]); ctx.restore();
+  }
+  // sa bulle, juste au-dessus de sa tête
+  function bulle(ctx, p, g) {
+    const z = g.cam.z, f = Math.max(23, 14 * (UT.App.dpr || 1) / z), lh = f * 1.22, max = f * 14, txt = p.lignes[p.i], G = GENS[p.id];
+    ctx.font = `900 ${f}px Nunito, "Arial Black", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const L = ['']; for (const m of txt.split(' ')) { const e = L[L.length - 1], q = e ? e + ' ' + m : m; if (e && ctx.measureText(q).width > max) L.push(m); else L[L.length - 1] = q; }
+    const w = Math.max(...L.map(l => ctx.measureText(l).width)) + f * 1.5, h = L.length * lh + f * 0.95, vue = g.W / 2 / z - w / 2 - 14;
+    const x = clamp(p.x, g.cam.x - vue, g.cam.x + vue), y = -G.parle[3] * G.k - 26 - h, k = Math.min(1, p.t / 7);
+    ctx.save(); ctx.translate(p.x, y + h + 18); ctx.scale(k, k); ctx.translate(-p.x, -(y + h + 18)); ctx.lineJoin = 'round';
+    ctx.fillStyle = INK; ctx.fillRect(x - w / 2 + 6, y + 6, w, h);
+    ctx.fillStyle = '#f3ecd8'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.rect(x - w / 2, y, w, h); ctx.stroke(); ctx.fill();
+    const q = clamp(p.x + p.dir * 14, x - w / 2 + 26, x + w / 2 - 26); ctx.beginPath(); ctx.moveTo(q - 13, y + h - 1); ctx.lineTo(q + p.dir * 6, y + h + 20); ctx.lineTo(q + 13, y + h - 1); ctx.stroke(); ctx.fill();
+    ctx.fillRect(q - 11, y + h - 5, 22, 6); ctx.fillStyle = INK; L.forEach((l, i) => ctx.fillText(l, x, y + f * 0.52 + lh * (i + 0.5))); ctx.restore();
+  }
+
   // ---------------- Le chef d'orchestre d'une scène ----------------
   class Scene {
     constructor(def, g, suite) {
@@ -198,6 +225,7 @@
       this.vu = {}; this.figs = (def.figurines || []).map(f => Object.assign({}, f)); this.objets = [];
       this.fig = 0; this.debris = [];
       const D = UT.Story.data(); D.or = D.or || [];
+      this.gens = (def.gens || []).map(([id, x, dir, ...lignes]) => ({ id, x, dir, lignes, i: -1, t: 0 }));
       this.pieces = (def.pieces || []).map((p, i) => ({ id: def.id + i, x: p[0], y: p[1], coffre: p[2] })).filter(p => !D.or.includes(p.id));
       // plateformes et caisses
       const P = arene ? [] : g.stage.platforms; if (!arene) P.length = 3; // le sol et les deux murs : « Recommencer » repart d'un couloir propre
@@ -312,8 +340,25 @@
         UT.Audio.play('coin'); g.fx.text('+' + or, p.x, p.y - 20, '#ffd23f'); g.fx.burst(p.x, p.y, '#ffd23f', 0.6);
       }
       this.pieces = this.pieces.filter(p => !p.pris);
-      this.casse();
+      this.casse(); this.parlent();
       if (def.marche) def.marche(this);
+    }
+    // les habitants cachés : une phrase après l'autre tant qu'on reste à côté (la première fois, ils donnent quelques pièces)
+    parlent() {
+      const me = this.me, g = this.g;
+      for (const p of this.gens) {
+        const d = Math.abs(me.x - p.x); p.danger = !!g.soldats && g.soldats.some(s => s.st !== 'ko' && Math.abs(s.x - p.x) < 900);
+        if (p.i < 0) {
+          if (d > 210 || p.loin && d < 420) { if (d > 420) p.loin = false; continue; }
+          if (p.loin) continue;
+          p.i = p.fini ? p.lignes.length - 1 : 0; p.t = 0; UT.Audio.play('hover');
+          const D = UT.Story.data(), cle = 'gens-' + this.def.id + p.id;
+          if (!D.or.includes(cle)) { D.or.push(cle); UT.Save.data.gold += 10; UT.Save.save(); UT.Audio.play('coin'); g.fx.text('+10', p.x + p.dir * 60, -90, '#ffd23f'); }
+        }
+        p.t++; if (Math.abs(me.x - p.x) > 24) p.dir = me.x < p.x ? -1 : 1;
+        if (d > 640) { p.i = -1; continue; }
+        if (p.t > 90 + p.lignes[p.i].length * 2.4) { p.t = 0; if (++p.i >= p.lignes.length) { p.i = -1; p.fini = p.loin = true; } else UT.Audio.play('hover'); }
+      }
     }
     // caisses à casser : chaque coup compte une fois
     casse() {
@@ -354,6 +399,7 @@
       if (this.def.peint) this.def.peint(ctx, this);
       for (const f of this.figs) figurine(ctx, f, t);
       for (const [n, x, dir] of this.def.habitants || []) habitant(ctx, n, x, dir);
+      for (const p of this.gens) gens(ctx, p, t);
       for (const [x, y, w] of this.def.planches || []) { // passerelle suspendue : on marche à 30 % de sa hauteur
         const S = this.def.passerelle || ['passerelle', 0.047, 0.953], i = pret(S[0]); if (!i) continue; // [image, place des deux cordes, hauteur du plancher, couleur des cordes]
         const W = w * 1.06, h = W * i.naturalHeight / i.naturalWidth, top = y - h * (S[3] || 0.3);
@@ -390,6 +436,7 @@
     // devant les Toys
     dessus(ctx) {
       const m = this.me;
+      if (!this.cine) for (const p of this.gens) if (p.i >= 0) bulle(ctx, p, this.g);
       if (this.fig > 0) { // le héros est encore une figurine dorée
         const S = UT.Sprites, p = m.poseForce || ['idle', 0];
         S.draw(ctx, m.charId, S.get(m.charId, p[0], p[1]), { x: m.x, y: m.y, facing: m.facing, tint: '#d9a233', alpha: 0.62 * this.fig });
@@ -415,7 +462,7 @@
   async function lance(id, o) {
     const def = SCENES[id]; if (!def) return o.suite(true);
     const moi = ++demande; UT.Menu.clear(); // écran vide le temps de charger les images
-    await attend(COMMUNS.concat(def.images, (def.habitants || []).map(h => 'habitant-' + h[0]))); if (def.soldats) await UT.Soldats.charge(); if (def.toyran) await toyran();
+    await attend(COMMUNS.concat(def.images, def.gens ? ['pnj'] : [], (def.habitants || []).map(h => 'habitant-' + h[0]))); if (def.soldats) await UT.Soldats.charge(); if (def.toyran) await toyran();
     if (moi !== demande || UT.App.match) return;
     nettoie();
     UT.STAGES._scene = decor(def.decor); // décor provisoire (jamais dans la liste des arènes)
@@ -733,7 +780,7 @@
     },
     // ---------------- Chapitre 2 : l'Urban, on nous attend pour le foot en salle ----------------
     urban: {
-      id: 'urban', soldats: [['g', 1800, 1580, 2170], ['h', 2050, 1580, 2170]], habitants: [[4, 580, 1]], heros: 'elsaho', depart: 260, images: ['2a', '2-sac', '2-cage', '2-mur', '2-debris', '2-passerelle', '2d1'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
+      id: 'urban', soldats: [['g', 1800, 1580, 2170], ['h', 2050, 1580, 2170]], habitants: [[4, 580, 1]], gens: [['minot', 1235, -1, 'Psst ! Y a des soldats juste derrière !', 'Moi, j\'ai pas eu peur. J\'ai reculé très vite, c\'est tout.']], heros: 'elsaho', depart: 260, images: ['2a', '2-sac', '2-cage', '2-mur', '2-debris', '2-passerelle', '2d1'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
       decor: { lieu: 'urban', nom: 'Urban Soccer', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, fondu: 0.803, depart: 260, bouts: [['2a', 0, 1436], ['2a', 0, 1536]] },
       figurines: [{ id: 'bena', x: 960, dir: 1 }, { id: 'nasta', x: 1120, dir: -1 }],
       caisses: [['2-sac', 720, 116, 138], ['2-cage', 1330, 214, 146], ['2-mur', 2210, 270, 300, 3]],
@@ -853,7 +900,7 @@
     },
     // ---------------- Chapitre 3 : la cité Air Bel, le tribunal de Nadir ----------------
     airbel: {
-      id: 'airbel', soldats: [['c', 1540, 1440, 1580]], habitants: [[2, 520, 1], [1, 1225, -1], [4, 1950, -1]], heros: 'elsaho', depart: 330, images: ['3a', '3b', '3-banc', '3-palettes', '3-dossiers', '3-barrage', '3-debris', '3-plateau', '3d1'], debris: '3-debris', passerelle: ['3-plateau', 0.19, 0.807, 0.785, '#c9992f'],
+      id: 'airbel', soldats: [['c', 1540, 1440, 1580]], habitants: [[2, 520, 1], [1, 1225, -1], [4, 2065, -1]], gens: [['mamie', 1945, -1, 'Ah ! Enfin quelqu\'un qui bouge !', 'Dis à l\'avocat de crier moins fort. J\'ai un gâteau au four.']], heros: 'elsaho', depart: 330, images: ['3a', '3b', '3-banc', '3-palettes', '3-dossiers', '3-barrage', '3-debris', '3-plateau', '3d1'], debris: '3-debris', passerelle: ['3-plateau', 0.19, 0.807, 0.785, '#c9992f'],
       decor: { lieu: 'cite', nom: 'La Cité Air Bel', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 330, bouts: [['3a', 0, 1455], ['3b', 0, 1536]] },
       caisses: [['3-banc', 700, 196, 70], ['3-palettes', 1000, 150, 102], ['3-dossiers', 1290, 112, 80], ['3-barrage', 1610, 250, 244, 3]],
       planches: [[1130, -215, 170], [1380, -350, 170]],
@@ -946,7 +993,7 @@
     },
     // ---------------- Chapitre 4 : la promenade du port, les pigeons figés ----------------
     port: {
-      id: 'port', soldats: [['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850]], habitants: [[7, 520, -1], [8, 860, -1], [5, 2150, 1]], heros: 'elsaho', depart: 360, images: ['4a', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
+      id: 'port', soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['pizza', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'Ils m\'ont volé quatre pizzas. Même celle à l\'ananas.']], habitants: [[8, 860, -1], [5, 2095, 1], [7, 2220, -1]], heros: 'elsaho', depart: 360, images: ['4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
       decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 360, bouts: [['4a', 0, 1461], ['4a', 0, 1536]] },
       caisses: [['4-transat', 660, 132, 54], ['4-conteneur', 930, 300, 118], ['4-statue', 1880, 150, 186], ['4-grille', 2290, 320, 288, 3]],
       planches: [[1310, -230, 200], [1580, -360, 200]],
@@ -956,6 +1003,7 @@
         c.nadir = c.passeur('tkn', 'tkn_base', 230, 1); c.manox = c.passeur('yohan', 'yohan_base', 120, 1); c.nadir.anim = c.manox.anim = ['idle', 0];
         c.g1 = c.passeur('branlyx', 'copie_branlyx', 3020, -1); c.g2 = c.passeur('nasta', 'copie_nasta', 3160, -1);
         for (const p of [c.g1, c.g2]) { p.anim = ['idle', 0]; p.cle = true; }
+        c.gens[0].loin = true; // il attend sa cinématique avant de parler
         c.joue(this.ouverture(c));
       },
       *ouverture(c) {
@@ -967,12 +1015,33 @@
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 450 && !vu.gab) {
+          vu.gab = 1; for (const s of c.g.soldats || []) s.vu = false;
+          c.joue(this.gabians(c), () => { const p = c.gens[0]; p.loin = false; p.i = -1; });
+          return;
+        }
         if (x > 600) une('transat', () => c.pense('elsaho', 'Un transat face à la mer. Lui, au moins, il prend des pauses.'));
         if (x > 820) une('pecheur', () => c.pense('elsaho', 'Un pêcheur figé. Bon, lui, ça change pas grand-chose.'));
         if (x > 1260) une('palette', () => c.pense('elsaho', 'Les grues se sont arrêtées net. Ça fait un bon escalier.'));
         if (x > 1800) une('statue', () => c.pense('elsaho', 'Une statue de pigeon. Avec une couronne. Ok, c\'est bien chez Unity.'));
         if (x > 2060 && !vu.casse) { c.consigne(`Casse la grille avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2620) { vu.casse = 1; c.consigne(''); } }
         if (x > 2730) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+      },
+      // le pizzaïolo raconte le soir où les gabians mécaniques sont arrivés
+      *gabians(c) {
+        const me = c.me, p = c.gens[0];
+        c.vue(560, -170, 1000, 0.6); yield c.vers(478); me.facing = 1; p.dir = -1; p.i = 0; p.t = 0; yield 16;
+        yield c.dit('pizza', 'Hé ! Toi, tu bouges encore ? Baisse la tête !');
+        yield c.dit('elsaho', 'Pourquoi ?');
+        yield c.dit('pizza', 'À cause d\'EUX. Ils sont venus de la mer, le soir où tout s\'est arrêté.');
+        c.noir(1, 0.35); yield 24; c.image('4g'); c.noir(0, 0.35); c.son('roar'); yield 22; c.tremble(); c.son('gallop'); yield 60;
+        yield c.dit('', 'KRAAAAAAA !');
+        yield c.dit('pizza', 'Des gabians en métal. Des centaines. Avec une clé dans le dos.');
+        c.tremble(); c.son('whip');
+        yield c.dit('pizza', 'Tout le monde a couru. Moi, j\'ai sauté dans mon four. Il était éteint, heureusement.');
+        c.noir(1, 0.35); yield 24; c.image(null); c.noir(0, 0.5); yield 26;
+        yield c.dit('elsaho', 'Même les oiseaux… Toyran a remonté toute la ville.');
+        yield c.dit('pizza', 'Et il en reste. Regarde en l\'air, et écoute-moi bien.');
       },
       *rencontre(c) {
         const me = c.me;
@@ -1062,7 +1131,7 @@
     },
     // ---------------- Chapitre 5 : l'arrivée aux Caillols ----------------
     caillols: {
-      id: 'caillols', soldats: [['h', 1580, 1340, 1930], ['g', 1860, 1340, 1930]], habitants: [[3, 630, 1], [4, 940, 1], [1, 2235, -1]], heros: 'elsaho', depart: 400, images: ['5a', '5-banc', '5-abri', '5-barriere', '5-debris', '5-poutre'], debris: '5-debris', passerelle: ['5-poutre', 0.16, 0.838, 0.65, '#75787c'],
+      id: 'caillols', soldats: [['h', 1580, 1340, 1930], ['g', 1860, 1340, 1930], ['v', 2220, 2150, 2320]], habitants: [[3, 630, 1], [4, 940, 1], [1, 2235, -1]], gens: [['minot', 515, -1, 'Encore toi ? Moi, j\'ai traversé tout Marseille en trottinette !', 'J\'ai doublé un gabian dans la descente. Il était vexé.']], heros: 'elsaho', depart: 400, images: ['5a', '5-banc', '5-abri', '5-barriere', '5-debris', '5-poutre'], debris: '5-debris', passerelle: ['5-poutre', 0.16, 0.838, 0.65, '#75787c'],
       decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 400, bouts: [['5a', 0, 1536], ['5a', 0, 1536]] },
       caisses: [['5-banc', 700, 180, 54], ['5-abri', 1010, 300, 199], ['5-banc', 1960, 180, 54], ['5-barriere', 2330, 340, 212, 3]],
       planches: [[1400, -300, 210], [1690, -240, 210]],
@@ -1246,7 +1315,7 @@
     },
     // ---------------- Chapitre 6 : l'entrée du centre commercial ----------------
     galerie: {
-      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 2280, -1]], heros: 'elsaho', depart: 400, images: ['6a', '6-fontaine', '6-plante', '6-rideau', '6-debris', '6-auvent'], debris: '6-debris', passerelle: AUVENT,
+      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 2280, -1]], gens: [['meca', 530, -1, 'Les clés dans le dos ? Avec le bon outil, je les enlève.', 'Sauf celles des Toys. Celles-là, il faut taper.']], heros: 'elsaho', depart: 400, images: ['6a', '6-fontaine', '6-plante', '6-rideau', '6-debris', '6-auvent'], debris: '6-debris', passerelle: AUVENT,
       decor: Object.assign({ depart: 400, bouts: [['6a', 0, 1536], ['6a', 0, 1536]] }, CENTRE),
       caisses: [['6-plante', 780, 140, 71], ['6-fontaine', 1120, 290, 76], ['6-plante', 2060, 140, 71], ['6-rideau', 2360, 290, 286, 3]],
       planches: [[1500, -250, 220], [1800, -300, 220]],
@@ -1401,7 +1470,7 @@
     },
     // ---------------- Chapitre 7 : le tunnel des joueurs ----------------
     tunnel: {
-      id: 'tunnel', soldats: [['G', 1600, 1350, 1930], ['H', 1860, 1350, 1930]], heros: 'elsaho', depart: 400, images: ['7a', '7-casier', '7-caisses', '7-barricade', '7-debris', '7-banderole'], debris: '7-debris', passerelle: BANDEROLE,
+      id: 'tunnel', soldats: [['G', 1600, 1350, 1930], ['H', 1860, 1350, 1930]], gens: [['pizza', 620, -1, 'J\'ai livré quarante pizzas ici. Personne n\'a ouvert.', 'Le grand qui rit tout seul en a pris une. Il l\'a trempée dans du lait.']], heros: 'elsaho', depart: 400, images: ['7a', '7-casier', '7-caisses', '7-barricade', '7-debris', '7-banderole'], debris: '7-debris', passerelle: BANDEROLE,
       decor: Object.assign({ depart: 400, bouts: [['7a', 0, 1536], ['7a', 0, 1536]] }, STADE),
       caisses: [['7-casier', 800, 240, 109], ['7-caisses', 1190, 130, 180], ['7-casier', 1960, 240, 109], ['7-barricade', 2370, 300, 270, 3]],
       planches: [[1420, -250, 230], [1700, -300, 230]],
@@ -1491,7 +1560,7 @@
     },
     // ---------------- Chapitre 8 : la grande avenue, vide ----------------
     avenue: {
-      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910]], habitants: [[6, 730, 1], [7, 1135, -1], [5, 2275, -1]], heros: 'elsaho', depart: 400, images: ['8a', '8-table', '8-chariot', '8-plateaux', '8-barricade', '8-debris', '8-balcon'], debris: '8-debris', passerelle: BALCON,
+      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910], ['v', 2270, 2180, 2370]], habitants: [[6, 730, 1], [7, 1135, -1], [5, 2275, -1]], gens: [['mamie', 545, -1, 'Encore toi ? T\'as maigri. Il faut manger !', 'Et si tu croises un gabian, tu lui en mets une de ma part.']], heros: 'elsaho', depart: 400, images: ['8a', '8-table', '8-chariot', '8-plateaux', '8-barricade', '8-debris', '8-balcon'], debris: '8-debris', passerelle: BALCON,
       decor: Object.assign({ depart: 400, bouts: [['8a', 0, 1536], ['8a', 0, 1536, true]] }, CANEBIERE),
       caisses: [['8-table', 820, 250, 88], ['8-plateaux', 1200, 130, 108], ['8-chariot', 1950, 220, 68], ['8-barricade', 2380, 320, 250, 3]],
       planches: [[1400, -230, 230], [1690, -290, 230]],
@@ -1632,7 +1701,7 @@
     },
     // ---------------- Chapitre 9 : la petite place, trop normale ----------------
     pomme: {
-      id: 'pomme', soldats: [['G', 1330, 1130, 1530], ['H', 2060, 1890, 2350], ['C', 2290, 1890, 2350]], habitants: [[3, 690, 1], [2, 1210, -1]], heros: 'elsaho', depart: 400, images: ['9a', '9-voiture', '9-kiosque', '9-mur', '9-debris', '9-store'], debris: '9-debris', passerelle: STORE,
+      id: 'pomme', soldats: [['G', 1330, 1130, 1530], ['V', 1420, 1130, 1540], ['H', 2060, 1890, 2350], ['C', 2290, 1890, 2350]], habitants: [[3, 690, 1], [2, 1210, -1]], gens: [['meca', 540, -1, 'Elle est bizarre, cette place. Tout est neuf, même la poussière.', 'Fais attention à toi. On dirait que quelqu\'un t\'attend.']], heros: 'elsaho', depart: 400, images: ['9a', '9-voiture', '9-kiosque', '9-mur', '9-debris', '9-store'], debris: '9-debris', passerelle: STORE,
       decor: Object.assign({ depart: 400, bouts: [['9a', 0, 1536], ['9a', 0, 1536, true]] }, PLACE),
       caisses: [['9-voiture', 820, 290, 138], ['9-kiosque', 1560, 300, 237], ['9-mur', 2380, 320, 292, 3]],
       planches: [[1240, -220, 230], [1960, -290, 230]],
@@ -1772,7 +1841,7 @@
     },
     // ---------------- Finale : la montée vers Notre-Dame de la Garde ----------------
     montee: {
-      id: 'montee', soldats: [['H', 1200, 1020, 1300], ['G', 1760, 1550, 2060], ['C', 2010, 1550, 2060]], heros: 'elsaho', depart: 400, images: ['10a', '10d1', '10-engrenage', '10-coffre', '10-porte', '10-debris', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
+      id: 'montee', soldats: [['H', 1200, 1020, 1300], ['G', 1760, 1550, 2060], ['C', 2010, 1550, 2060], ['V', 2330, 2240, 2430]], heros: 'elsaho', depart: 400, images: ['10a', '10d1', '10-engrenage', '10-coffre', '10-porte', '10-debris', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
       decor: Object.assign({ depart: 400, bouts: [['10a', 0, 1536], ['10a', 0, 1536, true]] }, GARDE),
       caisses: [['10-coffre', 820, 170, 130], ['10-engrenage', 1330, 190, 197], ['10-coffre', 2090, 170, 130], ['10-porte', 2440, 230, 314, 3]],
       planches: [[1020, -250, 220], [1640, -290, 220], [1890, -230, 200]],

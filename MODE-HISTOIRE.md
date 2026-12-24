@@ -128,6 +128,9 @@ C'est un calcul : on ajustera en y jouant.
 
 - **Les 3 Soldats-Clés** (hallebarde, bouclier, canon) : FAIT, en version normale et élite (`js/soldats.js`, images dans `assets/Toy/Soldats`). Ils gardent 12 rues et viennent en renfort dans 7 combats de gardes. Planches qui manquent encore (facultatif) : le garde touché / à terre, le canonnier qui tire, touché / à terre.
 - **La carte de Marseille** : FAIT (`assets/histoire/carte.webp`), avec Elsaho qui marche d'une étape à l'autre.
+- **Le Gabian mécanique** : FAIT (24/12/2026), à partir du chapitre 4. Il vole, crie (« ! » rouge), puis pique. S'il rate, son bec reste planté : c'est le moment de le frapper. Code `v` dans `js/soldats.js`, image `assets/Toy/Soldats/gabian.webp`.
+- **Les 4 habitants cachés** (mamie, pizzaïolo, minot, mécanicienne) : FAIT, 8 rencontres dans les rues des chapitres 2 à 9, +10 pièces la première fois. Répliques dans `gens` (`js/histoire-scenes.js`), à corriger librement.
+- **Cinématique « L'attaque des gabians »** (chapitre 4) : FAIT. C'est un souvenir raconté par le pizzaïolo (image `4g`), car les habitants sont déjà figés quand Elsaho arrive.
 - **Les habitants figés** : FAIT, 8 habitants placés dans les rues (`assets/histoire/habitant-1` à `8`).
 - **Les 13 tenues** : deux façons de faire.
   - **Rapide :** 1 nouvelle illustration par Toy pour les menus et les dialogues, et la tenue recolorée en combat. 13 images.

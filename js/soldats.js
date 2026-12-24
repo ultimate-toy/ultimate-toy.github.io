@@ -4,6 +4,7 @@
 //  - hallebardier : longue portée, il pique ou il balaie
 //  - garde        : son bouclier arrête les coups de face
 //  - canonnier    : il tire de loin ; un coup bien placé renvoie le boulet
+//  - gabian       : goéland à ressort ; il vole, crie, puis pique. S'il rate, son bec reste planté dans le sol
 //  Chacun existe en version élite (masque ivoire) : plus solide et plus rapide.
 //  Images : assets/Toy/Soldats (découpées depuis « Images histoire/Soldats »)
 // ============================================================
@@ -17,24 +18,27 @@
     g: [{ r: [[0, 0, 170, 254, 89, 252], [172, 0, 172, 235, 90, 233], [346, 0, 171, 241, 90, 239], [519, 0, 170, 254, 89, 252]], m: [[691, 0, 166, 254, 76, 252], [859, 0, 159, 250, 73, 248], [1020, 0, 161, 255, 75, 253], [1183, 0, 160, 250, 75, 248]], a: [[1345, 0, 179, 248, 84, 246], [0, 257, 237, 242, 96, 240], [239, 257, 178, 247, 84, 245]], t: [[419, 257, 168, 227, 93, 225]] },
       { r: [[589, 257, 165, 255, 90, 253], [756, 257, 167, 237, 90, 234], [925, 257, 167, 243, 91, 241], [1094, 257, 165, 255, 90, 253]], m: [[1261, 257, 161, 256, 76, 253], [0, 515, 156, 249, 73, 247], [158, 515, 156, 254, 75, 252], [316, 515, 156, 249, 75, 247]], a: [[474, 515, 179, 251, 83, 249], [655, 515, 237, 245, 95, 243], [894, 515, 178, 251, 83, 249]], t: [[1074, 515, 172, 236, 87, 234]] }],
     c: [{ r: [[0, 0, 181, 255, 70, 253], [183, 0, 182, 244, 69, 242], [367, 0, 181, 255, 70, 253], [550, 0, 181, 255, 70, 253]], m: [[733, 0, 168, 259, 65, 257], [903, 0, 165, 255, 64, 252], [1070, 0, 167, 260, 65, 258], [1239, 0, 164, 255, 64, 252]] },
-      { r: [[0, 262, 182, 256, 76, 254], [184, 262, 181, 246, 76, 243], [367, 262, 180, 256, 74, 254], [549, 262, 181, 256, 75, 254]], m: [[732, 262, 171, 260, 72, 258], [905, 262, 168, 255, 70, 252], [1075, 262, 170, 260, 72, 258], [1247, 262, 166, 254, 70, 252]] }]
+      { r: [[0, 262, 182, 256, 76, 254], [184, 262, 181, 246, 76, 243], [367, 262, 180, 256, 74, 254], [549, 262, 181, 256, 75, 254]], m: [[732, 262, 171, 260, 72, 258], [905, 262, 168, 255, 70, 252], [1075, 262, 170, 260, 72, 258], [1247, 262, 166, 254, 70, 252]] }],
+    v: [{ r: [[0, 0, 274, 285, 138, 280], [276, 0, 276, 211, 142, 230], [554, 0, 276, 227, 143, 236]], a: [[832, 0, 255, 289, 115, 278], [1089, 0, 259, 268, 122, 240], [0, 291, 277, 212, 146, 206]], t: [[279, 291, 301, 276, 170, 251]], k: [[582, 291, 274, 178, 156, 170]] }]
   };
   // h : taille · portee : distance de frappe · arme : images de préparation (on a le temps de réagir)
   const TYPES = {
     h: { img: 'hallebardier', h: 108, pv: 18, vit: 150, portee: 165, dmg: 5, arme: 32, repos: 75 },
     g: { img: 'garde', h: 110, pv: 20, vit: 125, portee: 112, dmg: 4, arme: 26, repos: 70 },
-    c: { img: 'canonnier', h: 104, pv: 12, vit: 120, portee: 620, dmg: 5, arme: 46, repos: 105 }
+    c: { img: 'canonnier', h: 104, pv: 12, vit: 120, portee: 620, dmg: 5, arme: 46, repos: 105 },
+    v: { img: 'gabian', h: 90, pv: 14, vit: 260, portee: 340, dmg: 5, arme: 38, repos: 80, e: 0.5 } // e : taille de l'image
   };
+  const ALTITUDE = 235; // hauteur de vol du gabian : un saut suffit pour le toucher
   const REPOS = { h: [0], g: [0, 2, 1, 2], c: [0, 0, 1, 1] };
   const IMG = {};
   const image = k => { if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = `assets/Toy/Soldats/${TYPES[k].img}.webp`; } return IMG[k]; };
   const charge = () => Promise.all(Object.keys(TYPES).map(k => new Promise(ok => { const i = image(k); if (i.complete) return ok(); i.addEventListener('load', ok); i.addEventListener('error', ok); setTimeout(ok, 8000); })));
 
-  // code : 'h', 'g' ou 'c' ; en majuscule = élite. o.a / o.b : il ne sort pas de cette zone. o.ciel : il tombe du ciel
+  // code : 'h', 'g', 'c' ou 'v' (gabian) ; en majuscule = élite. o.a / o.b : il ne sort pas de cette zone. o.ciel : il tombe du ciel
   function ajoute(g, code, x, o) {
     o = o || {}; const k = code.toLowerCase(), elite = code !== k, T = TYPES[k], m = g.stage.main; image(k);
     if (!g.soldats) { g.soldats = []; g.boulets = []; g.pieces = []; }
-    const s = { id: g.soldatN = (g.soldatN || 0) + 1, k, elite, T, x, y: o.ciel ? m.y - 950 : m.y, vx: 0, vy: 0, dir: o.dir || -1, st: o.ciel ? 'tombe' : 'repos', t: 0, pas: 0, age: 0,
+    const s = { id: g.soldatN = (g.soldatN || 0) + 1, k, elite, T, x, y: o.ciel ? m.y - 950 : k === 'v' ? m.y - ALTITUDE : m.y, vx: 0, vy: 0, dir: o.dir || -1, st: o.ciel && k !== 'v' ? 'tombe' : 'repos', t: 0, pas: 0, age: 0,
       a: o.a === undefined ? m.x + 60 : o.a, b: o.b === undefined ? m.x + m.w - 60 : o.b, chez: x, pv: T.pv * (elite ? 1.5 : 1), cd: 40, vus: new Set(), rot: 0, choc: 0 };
     s.pv0 = s.pv; g.soldats.push(s); return s;
   }
@@ -50,10 +54,11 @@
     if (s.k === 'g' && face && !fort && dmg < FORT && !['frappe', 'retour', 'touche'].includes(s.st)) { // bouclier
       etat(s, 'bloque'); s.vx = dir * 170; s.choc = 6; UT.Audio.play('guard'); g.fx.spark(s.x + s.dir * 34, s.y - 60, '#ffd23f', 0.15); return;
     }
-    s.pv -= dmg; s.choc = 9; s.vx = dir * (180 + dmg * 14); s.vu = true;
+    const cloue = s.st === 'plante'; if (cloue) dmg *= 1.5; // bec planté : il ne peut rien faire
+    s.pv -= dmg; s.choc = 9; s.vx = cloue ? 0 : dir * (180 + dmg * 14); s.vu = true;
     g.fx.spark(s.x, s.y - 62, '#3fe6d2', 0.3); UT.Audio.play('hit', 0.35);
     if (qui && !g.cfg.scene && UT.Mouv.has(qui)) UT.Mouv.add(qui, UT.Mouv.MAX * 0.012 * Math.min(dmg, 10) / 5);
-    if (s.pv > 0) { if (s.st !== 'tombe') { etat(s, 'touche'); s.dir = -dir || s.dir; } return; }
+    if (s.pv > 0) { if (s.st !== 'tombe' && !cloue) { etat(s, 'touche'); s.dir = -dir || s.dir; } return; }
     // cassé : il s'envole, et ses pièces avec
     etat(s, 'ko'); s.vx = dir * 420; s.vy = -620; s.sens = dir || 1; s.dir = -s.sens; UT.Audio.play('ko'); g.shake(7);
     for (let i = 0; i < 5; i++) g.pieces.push({ n: i ? i % 2 : 2, x: s.x, y: s.y - 60, vx: dir * 90 + (Math.random() - 0.5) * 620, vy: -380 - Math.random() * 420, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.5, t: 0 });
@@ -72,6 +77,47 @@
     UT.Audio.play('beam'); g.shake(3); g.fx.dust(s.x + s.dir * 60, s.y - 60, s.dir, 0.7); s.vx = -s.dir * 170;
   }
 
+  // ---------------- Le gabian mécanique ----------------
+  function vole(s, g, C, m) {
+    const T = s.T, haut = m.y - ALTITUDE + Math.sin((s.age + s.id * 40) * 0.05) * 9;
+    let bas = m.y; for (const p of g.stage.platforms) if (p.solid && p !== m && s.x > p.x && s.x < p.x + p.w && p.y > s.y - 20 && p.y < bas) bas = p.y; // il peut se planter dans une caisse
+    let v = null, bd = 1e9; for (const f of C) { const d = Math.abs(f.x - s.x); if (d < bd) { bd = d; v = f; } }
+    const dx = v ? v.x - s.x : 0, ax = Math.abs(dx), loin = !v || (g.cfg.scene && (v.x < s.a - 620 || v.x > s.b + 620));
+    const monte = () => { s.vy += clamp(clamp((haut - s.y) * 3.4, -460, 420) - s.vy, -45, 45); };
+    if (g.cine) { // une cinématique : les gabians proches s'en vont, les autres attendent
+      if (v && ax < 1100 && s.vu) { s.mort = true; g.fx.dust(s.x, s.y - 40, 0, 1.6); }
+      if (s.st !== 'repos') etat(s, 'repos'); s.vx *= 0.9; monte();
+    } else if (s.st === 'touche') { s.vx *= 0.92; s.vy *= 0.9; if (s.t > 22) { etat(s, 'repos'); s.cd = Math.max(s.cd, 24); } }
+    else if (s.st === 'plante') {
+      s.vx = 0; s.vy = s.y < bas ? s.vy + 40 : 0; if (s.t > (s.sonne ? 105 : 68)) { etat(s, 'retour'); s.sonne = false; UT.Audio.play('jump'); }
+    } else if (s.st === 'arme') { // il crie, bec ouvert : c'est le moment de bouger
+      s.vx *= 0.85; monte(); if (v && s.t < T.arme - 10) { s.dir = Math.sign(dx) || s.dir; s.vise = [v.x, v.y - 50]; }
+      if (s.t >= T.arme * (s.elite ? 0.8 : 1)) {
+        const c = s.vise || [s.x + s.dir * 150, m.y], qx = c[0] - s.x, qy = Math.max(60, c[1] - (s.y - 45), Math.abs(qx) * 0.55), n = Math.hypot(qx, qy), k = s.elite ? 1060 : 920;
+        s.vx = qx / n * k; s.vy = qy / n * k; if (Math.abs(qx) > 20) s.dir = Math.sign(qx); etat(s, 'frappe'); UT.Audio.play('dash');
+      }
+    } else if (s.st === 'frappe') {
+      for (const f of C) {
+        if (Math.abs(f.x - s.x) > 60 || Math.abs(f.centerY - (s.y - 45)) > 78) continue;
+        const r = frappe(s, g, f, T.dmg + (s.elite ? 1 : 0), 420, Math.sign(s.vx) || s.dir);
+        if (r === 'parry' || r === 'counter') { etat(s, 'plante'); s.sonne = true; s.vy = 0; break; }
+        if (r) { etat(s, 'retour'); s.vy = -260; s.vx *= -0.25; break; }
+      }
+      if (s.st === 'frappe' && s.y + s.vy / 60 >= bas) { s.y = bas; s.vx = s.vy = 0; etat(s, 'plante'); g.shake(5); g.fx.dust(s.x + s.dir * 30, bas, s.dir, 1); UT.Audio.play('guard'); }
+    } else {
+      monte(); if (s.st === 'retour' && Math.abs(haut - s.y) < 34) { etat(s, 'repos'); s.cd = T.repos * (s.elite ? 0.75 : 1) + (s.id * 13) % 30; }
+      if (!loin && !s.vu && ax < 640) { s.vu = true; s.alerte = 40; UT.Audio.play('hover'); }
+      if (s.alerte > 0) s.alerte--;
+      let veut;
+      if (s.vu && !loin) { s.dir = Math.sign(dx) || s.dir; veut = clamp((v.x - s.dir * 210 - s.x) * 2.2, -T.vit, T.vit); } // il tourne autour de sa cible
+      else { veut = clamp((s.chez + Math.sin(s.age * 0.012 + s.id) * 130 - s.x) * 1.5, -110, 110); if (Math.abs(veut) > 25) s.dir = Math.sign(veut); }
+      s.vx += clamp(veut - s.vx, -16, 16);
+      if (s.st === 'repos' && s.vu && !loin && s.cd <= 0 && ax < T.portee && s.y > m.y - ALTITUDE - 90 && !(g.sdTour > g.frame)) { etat(s, 'arme'); s.vise = null; g.sdTour = g.frame + 38; UT.Audio.play('whip'); }
+      for (const q of g.soldats) if (q !== s && q.k === 'v' && q.st !== 'ko' && Math.abs(q.x - s.x) < 110) s.x += (s.x === q.x ? (s.id > q.id ? 1 : -1) : Math.sign(s.x - q.x)) * 1.6;
+    }
+    s.x = clamp(s.x + s.vx / 60, s.a, s.b); s.y = Math.min(bas, s.y + s.vy / 60);
+  }
+
   function step(g) {
     const L = g.soldats; if (!L) return;
     const m = g.stage.main, C = cibles(g), fin = g.ending > 0;
@@ -85,6 +131,7 @@
         s.x = clamp(s.x, m.x - 80, m.x + m.w + 80); if (s.pose && s.t - s.pose > 70) s.mort = true;
         continue;
       }
+      if (s.k === 'v') { vole(s, g, C, m); recoit(s, g); continue; }
       if (!sol) s.vy += 2400 / 60;
       s.x = clamp(s.x + s.vx / 60, s.a, s.b); s.y = Math.min(m.y, s.y + s.vy / 60); if (s.y >= m.y) s.vy = 0;
       if (s.st === 'tombe') { if (s.y >= m.y) { etat(s, 'repos'); s.cd = 45; g.shake(6); g.fx.dust(s.x, m.y, 0, 1.4); UT.Audio.play('land'); } }
@@ -122,7 +169,7 @@
           if (Math.abs(s.vx) > 22) s.pas += Math.abs(s.vx) / 130; s.marche = Math.abs(s.vx) > 22;
         }
         // ils ne se marchent pas dessus
-        for (const q of L) if (q !== s && q.st !== 'ko' && Math.abs(q.x - s.x) < 62) s.x = clamp(s.x + (s.x === q.x ? (s.id > q.id ? 1 : -1) : Math.sign(s.x - q.x)) * 1.2, s.a, s.b);
+        for (const q of L) if (q !== s && q.k !== 'v' && q.st !== 'ko' && Math.abs(q.x - s.x) < 62) s.x = clamp(s.x + (s.x === q.x ? (s.id > q.id ? 1 : -1) : Math.sign(s.x - q.x)) * 1.2, s.a, s.b);
       }
       recoit(s, g);
     }
@@ -172,7 +219,11 @@
 
   // ---------------- Dessin ----------------
   function cas(s) {
-    const K = CASES[s.k][s.elite ? 1 : 0], c = (n, i) => K[n][i % K[n].length];
+    const K = CASES[s.k][s.elite ? 1 : 0] || CASES[s.k][0], c = (n, i) => K[n][i % K[n].length];
+    if (s.k === 'v' && s.st !== 'ko') {
+      const i = ['arme', 'frappe', 'plante'].indexOf(s.st); if (i >= 0) return K.a[i]; if (s.st === 'touche') return K.t[0];
+      return K.r[[0, 1, 2, 1][Math.floor((s.age + s.id * 5) / (s.st === 'retour' || s.vy < -80 ? 4 : 7)) % 4]];
+    }
     if (s.st === 'ko') return s.pose && K.k ? K.k[0] : K.t ? c('t', K.t.length - 1) : K.r[1];
     if (s.st === 'touche') return K.t ? K.t[0] : K.r[1];
     if (s.st === 'bloque') return K.t[0];
@@ -184,7 +235,7 @@
   // une pose, pieds en (x, y) ; aussi utilisé par la carte du mode Histoire
   function pose(ctx, s, x, y, o) {
     const im = image(s.k); if (!im.complete || !im.naturalWidth) return; o = o || {};
-    const c = cas(s), e = s.T.h / 250;
+    const c = cas(s), e = s.T.e || s.T.h / 250;
     ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale(s.dir * e * (o.sx || 1), e * (o.sy || 1));
     ctx.drawImage(im, c[0], c[1], c[2], c[3], -c[4], -c[5], c[2], c[3]); ctx.restore();
   }
@@ -197,7 +248,7 @@
       const o = { sx: 1, sy: 1, rot: 0 }; let x = s.x, y = s.y;
       if (s.choc > 0) x += Math.sin(s.choc * 2.4) * s.choc * 0.7;
       if (s.st === 'ko') {
-        if (!s.pose) { o.rot = s.sens * Math.min(1.5, s.t * 0.06); y -= 20; } else if (s.k !== 'h') { o.rot = s.sens * 1.45; y -= 24; }
+        if (!s.pose) { o.rot = s.sens * Math.min(1.5, s.t * 0.06); y -= 20; } else if (!CASES[s.k][0].k) { o.rot = s.sens * 1.45; y -= 24; }
       } else if (s.st === 'touche') o.rot = -s.dir * 0.16 * (1 - s.t / 20);
       else if (s.st === 'arme') { const k = s.t / s.T.arme; x += Math.sin(s.t * 1.6) * 1.8 * k - s.dir * 7 * k; o.sy = 1 - 0.05 * k; }
       else if (s.st === 'frappe') { const k = Math.max(0, 1 - s.t / 7); x += s.dir * (s.k === 'c' ? -13 : 9) * k; o.sx = 1 + 0.08 * k; }
@@ -206,11 +257,11 @@
       else y -= Math.abs(Math.sin(s.pas * 0.26)) * 3;
       pose(ctx, s, x, y, o);
       if (s.st === 'arme' || s.alerte > 0) { // « ! » : il va frapper (rouge) ou il vient de nous voir (jaune)
-        const yy = s.y - s.T.h - 32, k = 1 + 0.25 * Math.max(0, 1 - s.t / 8); ctx.save(); ctx.translate(s.x, yy); ctx.scale(k, k); ctx.rotate(0.08);
+        const yy = s.y - s.T.h - (s.k === 'v' ? 86 : 32), k = 1 + 0.25 * Math.max(0, 1 - s.t / 8); ctx.save(); ctx.translate(s.x, yy); ctx.scale(k, k); ctx.rotate(0.08);
         ctx.font = '400 40px "Lilita One", "Arial Black", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.strokeText('!', 0, 0);
         ctx.fillStyle = s.st === 'arme' ? '#ff3d5a' : '#ffd23f'; ctx.fillText('!', 0, 0); ctx.restore();
       } else if (s.pv < s.pv0 && s.st !== 'ko') { // petite barre de vie
-        const w = 58, yy = s.y - s.T.h - 22; ctx.fillStyle = INK; ctx.fillRect(s.x - w / 2 - 3, yy - 3, w + 6, 12); ctx.fillStyle = '#ff5a3c'; ctx.fillRect(s.x - w / 2, yy, w * Math.max(0, s.pv / s.pv0), 6);
+        const w = 58, yy = s.y - s.T.h - (s.k !== 'v' ? 22 : s.st === 'plante' ? 34 : 66); ctx.fillStyle = INK; ctx.fillRect(s.x - w / 2 - 3, yy - 3, w + 6, 12); ctx.fillStyle = '#ff5a3c'; ctx.fillRect(s.x - w / 2, yy, w * Math.max(0, s.pv / s.pv0), 6);
       }
     }
     for (const p of g.pieces) { // clé, ressorts et boulons

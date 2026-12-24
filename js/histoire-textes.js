@@ -14,7 +14,7 @@
 window.UT = window.UT || {};
 
 // personnages qui parlent mais ne se battent pas (image dans assets/histoire)
-UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } } };
+UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } } }; // cadre : [x, y, taille] de sa tête dans l'image
 UT.HISTOIRE = [
   // ---------------- PROLOGUE ----------------
   {
@@ -390,7 +390,7 @@ UT.HISTOIRE = [
     combats: [
       {
         id: 'c4a', titre: 'La garde royale', but: 'Bats les deux gardes du roi.', equipes: true, allie: true, joue: ['elsaho', 'tkn'], vies: 2,
-        contre: [{ c: 'branlyx', copie: true, niv: 2 }, { c: 'nasta', copie: true, niv: 2 }], soldats: ['g', 'h', 'c'],
+        contre: [{ c: 'branlyx', copie: true, niv: 2 }, { c: 'nasta', copie: true, niv: 2 }], soldats: ['g', 'v', 'h', 'c'],
         scene: 'port', entree: 'gardes',
         apres: [
           ['tkn', 'Deux gardes à terre. Je note : légitime défense.'],
@@ -960,7 +960,7 @@ UT.HISTOIRE = [
       },
       {
         id: 'c9e', titre: 'Dans son dos', but: 'Elsaho est parti seul. Bats ceux qui le suivent !', nuit: true, equipes: true, allie: true, joue: ['nasta', 'tyzus'], vies: 2, jauge: true,
-        contre: [{ c: 'yohan', copie: true, niv: 3 }, { c: 'dadil', copie: true, niv: 2 }], soldats: ['H', 'C', 'G'], fond: '9b',
+        contre: [{ c: 'yohan', copie: true, niv: 3 }, { c: 'dadil', copie: true, niv: 2 }], soldats: ['H', 'V', 'C', 'G'], fond: '9b',
         avant: [
           ['', 'La nuit tombe. Ceux qui sont restés dorment sur la place. Elsaho se lève sans faire de bruit.'],
           ['tyzus', 'Zzzz… Prends-le. Zzzz…'],
@@ -1000,7 +1000,7 @@ UT.HISTOIRE = [
     combats: [
       {
         id: 'c10a', titre: 'La garde royale', but: 'Bats les deux gardes devant la basilique.', equipes: true, joue: ['elsaho'], vies: 3,
-        contre: [{ c: 'mtn', copie: true, niv: 2 }, { c: 'bena', copie: true, niv: 1 }], soldats: ['G', 'H', 'C'], lieu: '_parvis', images: ['10a'], fond: '10a',
+        contre: [{ c: 'mtn', copie: true, niv: 2 }, { c: 'bena', copie: true, niv: 1 }], soldats: ['G', 'V', 'H', 'C'], lieu: '_parvis', images: ['10a'], fond: '10a',
         scene: 'montee', entree: 'parvis',
         apres: [
           ['copie:mtn', 'LE CRÉATEUR. PEUT. ENTRER.'],
