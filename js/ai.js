@@ -11,6 +11,7 @@
     renvoi: [0, 0.03, 0.08, 0.16, 0.28, 0.4], // renvoie un projectile (Bena, Yac6, Nadir)
     punish: [0, 0, 0.3, 0.6, 0.85, 0.97],  // punit les attaques ratées
     combo: [0, 0.05, 0.3, 0.6, 0.85, 0.95],
+    serie: [0, 0.3, 0.5, 0.66, 0.8, 0.9],  // continue sa série de coups
     edge: [0, 0, 0.2, 0.45, 0.7, 0.9],     // garde du bord
     lead: [0, 0, 4, 8, 11, 14],            // anticipation de la position (images)
     mistake: [0, 0.12, 0.06, 0.03, 0.01, 0]
@@ -119,6 +120,14 @@
         this.h[faceT] = true; this.tap('attack'); if (this.h.attack) this.lourdT = this.lourdD = 110; return;
       }
 
+      // -------- Série : son coup a porté, il continue jusqu'au quatrième --------
+      if (me.touOK && me.state === 'attack' && t === me.touV && t.serA === me.id && t.serN > 0 && t.serN < 4) {
+        if (this.serVu !== t.serF) { this.serVu = t.serF; this.serOK = Math.random() < this.serie; this.serK = Math.random(); }
+        if (this.serOK && !UT.peutEnchainer(me) || this.serOK && me.touN === this.enchVu) {
+          if (me.buf.attack <= 1) { if (t.serN === 3) this.h[this.serK < 0.5 ? faceT : this.serK < 0.7 ? 'up' : 'down'] = this.serK < 0.8; this.tap('attack'); }
+          return;
+        }
+      }
       // -------- Enchaînement : son coup a porté, il lance une spéciale aussitôt --------
       if (UT.peutEnchainer(me) && me.touN !== this.enchVu && t === me.touV) {
         this.enchVu = me.touN;

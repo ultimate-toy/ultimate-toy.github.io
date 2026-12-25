@@ -720,13 +720,14 @@
   // Applique la vitesse et la force du Toy aux attaques classiques.
   // La stat Vitesse règle la vitesse des coups : un Toy rapide enchaîne mieux, un Toy lent laisse plus de temps pour répondre.
   function scaleMove(m, c) {
-    const sm = 1 / UT.hitSpeed(c.stats.vit), S = n => Math.max(1, Math.round(n * sm));
+    const sm = 1 / UT.vitCoups(c.stats.vit), S = n => Math.max(1, Math.round(n * sm));
     m.total = S(m.total);
     m.kf = m.kf.map(([f, p, r]) => [f === 0 ? 0 : S(f), p, r || 0]);
     m.hits = m.hits.map(h => Object.assign({}, h, { f: [S(h.f[0]), S(h.f[1])], dmg: h.dmg * c.dmgMul, kb: h.kb * c.kbMul }));
     if (m.vel) m.vel = m.vel.map(v => Object.assign({}, v, { f: [S(v.f[0]), S(v.f[1])] }));
     if (m.chainWin) m.chainWin = [S(m.chainWin[0]), S(m.chainWin[1])];
     if (m.landLag) m.landLag = S(m.landLag);
+    if (/^jab[12]$/.test(m.id)) { m.total = Math.max(14, m.total); m.kf[m.kf.length - 1][0] = m.total; } // assez long pour que la touche maintenue ait le temps de compter
     return m;
   }
 
@@ -1031,13 +1032,14 @@
   // Toyran transformé : encore plus fort, surtout en spécial (mêmes PV, pour ne pas changer sa vie en plein combat)
   UT.FORM_STATS = { toyran_t: { pv: 95, vit: 95, atk: 105, def: 105, atkSpe: 130, defSpe: 105 },
     yac6_golem: { pv: 95, vit: 30, atk: 110, def: 115, atkSpe: 110, defSpe: 115 } }; // Yac6 en golem de bois (son Toy Mouv, 20 s) : costaud mais très lent
-  // Équilibrage fin, mesuré sur des matchs de bots (25/12, après les nouvelles attaques et le saut unique en l'air) : dégâts donnés × eq, dégâts reçus ÷ eq. 1 = neutre. [donnés, reçus] pour régler les deux à part.
+  // Équilibrage fin, mesuré sur des matchs de bots (25/12, avec la série de quatre coups) : dégâts donnés × eq, dégâts reçus ÷ eq. 1 = neutre. [donnés, reçus] pour régler les deux à part.
   // À refaire si on change les stats ou la vitesse des coups.
-  UT.EQ = { banane: 0.96, yac6: [1.1, 0.93], elsaho: 1.07, ngako: 1.04, mtn: 0.84, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.18, yohan: 1.03, bena: 1, tkn: 0.96 };
+  UT.EQ = { banane: 1.015, yac6: [1.23, 1.04], elsaho: 1.045, ngako: 1, mtn: 0.83, tyzus: [1.22, 1.03], branlyx: 1.05, toumi: 1.07, nasta: 1.03, dadil: 1.14, yohan: 1, bena: 1.11, tkn: 0.96 };
   UT.eq = (id, i) => { const e = UT.EQ[id] || 1; return e.length ? e[i] : e; };
   const HP_BASE = 150;
   UT.STAT_KEYS = [['pv', 'PV'], ['vit', 'Vitesse'], ['atk', 'Attaque'], ['def', 'Défense'], ['atkSpe', 'Attaque Spé'], ['defSpe', 'Défense Spé']];
-  UT.hitSpeed = s => 0.5 + 0.5 * s / 80;      // 80 → ×1 ; 110 → coups 19 % plus rapides ; 60 → 12 % plus lents
+  UT.vitCoups = s => Math.max(0.72, Math.min(1.4, s / 80)); // coups classiques : 80 → ×1 ; 110 → 38 % plus rapides ; 60 → 25 % plus lents
+  UT.hitSpeed = s => 0.5 + 0.5 * s / 80;      // attaques spéciales et coup lourd : 80 → ×1 ; 110 → coups 19 % plus rapides ; 60 → 12 % plus lents
   UT.atkMul = s => 0.6 + 0.4 * s / 80;        // 80 → ×1 ; 110 → ×1.15 ; 60 → ×0.9
   UT.defMul = s => 1 / (0.6 + 0.4 * s / 80);  // 80 → ×1 ; 100 → ×0.91 dégâts reçus ; 60 → ×1.11
   UT.hpFromStat = s => Math.round(HP_BASE * (0.4 + 0.6 * s / 80)); // 65 → 133 PV ; 100 → 173 PV

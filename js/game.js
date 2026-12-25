@@ -112,16 +112,23 @@
       // formStats : stats d'une autre forme (Toyran transformé)
       const sa = a && (a.formStats || (a.ch && a.ch.stats)), sv = v.formStats || (v.ch && v.ch.stats);
       const pouv = UT.Pouvoirs.force(a, v, h, this, isProj);
-      const dmg = h.dmg * pouv * this.mods.dmg * (sa ? UT.atkMul(spe ? sa.atkSpe : sa.atk) : 1) * (sv ? UT.defMul(spe ? sv.defSpe : sv.def) : 1) * (a ? UT.eq(a.charId, 0) : 1) / UT.eq(v.charId, 1);
+      const serie = UT.Serie.compte(a, v, this, isProj); // 1 à 3 : l'ennemi reste tout près ; 4 : il s'envole ; 0 : autre attaque
+      const dmg = h.dmg * (serie === 2 || serie === 3 ? UT.Serie.suite : 1) * pouv * this.mods.dmg * (sa ? UT.atkMul(spe ? sa.atkSpe : sa.atk) : 1) * (sv ? UT.defMul(spe ? sv.defSpe : sv.def) : 1) * (a ? UT.eq(a.charId, 0) : 1) / UT.eq(v.charId, 1);
       const wasStun = v.state === 'hitstun' || v.state === 'tumble' || v.state === 'down';
       v.damage = Math.min(h.doux ? Math.max(v.damage, UT.MAX_HP - 1) : UT.MAX_HP, v.damage + dmg * UT.MAX_HP / UT.maxHpOf(v));
       let launch = h.fixed ? h.kb : (h.kb + h.kg * v.damage * 1.5) * (100 / v.ch.weight) * this.mods.kb * (v.golemT > 0 ? 0.8 : 1);
+      if (serie === 4) launch = Math.max(launch * 1.1, UT.Serie.recul);
+      const tenu = serie > 0 && serie < 4 && v.damage < UT.MAX_HP; // le coup qui met K.O. garde toute sa force
+      if (tenu) launch = 160;
       const ang = h.ang * Math.PI / 180;
+      const vol = h.volee && v.state === 'hitstun' && Math.abs(v.vx) > launch ? [v.vx, v.vy, v.hitstun] : null; // les pigeons d'Unity n'arrêtent pas un ennemi qui recule déjà
       v.vx = Math.cos(ang) * dir * launch;
       v.vy = -Math.sin(ang) * launch;
       if (v.grounded && v.vy > 0) v.vy = -Math.abs(v.vy) * 0.6;
+      if (tenu) UT.Serie.retient(a, v, dir);
       if (v.vy < 0) { v.grounded = false; v.y -= 2; }
-      v.hitstun = Math.max(8, Math.round(launch * 0.021 + 3));
+      v.hitstun = tenu ? UT.Serie.etourdi(a) : Math.max(8, Math.round(launch * 0.021 + 3));
+      if (vol) { v.vx = vol[0]; v.vy = vol[1]; v.hitstun = Math.max(v.hitstun, vol[2]); }
       v.move = null; v.fastFall = false; v.airDodgeOK = true; v.floatT = 0;
       v.setState(launch > 1150 ? 'tumble' : 'hitstun');
       v.stateT = 0;

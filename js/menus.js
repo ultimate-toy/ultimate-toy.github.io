@@ -915,7 +915,7 @@
 
   // les 6 stats d'un Toy : barre + valeur (80 = moyen) et PV réels en combat
   function statsHTML(c) {
-    const st = c.stats || {}, hs = Math.round((UT.hitSpeed(st.vit || 80) - 1) * 100);
+    const st = c.stats || {}, hs = Math.round((UT.vitCoups(st.vit || 80) - 1) * 100);
     const rows = UT.STAT_KEYS.map(([k, lb]) => {
       const v = st[k] || 0, tier = v >= 95 ? 'hi' : v < 70 ? 'lo' : 'mid';
       return `<div class="stat s-${k} ${tier}"><span class="sl">${lb}</span><i><b style="width:${Math.min(100, v / 120 * 100)}%"></b></i><span class="sv">${v}</span></div>`;
@@ -970,6 +970,7 @@
     info.appendChild(el('div', 'panel', statsHTML(c)));
     info.appendChild(el('div', 'panel movelist', `<h4>Attaques</h4>
       <b>Attaque classique :</b> au sol, en l'air, à droite / à gauche, haut, bas (glissade en courant + bas)<br>
+      <b>Série :</b> trois coups gardent l'ennemi tout près, le quatrième l'envoie plus loin<br>
       <b>Enchaînement :</b> un coup qui touche, puis SPÉ tout de suite<br>
       <b>Marque :</b> trois coups de suite, et le quatrième déclenche son effet<br>
       ${UT.nomPouvoir(c)}${c.id === 'nasta' ? '<b>Attaque maintenue :</b> Brique de Lait <small class="tech">il boit, sa jauge de Toy Mouv monte</small><br>' : ''}${c.lourd ? `<b>Coup lourd :</b> ${c.lourd} <small class="tech">${c.id === 'nasta' ? 'une direction + attaque maintenue' : 'garde attaque appuyé, puis lâche'}</small><br>` : ''}<b>Spé neutre :</b> ${UT.nomSpe(c, 'nspec')}<br><b>Spé côté :</b> ${UT.nomSpe(c, 'sspec')}<br>

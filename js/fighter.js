@@ -142,6 +142,7 @@
       if (this.flashT > 0) this.flashT--;
       if (this.dropT > 0) this.dropT--;
       if (this.trail > 0) this.trail--;
+      if (this.pousT > 0) this.pousT--;
       if (this.comboT > 0 && --this.comboT === 0) this.combo = 0;
       if (this.emoteT > 0) this.emoteT--;
       if (this.bugT > 0) this.bugT--;
@@ -166,7 +167,7 @@
       if (--this.blinkT < 0) this.blinkT = 150 + Math.random() * 150;
 
       this.noGrav = false;
-      if (this.statueT > 0 || this.rireT > 0 || this.toileT > 0) { this.vx = 0; this.vy = 0; this.noGrav = true; } // une figurine reste où elle est
+      if (this.statueT > 0 || this.rireT > 0 || this.toileT > 0) { this.vx = this.pousT > 0 ? approach(this.vx, 0, 2500 * DT) : 0; this.vy = 0; this.noGrav = true; } // une figurine reste où elle est
       if (this.floatT > 0) {
         this.floatT--;
         const anyIn = this.dirX() || this.pr.jump || this.pr.attack || this.pr.special || this.pr.down || this.buf.tap;
@@ -347,7 +348,7 @@
       if (!m) return;
       this.state = 'attack'; this.stateT = 0;
       this.move = m; this.moveT = 0; this.pace = 0;
-      this.hitSet = new Set();
+      this.hitSet = new Set(); this.touOK = false;
       this.buf.attack = 0; this.buf.special = 0;
       UT.Pouvoirs.lance(this, id, g);
       if (m.cd || m.repos) this.cd[id] = m.cd || m.repos;
@@ -441,8 +442,9 @@
       if (m.dust && f % 3 === 0 && this.grounded) g.fx.dust(this.x - this.facing * 20, this.y, -this.facing, 0.6);
       if (m.onFrame) m.onFrame(this, g, f);
       if (this.state !== 'attack' || this.move !== m) return;
+      if (UT.Serie.continue(this, g)) return;
       // enchaînement (combo de jab)
-      if (m.chain && this.buf.attack > 0 && f >= m.chainWin[0] && f <= m.chainWin[1] && this.grounded) {
+      if (m.chain && !UT.Serie.encours(this) && this.buf.attack > 0 && f >= m.chainWin[0] && f <= m.chainWin[1] && this.grounded) {
         const dx = this.dirX(), dy = this.dirY();
         if (dx && dx !== this.facing) { this.facing = dx; this.startMove('ftilt', g); }
         else if (dy < 0) this.startMove('utilt', g);

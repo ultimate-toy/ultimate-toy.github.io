@@ -392,6 +392,12 @@
       D(ctx, pa, x, mn.y - 34 - hop * (70 + (i % 3) * 45), 84 * k, { flip: way, rot: Math.sin(w * 2) * 0.2, sy: 0.88 + hop * 0.2, alpha: 0.9 });
     }
   }
+  // commandes inversées par Dadil : une spirale qui tourne à l'envers, et trois parasites qui courent autour de l'ennemi
+  function envers(ctx, f, g) {
+    const t = g.frame, a = Math.min(1, f.bugT / 20), sp = M.fx('dadil', 1), pa = M.fx('dadil', 2), D = UT.Sprites.drawVfx;
+    if (sp) D(ctx, sp, f.x, f.centerY, 190 + Math.sin(t * 0.12) * 10, { rot: -t * 0.07, alpha: 0.85 * a });
+    if (pa) for (let i = 0; i < 3; i++) { const w = -t * 0.06 + i * Math.PI * 2 / 3; D(ctx, pa, f.x + Math.cos(w) * 88, f.centerY + Math.sin(w) * 62, 40, { flip: Math.sin(w) > 0 ? 1 : -1, rot: Math.sin(t * 0.2 + i) * 0.25, alpha: a }); }
+  }
   // par-dessus les Toys : étoiles au-dessus d'un ennemi sonné, puis le parasite accroché à lui
   function drawFront(ctx, g) {
     drawBlind(ctx, g);
@@ -1028,7 +1034,7 @@
   const LT = { sort: 12, vide: 84, total: 104, gain: 0.3 };
   const NA = UT.CHARS.nasta.moves, soif = (me, g) => me.isBot ? me.stateT < (me.petT || 0) && !UT.cible(g, me, me.x, me.centerY, 190) : me.in.attack;
   NA.jab1 = Object.assign({}, NA.jab1, { onFrame(me, g, f) {
-    if (f === 13 && !me.isBot && me.in.attack && !me.dirX() && !me.dirY() && me.grounded && M.has(me) && me.mouvG < MAX) me.startMove('boit', g);
+    if (f === Math.min(13, me.move.total - 1) && !me.isBot && me.in.attack && !me.dirX() && !me.dirY() && me.grounded && M.has(me) && me.mouvG < MAX) me.startMove('boit', g);
   } });
   NA.boit = { id: 'boit', total: LT.total, kf: [[0, 'castWind'], [LT.sort, 'cast'], [LT.vide, 'cast'], [LT.total, 'idle']], hits: [],
     pose: f => ['taunt', f < LT.sort ? 2 : f < LT.vide ? ((f - LT.sort) % 28 < 21 ? 3 : 4) : f < LT.total - 8 ? 5 : 6],
@@ -1561,7 +1567,8 @@
           if (fr) UT.Sprites.drawVfx(ctx, fr, f.x, f.centerY, 205 + Math.sin(g.frame * 0.15) * 8, { rot: g.frame * 0.025, alpha: Math.min(1, f.charmT / 20) });
         }
         // marque sur les ennemis touchés : elle tourne tant que l'effet dure
-        if (f.bugT > 0) {
+        if (f.bugT > 0 && f.paraT > 0) envers(ctx, f, g); // touches inversées par Dadil : sa spirale et ses parasites, pas la marque d'Elsaho
+        else if (f.bugT > 0) {
           const fr = M.fx('elsaho', 3);
           if (fr) UT.Sprites.drawVfx(ctx, fr, f.x, f.centerY, 200, { rot: g.frame * 0.05, alpha: Math.min(1, f.bugT / 20) });
         }

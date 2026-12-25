@@ -4,6 +4,7 @@
 //  2. Petits pouvoirs : chaque Toy (sauf Toyran) a un avantage discret, toujours actif. f.pouv : son compteur, envoyé aux invités en ligne.
 //  3. Mélanges : ballon + portail, éclair + lait, chiot + pigeons, projectile + mousse, projectile + piège de toile.
 //  4. Marque : trois coups de suite, et le quatrième déclenche un effet.
+//  5. Série : les trois premiers coups gardent l'ennemi tout près, le quatrième l'envoie. Le rythme suit la vitesse du Toy.
 //  En ligne, tout se calcule chez l'hôte : les invités ne reçoivent que les effets et f.pouv.
 // ============================================================
 (function () {
@@ -16,8 +17,46 @@
   // un coup vient de porter : on retient quand, et sur qui
   function porte(a, v) {
     if (a.state !== 'attack' || !a.move || !RAPIDE.test(a.move.id)) return;
-    a.touF = a.moveT; a.touV = v; a.touN = (a.touN || 0) + 1;
+    a.touF = a.moveT; a.touV = v; a.touN = (a.touN || 0) + 1; a.touOK = true;
   }
+
+  // ---------------- 5. La série ----------------
+  // v.serN : coups reçus de suite, v.serA : numéro du Toy qui frappe, v.serF : image du dernier coup
+  const lent = a => (1 / UT.vitCoups(a.ch.stats.vit)) * (a.golemT > 0 ? 1.3 : 1);
+  UT.Serie = {
+    recul: 800, suite: 0.7, // recul minimal du 4e coup ; force des 2e et 3e coups
+    compte(a, v, g, proj) {
+      if (a && a !== v && a.serA === v.id) a.serN = 0; // celui qui subissait la série vient de rendre un coup
+      const m = g.stage.main, bord = v.x < m.x - 10 || v.x > m.x + m.w + 10 || v.y > m.y + 30; // hors du terrain : le recul normal, pour pouvoir l'expulser
+      if (!a || a === v || proj || bord || a.state !== 'attack' || !a.move || !RAPIDE.test(a.move.id) || (a.move.id === 'dair' && !v.grounded)) { v.serN = 0; return 0; }
+      v.serN = v.serA === a.id && v.serN > 0 && v.serN < 4 && g.frame - v.serF <= 60 ? v.serN + 1 : 1;
+      v.serA = a.id; v.serF = g.frame;
+      return v.serN;
+    },
+    retient(a, v, dir) { // à peine poussé : il reste à portée du coup suivant
+      const pres = clamp((62 - (v.x - a.x) * dir) * 11, 0, 480); // trop collés : il est écarté juste assez pour que le coup suivant porte
+      if (v.grounded) { v.vx = dir * (70 + pres); v.vy = 0; return; }
+      if (a.grounded) { v.vx = dir * (60 + pres * 0.5); v.vy = -140; return; }
+      a.vy = Math.min(a.vy, -190); v.vy = a.vy; v.vx = a.vx * 0.9 + dir * pres * 0.4; // en l'air, ils restent ensemble
+    },
+    encours: f => !!(f.touOK && f.touV && f.touV.serA === f.id && f.touV.serN > 0 && f.touV.serN < 4),
+    etourdi: a => Math.round(11 * lent(a)) + (a.grounded ? 10 : 16), // juste assez long pour que le coup suivant du même Toy arrive
+    // ATTAQUE pendant un coup qui vient de porter : le suivant part sans attendre la fin
+    continue(f, g) {
+      const v = f.touV;
+      if (!(f.buf.attack > 0) || !UT.Serie.encours(f) || f.moveT < f.touF + Math.max(2, Math.round(3 * lent(f)))) return false;
+      if (!f.grounded) { if (!f.move.air) return false; f.startAirAttack(g); return true; }
+      const dx = f.dirX(), dy = f.dirY(), id = f.move.id;
+      if (dx) f.facing = dx;
+      const ecart = (v.x - f.x) * f.facing;
+      if (dy < 0) f.startMove('utilt', g);
+      else if (dy > 0) f.startMove('dtilt', g);
+      else if (v.serN === 3) f.startMove(dx ? 'ftilt' : 'jab3', g);
+      else f.startMove(id === 'jab1' ? 'jab2' : 'jab1', g);
+      if (ecart > 58) f.vx = f.facing * Math.min(460, (ecart - 58) * 11); // un petit pas pour rester au contact
+      return true;
+    }
+  };
   UT.peutEnchainer = f => !!(f.touV && f.state === 'attack' && f.move && RAPIDE.test(f.move.id) && f.moveT - f.touF <= FENETRE && !(f.cd.ench > 0));
   // appelé à chaque image d'une attaque ; true = la spéciale est partie
   UT.enchaine = function (f, g) {
@@ -228,7 +267,7 @@
     if (a.marqA === v.id) a.marqN = 0; // celui qui se faisait marquer a rendu un coup
     if (!EFFET[a.charId] || h.volee || h.doux || h.mouv || v.damage >= UT.MAX_HP || v.cd.marq > 0) return;
     if (v.marqA !== a.id) { v.marqA = a.id; v.marqN = 0; }
-    if (g.frame - (v.marqF || -999) < MQ.ecart && v.marqN) return; // une attaque à plusieurs touches ne compte pas dix fois
+    if (g.frame - (v.marqF || -999) < MQ.ecart && v.marqN && !(v.serN && v.serF === g.frame)) return; // une attaque à plusieurs touches ne compte pas dix fois
     v.marqF = g.frame;
     if (v.marqN < MQ.max) {
       if (++v.marqN === MQ.max) { g.fx.ring(v.x, v.y - 60, a.pal.energy, 84); UT.Audio.play('count', 1); }
@@ -236,6 +275,8 @@
     }
     v.marqN = 0; v.cd.marq = MQ.repos; a.stats.marq = (a.stats.marq || 0) + 1;
     const [nom, f] = EFFET[a.charId];
-    f(a, v, g); g.fx.text(nom, v.x, v.y - 195, a.pal.energy2, 38); g.fx.ring(v.x, v.y - 60, a.pal.energy, 96); g.shake(6);
+    f(a, v, g);
+    if (v.serN === 4 && v.serF === g.frame && /^(dizzy|down)$/.test(v.state)) { v.vx = a.facing * (v.toileT > 0 ? 1350 : 900); v.pousT = 24; } // sonné, mais il recule quand même
+    g.fx.text(nom, v.x, v.y - 195, a.pal.energy2, 38); g.fx.ring(v.x, v.y - 60, a.pal.energy, 96); g.shake(6);
   }
 })();
