@@ -14,7 +14,7 @@
 window.UT = window.UT || {};
 
 // personnages qui parlent mais ne se battent pas (image dans assets/histoire)
-UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } } }; // cadre : [x, y, taille] de sa tête dans l'image
+UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } } }; // cadre : [x, y, taille] de sa tête dans l'image
 UT.HISTOIRE = [
   // ---------------- PROLOGUE ----------------
   {
@@ -39,7 +39,7 @@ UT.HISTOIRE = [
           ['copie:branlyx', 'INTRUS. ÉVEILLÉ. RETOURNE. EN. VITRINE.'],
           ['elsaho', 'Branlyx ? Non. Le vrai aurait déjà fait exprès de m\'énerver.'],
           ['copie:branlyx', 'LE MAÎTRE. A TOURNÉ. TA CLÉ. TU DOIS. OBÉIR.'],
-          ['elsaho', 'Le maître, hein. Tu lui diras que la clé, je l\'ai enlevée.']
+          ['elsaho', 'Le maître, hein. Tu lui diras que la clé, elle est cassée.']
         ],
         apres: [
           ['copie:branlyx', 'LE MAÎTRE… SAIT… QUE TU ES… RÉVEILLÉ…'],
@@ -60,6 +60,7 @@ UT.HISTOIRE = [
           ['elsaho', '« Erreur de Dev ». Comment je peux connaître le code de ce monde ?'],
           ['', 'Personne ne répond. Mais tout en haut de la ville, à Notre-Dame de la Garde, une lumière turquoise vient de s\'allumer.'],
           ['toyran', 'Tiens, tiens. Le premier homme est debout.'],
+          ['toyran', 'Sa clé s\'est cassée quand il est tombé. Ça, je ne l\'avais pas prévu.'],
           ['toyran', 'Laissez-le marcher. Je veux qu\'il voie ce que sa ville est devenue.'],
           ['', 'Au fond du sanctuaire, on entend des petits bruits très rapides. Clic. Clic. Clic. Comme une manette.']
         ]
@@ -343,7 +344,14 @@ UT.HISTOIRE = [
           ['tkn', 'Je fais appel. Tout de suite. Acquitté ! Tout le monde est acquitté !'],
           ['yac6', 'Même Elsaho, pour le pet ?'],
           ['tkn', 'Haha ! En vrai, c\'est pas pour faire l\'avocat du diable, mais… ça, c\'est un autre dossier.'],
-          ['elsaho', 'Justement, le dossier. Il y a tous les Toys, dedans ?'],
+          ['elsaho', 'Justement, le dossier. Pourquoi y en a qui bougent encore, et d\'autres qui sont figés ?'],
+          ['tkn', 'C\'est sa clé. Un tour, et toute la ville s\'arrête. Après, il choisit.'],
+          ['tkn', 'Ceux qui savent se battre, il les remonte pour lui. Et ceux qui lui font pas peur, il les a relâchés. Une mamie, un pizzaïolo, un minot…'],
+          ['tkn', 'Regarde. Case « Menace » : « aucune ». Il l\'a écrit lui-même.'],
+          ['elsaho', 'Et moi, j\'ai quoi ?'],
+          ['tkn', '« Clé cassée à l\'atterrissage. PAS PRÉVU. » C\'est souligné trois fois.'],
+          ['yac6', 'Et depuis, t\'en as cassé quatre autres. C\'était pas prévu non plus, mon gars.'],
+          ['elsaho', 'Et tous les autres Toys, ils sont dedans ?'],
           ['tkn', 'Tous. Remontés de force, un par un. Sauf un. Lui, il a signé. De son plein gré.'],
           ['tkn', 'Unity.'],
           ['elsaho', 'Unity ? Impossible.'],
@@ -985,7 +993,7 @@ UT.HISTOIRE = [
       {
         id: 'c9a', titre: 'Une place trop normale', but: 'Bats les deux copies avec Yac6.', equipes: true, allie: true, joue: ['elsaho', 'yac6'], vies: 2,
         contre: [{ c: 'ngako', copie: true, niv: 3 }, { c: 'tkn', copie: true, niv: 2 }],
-        scene: ['tramdedans', 'tram', 'pomme'], entree: 'parking',
+        scene: ['tournage', 'tramdedans', 'tram', 'pomme'], entree: 'parking',
         apres: [
           ['copie:ngako', 'BON RETOUR. CRÉATEUR.'],
           ['yac6', 'Il te parle, là ?'],
@@ -1019,6 +1027,8 @@ UT.HISTOIRE = [
           ['toyran', 'Un tour de clé, et Marseille retient son souffle.', { img: '9d1' }],
           ['yac6', 'On l\'a même pas décoiffé.', { img: '9d1' }],
           ['nasta', 'Il a une capuche, Yac.', { img: '9d1' }],
+          ['toyran', 'J\'avais relâché ceux qui ne me faisaient pas peur. Un livreur, une vieille dame, un enfant. J\'avais pensé à tout.', { img: '9d1' }],
+          ['toyran', 'Sauf à ta chute. Une seule clé cassée. Et derrière, tu as cassé toutes les autres.', { img: '9d1' }],
           ['elsaho', 'Toi aussi… t\'as une clé dans le dos.', { img: '9d1' }],
           ['toyran', 'Oui. Mais la mienne, personne n\'est venu la tourner. J\'ai appris à le faire tout seul.', { img: '9d1' }],
           ['toyran', 'Vous vous battez avec des règles. Demandez-lui donc qui les a écrites.', { img: '9d1' }],

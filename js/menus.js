@@ -30,6 +30,8 @@
 
   function screen(title, onBack, cls) {
     clear();
+    const vitrine = cls === 'shop' || cls === 'casier'; // la boutique et le casier ont leur musique
+    if (vitrine !== (UT.Audio.piste === 'boutique')) UT.Audio.music(vitrine ? 'boutique' : 'menu');
     const s = el('div', 'screen ' + (cls || ''));
     const top = el('div', 'topbar');
     if (onBack) {

@@ -519,7 +519,9 @@
       if (f.out || f.respawnT > 0 || f.cache || UT.Duo.dedans(f)) return; // cache : dessiné par une cinématique
       // sid : jeu de sprites de la forme actuelle (Toyran transformé = toyran_t)
       const SP = UT.Sprites, sid = f.sprId || f.charId, useSpr = SP.ready && SP.chars[sid];
-      for (const tp of f.trailPts) {
+      // en cinématique, le Toy est dessiné comme les autres personnages : ni halo de joueur, ni double transparent
+      const nu = !!this.cine;
+      if (!nu) for (const tp of f.trailPts) {
         if (useSpr && tp.spr) SP.draw(ctx, sid, SP.get(sid, tp.spr[0], tp.spr[1]), { x: tp.x, y: tp.y, facing: tp.facing, rot: tp.pose.rot, tint: f.pal.energy, alpha: tp.a * 0.6 });
         else UT.Draw.fighter(ctx, { x: tp.x, y: tp.y, facing: tp.facing, pose: tp.pose, pal: f.pal, tint: f.pal.energy, alpha: tp.a * 0.7 });
       }
@@ -534,8 +536,8 @@
       else if (f.state === 'air' && f.airT < 8 && f.vy < 0) { const k = 1 - f.airT / 8; sqx = 1 - 0.1 * k; sqy = 1 + 0.12 * k; }
       const glow = f.state === 'attack' && f.move && /spec|mouv/.test(f.move.id);
       // halo doux pour bien voir chaque Toy, même sur une arène sombre
-      if (UT.Mouv.ready(f)) ctx.drawImage(halo('#ffd23f'), f.x - 130, f.y - 190, 260, 260); // jauge pleine
-      ctx.drawImage(halo(f.pcolor), f.x - 95, f.y - 155, 190, 190);
+      if (!nu && UT.Mouv.ready(f)) ctx.drawImage(halo('#ffd23f'), f.x - 130, f.y - 190, 260, 260); // jauge pleine
+      if (!nu) ctx.drawImage(halo(f.pcolor), f.x - 95, f.y - 155, 190, 190);
       const o = { x: f.x + ox, y: f.y, facing: f.facing, pose: f.pose, pal: f.pal, vy: f.vy, expr: f.expr, blink: f.blinkT < 8, glow, alpha, sqx, sqy };
       const coup = f.state === 'attack' && f.move;
       UT.Pouvoirs.dessous(ctx, f, this);
@@ -589,9 +591,9 @@
         // contour lumineux à la couleur du joueur
         const idleC = st === 'idle' && pk[0] === 'idle' && !f.poseForce && !(f.transfoT > 0) ? SP.idleCycle(sid, t + f.slot * 17, 10) : null;
         const baseFr = idleC ? SP.get(sid, 'idle', idleC.a) : fr;
-        if (st !== 'attack' && st !== 'dodge' && st !== 'airdodge') SP.drawRim(ctx, sid, baseFr, so, f.pcolor, 0.5 * alpha);
+        if (!nu && st !== 'attack' && st !== 'dodge' && st !== 'airdodge') SP.drawRim(ctx, sid, baseFr, so, f.pcolor, 0.5 * alpha);
         const ft = this.frame - (f._sprPrevT || -99);
-        if (f._sprPrev && ft < 5 && st !== 'attack' && !em) SP.draw(ctx, sid, f._sprPrev, Object.assign({}, so, { alpha: alpha * 0.5 * (1 - ft / 5) }));
+        if (!this.cfg.scene && f._sprPrev && ft < 5 && st !== 'attack' && !em) SP.draw(ctx, sid, f._sprPrev, Object.assign({}, so, { alpha: alpha * 0.5 * (1 - ft / 5) }));
         if (idleC) SP.drawBlend(ctx, sid, baseFr, SP.get(sid, 'idle', idleC.b), idleC.k, so);
         else SP.draw(ctx, sid, fr, so);
         if (em) UT.Cosmo.devant(ctx, f);

@@ -254,12 +254,14 @@ UT.Audio = (function () {
     menu: [0.3, 128.3], 'rues-1': [0.3103, 83.7886], 'rues-2': [1.5602, 118.7695], 'combat-1': [0.3548, 78.577],
     'menu-2': [0.3646, 59.8994], 'combat-2': [1.8345, 109.8345], 'combat-3': [5.1272, 237.6605], 'combat-4': [0.3, 81.5308],
     'combat-5': [0.3037, 126.5259], 'combat-6': [0.339, 89.7183], 'combat-7': [0.3, 70.1182], boss: [52, 157.931062],
+    'combat-8': [15.56, 160.9416], 'combat-9': [0.3, 68.8714], 'rues-3': [52.56, 109.59], // combat-8 et rues-3 : une intro, puis la boucle
+    poursuite: [0.3, 77.1], infiltration: [0.3, 64.3], boutique: [0.3, 66.5069],
     temple: [5.826, 101.826], toyran: [0.3, 123.7286], emotion: [27, 99, 2.1] // le piano : une intro (3e temps : départ, après le silence), puis la boucle
   };
   // plusieurs morceaux pour un même moment : chacun son tour (les combats, dans le désordre)
   const LISTES = {
-    menu: ['menu', 'menu-2'], rues: ['rues-2', 'rues-1'],
-    battle: ['combat-1', 'combat-2', 'combat-3', 'combat-4', 'combat-5', 'combat-6', 'combat-7']
+    menu: ['menu', 'menu-2'], rues: ['rues-2', 'rues-1', 'rues-3'],
+    battle: ['combat-1', 'combat-2', 'combat-3', 'combat-4', 'combat-5', 'combat-6', 'combat-7', 'combat-8', 'combat-9']
   }, sacs = {};
   function prochain(name, prend) {
     if (!LISTES[name]) return name;
@@ -306,12 +308,12 @@ UT.Audio = (function () {
     const moi = ++demande, f = prochain(name, true);
     charge(f).then(buf => {
       if (moi !== demande) return;
-      actif = joue(buf, BOUCLES[f], name === 'menu' || name === 'emotion' ? 0.8 : 0.08); actif.f = f;
+      actif = joue(buf, BOUCLES[f], name === 'menu' || name === 'emotion' || name === 'boutique' ? 0.8 : 0.08); actif.f = f;
       for (const k of bufs.keys()) if (![f, 'victoire'].includes(k)) bufs.delete(k); // un seul long morceau en mémoire
       if (name !== 'menu') charge('victoire').catch(() => { });
     }, () => {
       if (moi !== demande) return;
-      synth = name === 'menu' || name === 'rues' || name === 'emotion' ? 'menu' : 'battle';
+      synth = ['menu', 'rues', 'emotion', 'boutique', 'infiltration'].includes(name) ? 'menu' : 'battle';
       step = 0; nextNoteTime = ctx.currentTime + 0.1;
       if (!schedTimer) schedTimer = setInterval(scheduler, 50);
     });
@@ -346,5 +348,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { init, resume, play, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { init, resume, play, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();

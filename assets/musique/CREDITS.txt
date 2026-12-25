@@ -17,3 +17,11 @@ temple.mp3    Boss_Koto, G_P                        https://opengameart.org/cont
 toyran.mp3    Boss Battle Music, SubspaceAudio      https://opengameart.org/content/boss-battle-music
 emotion.mp3   At the end of hope, Emma_MA           https://opengameart.org/content/at-the-end-of-hope
 victoire.mp3  Just a random fanfare, Spring Spring  https://opengameart.org/content/just-a-random-fanfare
+
+Ajoutées le 25/12/2026 (CC0 aussi) :
+combat-8.mp3      Raspberry Jam, congusbongus               https://opengameart.org/content/raspberry-jam
+combat-9.mp3      Determination, HydroGene                  https://opengameart.org/content/determination-anime-style-music
+rues-3.mp3        Midnight Cruiser, Zane Little Music       https://opengameart.org/content/midnight-cruiser
+poursuite.mp3     Chase, Wolfgang_                          https://opengameart.org/content/chase
+infiltration.mp3  Espionage, HaelDB                         https://opengameart.org/content/espionage
+boutique.mp3      Funked Up, Joth                           https://opengameart.org/content/funked-up

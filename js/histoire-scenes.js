@@ -199,12 +199,36 @@
     epicier: { pic: 'pnj2', k: 0.45, parle: [0, 0, 233, 365, 86, 357], peur: [235, 0, 181, 338, 88, 330] },
     conductrice: { pic: 'pnj2', k: 0.43, parle: [418, 0, 218, 375, 74, 367], peur: [638, 0, 193, 351, 78, 343] },
     papi: { pic: 'pnj2', k: 0.43, parle: [833, 0, 236, 365, 89, 357], peur: [1071, 0, 172, 335, 75, 326] },
-    poisson: { pic: 'pnj2', k: 0.42, parle: [1245, 0, 229, 368, 83, 359], peur: [0, 377, 196, 344, 78, 335] }
+    poisson: { pic: 'pnj2', k: 0.42, parle: [1245, 0, 229, 368, 83, 359], peur: [0, 377, 196, 344, 78, 335] },
+    ibtissem: { pic: 'ibtissem', k: 0.45, garde: [8, 8, 194, 323, 93, 318], parle: [218, 8, 225, 325, 94, 320], lunettes: [459, 8, 192, 324, 96, 319], sac: [667, 8, 266, 313, 94, 308], peur: [949, 8, 162, 320, 82, 315], paix: [1127, 8, 201, 325, 91, 320] },
+    hassan: { pic: 'hassan', k: 0.46, garde: [8, 8, 194, 313, 93, 308], parle: [218, 8, 215, 320, 85, 315], clin: [449, 8, 204, 322, 88, 317], poing: [669, 8, 244, 300, 95, 295], peur: [929, 8, 190, 312, 91, 307], bras: [1135, 8, 143, 319, 76, 314] },
+    // suite : une pose par réplique
+    tk: { pic: 'tk', k: 0.46, suite: ['parle', 'bras', 'chapeau', 'parle', 'bras', 'chapeau'], garde: [8, 8, 194, 318, 93, 313], parle: [218, 8, 216, 325, 85, 320], chapeau: [450, 8, 186, 328, 88, 323], glisse: [652, 8, 233, 300, 95, 295], peur: [901, 8, 190, 316, 91, 311], bras: [1107, 8, 165, 326, 87, 321] },
+    tiktokeur: { pic: 'tiktokeur', k: 0.45, suite: ['parle', 'bras', 'doigt'], doigt: [8, 8, 233, 338, 106, 333], garde: [257, 8, 206, 323, 100, 318], parle: [479, 8, 243, 335, 106, 330], garde2: [738, 8, 210, 312, 98, 307], peur: [964, 8, 238, 329, 135, 324], bras: [1218, 8, 198, 333, 109, 328] }
   };
   function gens(ctx, p, t) {
-    const G = GENS[p.id], i = pret(G.pic || 'pnj'); if (!i) return; const b = p.i >= 0, c = b ? G.parle : G.peur, d = p.danger && !b ? Math.sin(t * 1.5) * 1.6 : 0, s = b ? 1 + Math.sin(t * 0.22) * 0.014 : 1;
+    const G = GENS[p.id], i = pret(G.pic || 'pnj'); if (!i) return; const b = p.i >= 0, c = b ? G[G.suite ? G.suite[p.i % G.suite.length] : 'parle'] : p.danger || !G.suite ? G.peur : G.bras, d = p.danger && !b ? Math.sin(t * 1.5) * 1.6 : 0, s = b ? 1 + Math.sin(t * 0.22) * 0.014 : 1;
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(p.x, 4, 48, 9, 0, 0, TAU); ctx.fill();
     ctx.save(); ctx.translate(p.x + d, 6); ctx.scale(p.dir * G.k, G.k * s); ctx.drawImage(i, c[0], c[1], c[2], c[3], -c[4], -c[5], c[2], c[3]); ctx.restore();
+  }
+  // Ibtissam ou Hassan (o.id) dans une cinématique : o = { x, dir, pose, t } ; un petit rebond à chaque pose ; o.fige : il ne respire plus
+  function star(ctx, o, f) {
+    const G = GENS[o.id || 'ibtissem'], i = pret(G.pic); if (!i) return; const c = G[o.pose], n = o.t++, r = n < 10 ? Math.sin(n / 10 * Math.PI) * 0.05 : 0, d = o.pose === 'peur' && !o.fige ? Math.sin(f * 1.5) * 1.4 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.x, 4, 46, 9, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(o.x + d, 6); ctx.scale(o.dir * G.k * (1 - r * 0.6), G.k * (1 + (o.fige ? 0 : r + Math.sin(f * 0.07) * 0.006))); ctx.drawImage(i, c[0], c[1], c[2], c[3], -c[4], -c[5], c[2], c[3]); ctx.restore();
+  }
+  // un nuage de bagarre, comme dans les vieilles BD
+  function nuage(ctx, x, t) {
+    const B = []; for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, r = 34 + 9 * Math.sin(t * 0.31 + i * 2.1); B.push([x + Math.cos(a) * 82, -66 + Math.sin(a) * 44, r]); }
+    ctx.save(); ctx.lineJoin = ctx.lineCap = 'round'; ctx.fillStyle = INK; for (const [u, v, r] of B) { ctx.beginPath(); ctx.arc(u, v, r + 5, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#efe3c8'; for (const [u, v, r] of B) { ctx.beginPath(); ctx.arc(u, v, r, 0, TAU); ctx.fill(); } ctx.beginPath(); ctx.ellipse(x, -66, 88, 50, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#b79f78'; ctx.lineWidth = 5; for (let i = 0; i < 4; i++) { const a = t * 0.12 + i * 1.7, u = x + Math.cos(i * 1.9 + 0.6) * 58, v = -66 + Math.sin(i * 2.3) * 28; ctx.beginPath(); ctx.arc(u, v, 17, a, a + 4); ctx.stroke(); }
+    for (let i = 0; i < 5; i++) { // les étoiles
+      const a = t * 0.07 + i / 5 * TAU, u = x + Math.cos(a) * 142, v = -78 + Math.sin(a) * 82, R = 13 + 3 * Math.sin(t * 0.3 + i); ctx.beginPath();
+      for (let j = 0; j < 10; j++) { const q = j / 10 * TAU - 1.57 + a, r = j % 2 ? R * 0.45 : R; ctx.lineTo(u + Math.cos(q) * r, v + Math.sin(q) * r); }
+      ctx.closePath(); ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke(); ctx.fill();
+    }
+    ctx.restore();
   }
   // sa bulle, juste au-dessus de sa tête
   function bulle(ctx, p, g) {
@@ -358,6 +382,7 @@
     tick() {
       const g = this.g, me = this.me, def = this.def;
       if (g.frame === 1 && !def.arene && (!this.video || def.filmTard)) UT.Audio.music('rues');
+      if (def.musique && !this.lancee && !this.cine && g.frame > 1) { this.lancee = true; UT.Audio.music(def.musique); } // dès qu'on joue, après l'arrivée
       // appuis (clavier, manette, doigts) : on ne garde que le moment où on appuie
       const h = this.vrai.get();
       if (this.cine) for (const k of ['jump', 'attack', 'special']) if (h[k] && !this.prev[k]) this.appui = true;
@@ -749,7 +774,7 @@
     },
     // ---------------- Chapitre 9 : le toit du tram, de Longchamp à Air Bel ----------------
     tram: {
-      id: 'tram', bandeau: 'bas', heros: 'elsaho', depart: 1100, larg: 1340, images: ['tram', 'tram-longchamp', 'tram-airbel', '5-poutre'], soldats: [],
+      id: 'tram', musique: 'poursuite', bandeau: 'bas', heros: 'elsaho', depart: 1100, larg: 1340, images: ['tram', 'tram-longchamp', 'tram-airbel', '5-poutre'], soldats: [],
       decor: { lieu: 'canebiere', nom: 'Le toit du tram', iw: 1536, ih: 1024, echelle: 1.15, sol: 592 / 1177.6, depart: 1100, long: TRAM.long, fond: ville, bouts: [] },
       freins: [300, 760, 1210, 1660, 2110].map(x => ({ x, y: -50 })), stations: ['Cinq Avenues', 'La Blancarde', 'Air Bel'],
       pieces: [[560, -230], [980, -230], [1430, -230], [1880, -230]],
@@ -834,7 +859,7 @@
     // ---------------- Chapitre 8 : le métro, du Vélodrome à la Canebière ----------------
     // des soldats tirent le frein d'urgence : si la rame s'arrête, on recommence
     metro: {
-      id: 'metro', bandeau: 'bas', heros: 'elsaho', depart: 1900, larg: 1300, images: ['metro', 'metro-tunnel', 'metro-station'], soldats: [],
+      id: 'metro', musique: 'poursuite', bandeau: 'bas', heros: 'elsaho', depart: 1900, larg: 1300, images: ['metro', 'metro-tunnel', 'metro-station'], soldats: [],
       decor: { lieu: 'velodrome', nom: 'Le métro', iw: 1536, ih: 1024, echelle: 0.8, sol: 0.817, depart: 1900, fond: tunnel, bouts: [['metro', 150, 219], ['metro', 0, 1536], ['metro', 0, 1536], ['metro', 0, 1536], ['metro', 150, 219]] },
       freins: [[0, 143], [0, 1105], [1, 143], [1, 1105], [2, 143], [2, 1105]].map(q => ({ x: dansRame(...q), y: (300 - 680) * PX })),
       pieces: [[dansRame(0, 495), -215], [dansRame(1, 495), -215], [dansRame(1, 750), -215], [dansRame(2, 750), -215]],
@@ -966,7 +991,7 @@
         yield c.dit('elsaho', '… Ma tête. Combien de temps j\'ai dormi ?');
         yield c.dit('elsaho', 'Attends. C\'est quoi, cette clé ?');
         c.tremble(); c.son('parry');
-        yield c.dit('elsaho', 'Elle était dans MON dos ?!');
+        yield c.dit('elsaho', 'Elle était dans MON dos ?! … Elle s\'est cassée quand j\'ai atterri.');
         c.noir(1, 0.4); yield 30;
         c.image(null); c.pose(null); c.vue(900, -200, 1300, 9); yield 12; c.noir(0, 0.6);
         me.facing = 1; yield 20; c.vue(1560, -230, 1300, 0.35); yield 110;
@@ -1292,7 +1317,7 @@
     },
     // ---------------- Chapitre 3 : la cité Air Bel, le tribunal de Nadir ----------------
     airbel: {
-      id: 'airbel', soldats: [['c', 1540, 1440, 1580]], habitants: [[2, 520, 1], [1, 1225, -1], [4, 2065, -1]], gens: [['mamie', 1945, -1, 'Ah ! Enfin quelqu\'un qui bouge !', 'Dis à l\'avocat de crier moins fort. J\'ai un gâteau au four.', '>Un gâteau à quoi ?', 'Au citron. Reviens entier, je t\'en garde une part.']], heros: 'elsaho', depart: 330, images: ['3a', '3b', '3-banc', '3-palettes', '3-dossiers', '3-barrage', '3-debris', '3-plateau', '3d1'], debris: '3-debris', passerelle: ['3-plateau', 0.19, 0.807, 0.785, '#c9992f'],
+      id: 'airbel', soldats: [['c', 1540, 1440, 1580]], habitants: [[2, 520, 1], [1, 1225, -1], [4, 2065, -1]], gens: [['mamie', 1945, -1, 'Ah ! Enfin quelqu\'un qui bouge !', 'Dis à l\'avocat de crier moins fort. J\'ai un gâteau au four.', '>Un gâteau à quoi ?', 'Au citron. Reviens entier, je t\'en garde une part.'], ['tiktokeur', 945, -1, 'Salut la team ! On est en LIVE à Air-Bel ! … Zéro vue. Encore.', '>Normal. Ils sont tous figés, tes abonnés.', 'Non non. C\'est l\'algorithme.']], heros: 'elsaho', depart: 330, images: ['3a', '3b', '3-banc', '3-palettes', '3-dossiers', '3-barrage', '3-debris', '3-plateau', '3d1'], debris: '3-debris', passerelle: ['3-plateau', 0.19, 0.807, 0.785, '#c9992f'],
       decor: { lieu: 'cite', nom: 'La Cité Air Bel', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 330, bouts: [['3a', 0, 1455], ['3b', 0, 1536]] },
       caisses: [['3-banc', 700, 196, 70], ['3-palettes', 1000, 150, 102], ['3-dossiers', 1290, 112, 80], ['3-barrage', 1610, 250, 244, 3]],
       planches: [[1130, -215, 170], [1380, -350, 170]],
@@ -1386,7 +1411,7 @@
     },
     // ---------------- Chapitre 4 : la promenade du port, les pigeons figés ----------------
     port: {
-      id: 'port', soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['pizza', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'Ils m\'ont volé quatre pizzas. Même celle à l\'ananas.', '>Celle à l\'ananas, ils peuvent la garder.']], habitants: [[8, 860, -1], [5, 2095, 1], [7, 2220, -1]], heros: 'elsaho', depart: 360, images: ['4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
+      id: 'port', soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['pizza', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'Ils m\'ont volé quatre pizzas. Même celle à l\'ananas.', '>Celle à l\'ananas, ils peuvent la garder.'], ['tk', 2205, -1, 'TK. Ici, c\'est le 2e. C\'est chez moi. Roi ou pas roi.', '>Un masque… T\'es avec Toyran ?', 'Frère, moi, je l\'avais AVANT lui.', 'Ton roi, au bout du quai, il veut que je lui apprenne à piloter.', '>Piloter quoi ?', 'Des pigeons. J\'ai pas posé de questions.']], habitants: [[8, 860, -1], [7, 1275, -1], [5, 2085, 1]], heros: 'elsaho', depart: 360, images: ['4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
       decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 360, bouts: [['4a', 0, 1461], ['4a', 0, 1536]] },
       caisses: [['4-transat', 660, 132, 54], ['4-conteneur', 930, 300, 118], ['4-statue', 1880, 150, 186], ['4-grille', 2290, 320, 288, 3]],
       planches: [[1310, -230, 200], [1580, -360, 200]],
@@ -1586,7 +1611,7 @@
     // ---------------- Chapitre 5 : la course contre Ngako, au Stade de la Pomme ----------------
     // une image sur deux est en miroir : le ciel et la piste se suivent sans coupure
     course: {
-      id: 'course', heros: 'elsaho', depart: 420, images: ['5f', '5-haie', '5d1'], fin: 9800, arret: 5650, saut: 950, recharge: 210, // saut : distance d'un portail ; recharge : images d'attente entre deux portails
+      id: 'course', musique: 'poursuite', heros: 'elsaho', depart: 420, images: ['5f', '5-haie', '5d1'], fin: 9800, arret: 5650, saut: 950, recharge: 210, // saut : distance d'un portail ; recharge : images d'attente entre deux portails
      
       decor: { lieu: 'pomme', nom: 'Stade de la Pomme', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 420, bouts: [['5f', 0, 1536], ['5f', 0, 1536, true], ['5f', 0, 1536], ['5f', 0, 1536, true], ['5f', 0, 1536], ['5f', 0, 1536, true]] },
       caisses: [1350, 2100, 2850, 3600, 4300, 5000, 6500, 7200, 7900, 8700].map(x => ['5-haie', x, 104, 72]),
@@ -1748,7 +1773,7 @@
     },
     // ---------------- Chapitre 6 : l'entrée du centre commercial ----------------
     galerie: {
-      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 2280, -1]], gens: [['meca', 530, -1, 'Les clés dans le dos ? Avec le bon outil, je les enlève.', 'Sauf celles des Toys. Celles-là, il faut taper.', '>Vous réparez les voitures, aussi ?', 'J\'en ai une à finir. Le monsieur m\'appelle « fucking mécano ».']], heros: 'elsaho', depart: 400, images: ['6a', 'v-banc', 'v-chariots', 'v-cartons', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
+      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 1400, -1]], gens: [['meca', 530, -1, 'Les clés dans le dos ? Avec le bon outil, je les enlève.', 'Sauf celles des Toys. Celles-là, il faut taper.', '>Vous réparez les voitures, aussi ?', 'J\'en ai une à finir. Le monsieur m\'appelle « fucking mécano ».'], ['tiktokeur', 2275, -1, 'POV : t\'es au centre commercial et t\'es le SEUL qui bouge !', '>Il est où, ton téléphone ?', 'Plus de batterie depuis mardi. Mais je garde le rythme.']], heros: 'elsaho', depart: 400, images: ['6a', 'v-banc', 'v-chariots', 'v-cartons', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
       decor: Object.assign({ depart: 400, bouts: [['6a', 0, 1536], ['6a', 0, 1536]] }, CENTRE),
       caisses: [['v-banc', 780, 184, 54, 0, 194], ['v-chariots', 1110, 214, 112, 0, 230], ['v-cartons', 2055, 150, 94, 0, 184], ['v-barricade', 2350, 316, 220, 3, 340]],
       planches: [[1560, -230, 270, 'v-nacelle', 0.32]],
@@ -1802,7 +1827,7 @@
     },
     // ---------------- Chapitre 6 : la galerie des masques ----------------
     masques: {
-      id: 'masques', gens: [['minot', 470, -1, 'J\'ai essayé un masque. Il m\'a souri. Moi, je souriais pas.', '>Touche à rien, petit.', 'Trop tard. J\'en ai trois dans mon sac.']], heros: 'elsaho', depart: 300, images: ['6b', '6-presentoir', 'v-banc', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
+      id: 'masques', musique: 'infiltration', gens: [['minot', 470, -1, 'J\'ai essayé un masque. Il m\'a souri. Moi, je souriais pas.', '>Touche à rien, petit.', 'Trop tard. J\'en ai trois dans mon sac.']], heros: 'elsaho', depart: 300, images: ['6b', '6-presentoir', 'v-banc', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
       decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
       caisses: [['6-presentoir', 760, 170, 185], ['v-barricade', 1240, 316, 220, 3, 340], ['v-banc', 1770, 184, 54, 0, 194], ['6-presentoir', 2440, 170, 185]],
       planches: [[2040, -230, 270, 'v-nacelle', 0.32]],
@@ -1842,7 +1867,7 @@
     },
     // ---------------- Chapitre 6 : la poursuite ; il faut toucher Toumi trois fois ----------------
     toiles: {
-      id: 'toiles', gens: [['conductrice', 480, -1, 'Y a un petit qui fait de la balançoire au plafond. Il rigole tout seul.', '>C\'est un pote.', 'Il m\'a fait coucou. Deux fois. J\'ai répondu, du coup.']], heros: 'elsaho', depart: 300, images: ['6a', '6b', '6d1', '6-presentoir', 'v-banc', 'v-chariots', 'v-nacelle', 'n-etal'],
+      id: 'toiles', musique: 'poursuite', gens: [['conductrice', 480, -1, 'Y a un petit qui fait de la balançoire au plafond. Il rigole tout seul.', '>C\'est un pote.', 'Il m\'a fait coucou. Deux fois. J\'ai répondu, du coup.']], heros: 'elsaho', depart: 300, images: ['6a', '6b', '6d1', '6-presentoir', 'v-banc', 'v-chariots', 'v-nacelle', 'n-etal'],
       decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6a', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
       caisses: [['v-banc', 690, 184, 54, 0, 194], ['6-presentoir', 1800, 170, 185], ['v-chariots', 2520, 214, 112, 0, 230], ['6-presentoir', 3370, 170, 185]],
       planches: [[950, -250, 250, 'v-nacelle', 0.32], [2240, -250, 230, 'n-etal'], [2785, -250, 270, 'v-nacelle', 0.32], [3740, -250, 230, 'n-etal'], [4300, -250, 270, 'v-nacelle', 0.32]],
@@ -2088,10 +2113,178 @@
         c.son('land'); c.noir(1, 0.5); yield 34;
       }
     },
+    // ---------------- Chapitre 9 : le tournage d'Ibtissam, au Vieux-Port ----------------
+    // le temps est arrêté : le soleil ne finit jamais de se coucher
+    tournage: {
+      id: 'tournage', soldats: [['h', 760, 640, 930], ['g', 1230, 1100, 1450], ['c', 1410, 1290, 1470]], heros: 'elsaho', depart: 360, images: ['vieux-port', 'ibtissem', 'hassan'], larg: 1340,
+      decor: { lieu: 'canebiere', nom: 'Le Vieux-Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 360, bouts: [['vieux-port', 0, 1536]] },
+      pieces: [[560, -190], [1010, -250], [1380, -190]],
+      peint(ctx, c) {
+        star(ctx, c.ha, c.g.frame); star(ctx, c.ib, c.g.frame); const n = c.nuage; if (!n) return; n.t++;
+        n.qui.forEach((p, i) => { // on voit dépasser l'un, puis l'autre
+          const a = Math.floor(n.t / 11) + i * 2, q = a * 2.4; p.x = n.x + Math.cos(q) * 92; p.dy = -Math.abs(Math.sin(q)) * 58 - 4; p.dir = Math.cos(q) < 0 ? 1 : -1; p.anim = [['heavy', 0], ['hurt', 0], ['light', 1], ['air', 0]][a % 4];
+        });
+      },
+      dessine(ctx, c) { if (c.nuage) nuage(ctx, c.nuage.x, c.nuage.t); },
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(480, -230, 1240);
+        c.ib = { x: 1010, dir: -1, pose: 'peur', t: 0 }; c.ha = { id: 'hassan', x: 1580, dir: -1, pose: 'parle', t: 10, fige: true };
+        c.nasta = c.passeur('nasta', 'nasta_base', 240, 1); c.yac = c.passeur('yac6', 'yac6_base', 130, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('nasta', 'Le tram, c\'est de l\'autre côté. Pourquoi on descend au port ?');
+        yield c.dit('elsaho', 'Branlyx m\'a écrit. « URGENCE VIEUX-PORT. VENEZ PAS. »');
+        yield c.dit('nasta', 'Venez… PAS ?');
+        yield c.dit('elsaho', 'C\'est ça qui m\'inquiète.');
+        c.vue(1010, -190, 980, 0.6); c.son('jump'); yield 40;
+        yield c.dit('ibtissem', 'Eh oh ! Y a quelqu\'un ?! Eux, là, ils sont PAS dans le scénario !');
+        c.vue(480, -230, 1240, 0.8); yield 24;
+      },
+      marche(c) {
+        const n = UT.Soldats.vivants(c.g), ib = c.ib; ib.dir = c.me.x < ib.x ? -1 : 1;
+        if (n) { c.consigne('Dégage le plateau : <b>' + n + '</b> soldat' + (n > 1 ? 's' : '')); c.calme = 0; return; }
+        if (++c.calme > 40 && c.me.grounded && !c.vu.fin) { c.vu.fin = 1; c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); }
+      },
+      *rencontre(c) {
+        const me = c.me, ib = c.ib, ha = c.ha, g = c.g, mets = (p, d) => { ib.pose = p; ib.t = 0; if (d) ib.dir = d; };
+        c.vue(940, -180, 1000, 0.6); mets('peur', -1); yield c.vers(900); me.facing = 1; yield 14;
+        yield c.dit('elsaho', 'C\'est bon, y en a plus. Ça va ?');
+        yield c.dit('ibtissem', 'DERRIÈRE TOI !');
+        // un dernier soldat arrive dans son dos : elle passe devant et lui met un coup de sac
+        const s = UT.Soldats.ajoute(g, 'h', 420, { a: 200, b: 1500, dir: 1 }); s.vu = false; me.facing = -1;
+        for (let i = 1; i <= 34; i++) { s.x = 420 + 270 * i / 34; s.pas += 0.16; s.marche = true; s.dir = 1; yield 1; }
+        s.marche = false; mets('garde', -1); for (let i = 1; i <= 8; i++) { ib.x = 1010 - 205 * i / 8; yield 1; }
+        c.pose(['crouch', 1]); mets('sac', -1); if (!c.passe) g.fx.text('BIM !', 700, -190, '#ffd23f'); c.secoue(12); UT.Soldats.assomme(s, g, -1); yield 46;
+        c.pose(null); mets('garde', -1); yield 16;
+        for (let i = 1; i <= 20; i++) { ib.x = 805 + 235 * i / 20; ib.dir = 1; yield 1; } mets('parle', -1); me.facing = 1;
+        yield* c.court(c.nasta, 770, 30); c.nasta.anim = ['idle', 0]; yield* c.court(c.yac, 660, 26); c.yac.anim = ['idle', 0];
+        yield c.dit('elsaho', 'WOW ! Avec un SAC ?!');
+        yield c.dit('nasta', 'Un coup de sac. La perf.');
+        yield c.dit('ibtissem', 'Il pèse quatre kilos. J\'ai toute ma vie dedans.');
+        yield c.dit('ibtissem', 'Moi, c\'est Ibtissam. Je suis pas d\'ici, je suis venue tourner une série avec Hassan. On dit « moteur »… et toute la ville se fige.');
+        yield c.dit('elsaho', 'Et Hassan, il est où ?');
+        mets('parle', 1);
+        c.vue(1470, -180, 960, 0.6); yield 34;
+        yield c.dit('ibtissem', 'Là. Il a crié « MOTEUR », et depuis, plus rien.');
+        yield c.dit('nasta', 'Il joue bien, franchement.');
+        c.vue(940, -180, 1000, 0.7); yield 24;
+        mets('parle', -1);
+        yield c.dit('nasta', 'T\'as une clé dans le dos, au fait.');
+        yield c.dit('ibtissem', 'Ah, ça ? Je croyais que c\'était le costume.');
+        yield c.dit('elsaho', 'C\'est Toyran. Il a figé toute la ville, et il a relâché ceux qu\'il trouvait pas dangereux.');
+        mets('garde', -1); c.secoue(6);
+        yield c.dit('ibtissem', 'PAS DANGEREUX ? MOI ?!');
+        yield c.dit('nasta', 'Il a pas vu le sac.');
+        mets('parle', 1);
+        yield c.dit('ibtissem', 'Attends… Hassan, il l\'a laissé figé. Donc Hassan, il lui fait plus peur que MOI ?!');
+        mets('parle', -1);
+        // les trois arrivent en courant
+        const b = c.passeur('branlyx', 'branlyx_base', 1800, -1), u = c.passeur('mtn', 'mtn_base', 1900, -1), m = c.passeur('yohan', 'yohan_base', 2000, -1);
+        c.vue(1080, -180, 1180, 0.6); mets('garde', 1); for (let i = 1; i <= 54; i++) { b.x = 1800 - 640 * i / 54; u.x = 1900 - 625 * i / 54; m.x = 2000 - 610 * i / 54; for (const p of [b, u, m]) p.pas++; if (i % 10 === 1) c.son('land'); yield 1; }
+        b.anim = u.anim = m.anim = ['idle', 0]; mets('parle', 1);
+        const place = [1160, 1275, 1390], stop = poses => { c.nuage = null; [b, u, m].forEach((p, i) => { p.x = place[i]; p.dy = 0; p.dir = i ? -1 : 1; p.anim = [poses[i][1], 0]; }); };
+        const bagarre = function* (n) { c.nuage = { x: 1275, t: 0, qui: [b, u, m] }; for (let i = 0; i < n; i++) { if (i % 17 === 4 && !c.passe) { c.son('hit'); c.secoue(6); if (i % 34 === 4) g.fx.text(['PAF !', 'AÏE !', 'BIM !', 'OUILLE !'][(i / 34 | 0) % 4], 1275 + Math.sin(i) * 90, -200, '#ffd23f'); } yield 1; } };
+        yield c.dit('branlyx', 'STOP ! Je l\'ai vue le premier ! J\'ai même écrit à Elsaho !');
+        yield c.dit('elsaho', 'T\'as écrit « Venez PAS ».');
+        yield c.dit('branlyx', 'ET VOUS ÊTES VENUS !');
+        yield c.dit('mtn', 'Écartez-vous. Le King of Pigeons, pour vous servir. TK me l\'a appris, au port : dans la vie, il faut savoir piloter.');
+        yield c.dit('nasta', 'Tu pilotes QUOI, toi ?');
+        yield c.dit('mtn', 'Des pigeons. Trois cents.');
+        yield c.dit('yohan', 'Salut. Moi, je peux mettre une lucarne d\'ici.');
+        yield c.dit('nasta', 'Attends… Manox est À L\'HEURE ?!');
+        yield c.dit('yohan', 'J\'ai couru. On n\'en parle pas.');
+        // le malentendu du Milky
+        yield c.dit('ibtissem', 'Ça donne soif, de vous écouter.');
+        mets('parle', -1); yield 16; yield c.vers(835); me.facing = 1; yield* c.court(c.nasta, 945, 22); c.nasta.anim = ['idle', 0]; yield 10;
+        yield c.dit('nasta', 'Je peux goûter ton Milky ?');
+        mets('garde', -1); c.secoue(6); yield 22;
+        yield c.dit('ibtissem', 'ÇA VA PAS ?!');
+        mets('sac', -1); c.son('hit'); c.son('ko'); c.secoue(16); if (!c.passe) { g.fx.spark(970, -80, '#ffd23f', 0.7); g.fx.text('BAM !', 945, -200, '#ffd23f'); }
+        c.nasta.dir = 1; c.nasta.anim = ['hurt', 0]; for (let i = 1; i <= 26; i++) { c.nasta.x = 945 - 175 * i / 26; c.nasta.dy = -Math.sin(i / 26 * Math.PI) * 130; yield 1; }
+        c.nasta.dy = 0; c.nasta.anim = ['ko', 5]; c.son('land'); c.secoue(8); if (!c.passe) g.fx.dust(770, 0, -1, 1.4); yield 12; yield c.vers(900); me.facing = 1; yield 14; mets('garde', -1);
+        yield c.dit('ibtissem', 'Grand malade !');
+        yield c.dit('branlyx', 'T\'es malade, toi ! … Excusez-le, madame. Il sait pas ce qu\'il dit. C\'est juste un fucking toy.');
+        yield c.dit('nasta', 'Mais… je parlais du LAIT…');
+        yield c.dit('elsaho', 'Et voilà, c\'était sûr.');
+        c.nasta.anim = ['idle', 0]; mets('parle', 1); yield 14;
+        yield c.dit('branlyx', 'C\'est la plus belle du Toyverse. C\'est scientifique. Et moi, j\'ai une voiture.');
+        yield c.dit('nasta', 'Au mécano.');
+        yield c.dit('branlyx', 'MERCI, fucking dog.');
+        yield c.dit('mtn', 'De toute façon, elle regardait ma couronne.');
+        yield c.dit('yohan', 'Elle regardait l\'heure. Parce que MOI, j\'y étais.');
+        yield c.dit('branlyx', 'T\'es à l\'heure UNE fois dans ta vie, et tu te vantes ?!');
+        yield c.dit('yohan', 'Répète un peu ? JE VAIS TE FIMBU !');
+        // Manox arme son coup, Branlyx se baisse… et c'est Unity qui prend
+        for (let i = 1; i <= 12; i++) { m.x = 1390 - 45 * i / 12; m.anim = ['heavy', 0]; yield 1; }
+        b.anim = ['crouch', 0]; m.anim = ['heavy', 1]; u.anim = ['hurt', 0]; c.son('hit'); c.secoue(14); if (!c.passe) { g.fx.spark(u.x + 20, -80, '#ffd23f', 0.6); g.fx.text('PAF !', u.x, -190, '#ffd23f'); } yield 34;
+        yield c.dit('mtn', 'MA COURONNE !');
+        yield* bagarre(120);
+        yield c.dit('elsaho', 'On devrait pas les séparer ?');
+        yield c.dit('nasta', 'Attends, attends. Je mets dix pièces sur Manox.');
+        yield c.dit('yac6', 'Moi, sur les pigeons.');
+        mets('peur', 1); yield 14;
+        yield c.dit('ibtissem', 'Ne vous disputez pas pour moi, les garçons, s\'il vous plaît !');
+        stop([['branlyx', 'hurt'], ['mtn', 'crouch'], ['yohan', 'heavy']]); mets('lunettes', 1); yield 24;
+        yield c.dit('ibtissem', 'Vous êtes adorables. Mais non merci.');
+        b.anim = u.anim = m.anim = ['hurt', 0]; if (!c.passe) UT.Audio.play('victory', 1); yield 20;
+        yield c.dit('', 'Trois cœurs cassés. D\'un seul coup.');
+        b.anim = u.anim = m.anim = ['idle', 0]; mets('parle', 1);
+        yield c.dit('branlyx', '… Elle a dit « adorables ». Et elle ME regardait.');
+        yield c.dit('yohan', 'ELLE ME REGARDAIT MOI !');
+        yield* bagarre(80);
+        c.son('fart'); c.secoue(12); if (!c.passe) for (let i = 0; i < 4; i++) g.fx.dust(660 + (i - 1.5) * 18, 0, 0, 1);
+        yield c.dit('', 'PROOOOUT.');
+        ha.fige = false; ha.pose = 'peur'; ha.t = 0; c.son('parry'); c.vue(1330, -180, 1240, 0.9); yield 26;
+        yield c.dit('hassan', 'C\'EST QUI ?! C\'EST QUI QUI A FAIT ÇA ?!');
+        yield c.dit('', 'Dans son dos, la clé est repartie toute seule. À cause de l\'odeur.');
+        yield c.dit('yac6', 'C\'est Elsaho.');
+        yield c.dit('elsaho', 'PAS DEVANT ELLE, YAC !');
+        yield c.dit('hassan', 'Et eux, là… ils font QUOI ?');
+        yield c.dit('ibtissem', 'Ils se battent pour moi. J\'ai déjà dit non.');
+        // Hassan remet de l'ordre
+        ha.pose = 'garde'; ha.t = 0; for (let i = 1; i <= 26; i++) { ha.x = 1580 - 50 * i / 26; yield 1; } c.vue(1180, -180, 1240, 0.9); c.secoue(10); c.son('parry');
+        stop([['branlyx', 'crouch'], ['mtn', 'hurt'], ['yohan', 'light']]); yield 16;
+        yield c.dit('hassan', 'OH, LES GARS ! Vous croyez que je rigole avec vous ?!');
+        for (const p of [b, u, m]) { p.anim = ['idle', 0]; p.dir = 1; } ha.pose = 'clin'; ha.t = 0; yield 10;
+        yield c.dit('hassan', 'Le prochain qui fait le fou, je lui ramène les mecs du Bloc. Et là, ça va pas rigoler. OK ?');
+        yield c.dit('branlyx', 'OK.');
+        yield c.dit('yohan', 'OK.');
+        yield c.dit('mtn', 'Un roi ne reçoit d\'ordres de per… OK.');
+        c.nasta.anim = c.yac.anim = ['taunt', 0]; mets('paix', 1); ha.pose = 'bras'; ha.t = 0; c.son('laugh'); if (!c.passe) g.fx.text('HAHAHA !', 715, -190, '#ffd23f');
+        for (let i = 1; i <= 54; i++) { c.nasta.dy = -Math.abs(Math.sin(i / 54 * Math.PI * 4)) * 16; c.yac.dy = -Math.abs(Math.sin(i / 54 * Math.PI * 3)) * 16; yield 1; } c.nasta.dy = c.yac.dy = 0;
+        yield c.dit('nasta', 'Trois cents pigeons. Et il dit OK.');
+        c.nasta.anim = c.yac.anim = ['idle', 0]; mets('parle', 1); for (const p of [b, u, m]) p.dir = -1;
+        yield c.dit('ibtissem', 'Bon. Il me manque trois poteaux, pour le décor. On bouge pas, on parle pas.');
+        yield c.dit('elsaho', 'Branlyx, ne PAS parler ? Bon courage.');
+        yield 60;
+        yield c.dit('branlyx', '… On a le droit de respirer ?');
+        ha.pose = 'garde'; ha.t = 0;
+        yield c.dit('hassan', 'NON.');
+        ha.pose = 'clin'; ha.t = 0; mets('parle', -1);
+        yield c.dit('hassan', 'Hassan le Bloc. D\'habitude, je tourne en bas des tours. Et celui qui m\'a réveillé… merci. Ça pue, mais merci.');
+        yield c.dit('nasta', 'Yac, faut que tu pètes sur toute la ville.');
+        yield c.dit('yac6', 'QUOI ?! Mais c\'est PAS MOI, mon gars !');
+        mets('paix', -1);
+        yield c.dit('ibtissem', 'Celle-là, on la garde au montage.');
+        ha.pose = 'bras'; ha.t = 0;
+        yield c.dit('hassan', 'L\'image, oui. L\'odeur, on coupe.');
+        yield c.dit('elsaho', 'Bon. Nous, on a un tram. Les poteaux, vous nous rejoignez ?');
+        yield c.dit('mtn', 'Un roi ne quitte pas un plateau avant la fin. … On arrive.');
+        mets('parle', -1);
+        yield c.dit('ibtissem', 'Elsaho, c\'est ça ? Répare-moi ce monde. Je te garde un rôle.');
+        yield c.dit('elsaho', 'Lequel ?');
+        mets('paix', -1);
+        yield c.dit('ibtissem', 'Le gentil. J\'en trouvais pas.');
+        yield 20; c.noir(1, 0.6); yield 40;
+      }
+    },
     // ---------------- Finale : le Vieux-Port, au coucher du soleil ----------------
     vieuxport: {
       id: 'vieuxport', soldats: [['v', 900, 760, 1040], ['H', 1240, 1000, 1480]], habitants: [[8, 330, 1]], heros: 'elsaho', depart: 200, images: ['vieux-port'], larg: 1340,
-      gens: [['poisson', 600, -1, 'Il est frais, mon poisson ! … Enfin, il l\'était quand le temps s\'est arrêté.', 'Tu montes voir la Bonne Mère ? Tout seul ? Fais attention à toi, minot.', '>J\'ai pas trop le choix.', 'On a toujours des amis quelque part. Même en retard.']],
+      gens: [['poisson', 600, -1, 'Il est frais, mon poisson ! … Enfin, il l\'était quand le temps s\'est arrêté.', 'Tu montes voir la Bonne Mère ? Tout seul ? Fais attention à toi, minot.', '>J\'ai pas trop le choix.', 'On a toujours des amis quelque part. Même en retard.'],
+        ['ibtissem', 1420, -1, 'Tiens, le gentil ! T\'es tout seul ? Et mes trois poteaux ?', '>On s\'est disputés.', 'Dans ma série, à ce moment-là, ils reviennent. Toujours.']],
       decor: { lieu: 'garde', nom: 'Le Vieux-Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['vieux-port', 0, 1536]] },
       pieces: [[780, -190], [900, -230], [1020, -190], [1600, -60]],
       debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1240); c.joue(this.ouverture(c)); },
@@ -2109,7 +2302,7 @@
     },
     // ---------------- Chapitre 8 : la grande avenue, vide ----------------
     avenue: {
-      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910], ['v', 2270, 2180, 2370]], habitants: [[6, 730, 1], [7, 1135, -1], [5, 2275, -1]], gens: [['mamie', 545, -1, 'Encore toi ? T\'as maigri. Il faut manger !', 'Et si tu croises un gabian, tu lui en mets une de ma part.', '>Et le gâteau au citron ?', 'Il reste une part. Y a un grand qui crie qui est passé.']], heros: 'elsaho', depart: 400, images: ['8a', '8-table', 'b-jardiniere', 'b-chaises', 'b-pergola', '8-barricade', '8-debris'], debris: '8-debris',
+      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910], ['v', 2270, 2180, 2370]], habitants: [[6, 730, 1], [7, 1430, -1], [5, 2275, -1]], gens: [['mamie', 545, -1, 'Encore toi ? T\'as maigri. Il faut manger !', 'Et si tu croises un gabian, tu lui en mets une de ma part.', '>Et le gâteau au citron ?', 'Il reste une part. Y a un grand qui crie qui est passé.'], ['tiktokeur', 1138, -1, 'TOI ! On fait une collab ? J\'ai douze abonnés ! … Onze. Ma mère est partie.', '>Je suis un peu pressé, là.', 'C\'est exactement ce qu\'elle a dit.']], heros: 'elsaho', depart: 400, images: ['8a', '8-table', 'b-jardiniere', 'b-chaises', 'b-pergola', '8-barricade', '8-debris'], debris: '8-debris',
       decor: Object.assign({ depart: 400, bouts: [['8a', 0, 1536], ['8a', 0, 1536, true]] }, CANEBIERE),
       caisses: [['8-table', 820, 250, 88], ['b-jardiniere', 1205, 158, 100, 0, 170], ['b-chaises', 1970, 82, 116, 0, 90], ['8-barricade', 2380, 320, 250, 3]],
       planches: [[1490, -240, 290, 'b-pergola', 0.04]],
@@ -2555,7 +2748,7 @@
     // ---------------- Finale : le passé de Toyran. On le joue, avant le masque : pas de pouvoir, pas d'attaque ----------------
     // les lanternes : elles dorment (on avance), elles clignotent (attention), elles regardent (on ne bouge plus)
     ivoire: {
-      id: 'ivoire', film: 'toyran', nuit: true, heros: 'elsaho', depart: 260, toyran: true, images: ['1a', 'salle-masque', '1-lanterne', '1-passerelle', 'caisse', 'masque-ivoire', 'toyran-jeune', 'amir-masque'], passerelle: ['1-passerelle', 0.112, 0.886],
+      id: 'ivoire', musique: 'infiltration', film: 'toyran', nuit: true, heros: 'elsaho', depart: 260, toyran: true, images: ['1a', 'salle-masque', '1-lanterne', '1-passerelle', 'caisse', 'masque-ivoire', 'toyran-jeune', 'amir-masque'], passerelle: ['1-passerelle', 0.112, 0.886],
       decor: { lieu: 'jade', nom: 'Le temple du masque', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 260, bouts: [['1a', 0, 1447], ['1a', 0, 1447], ['1a', 0, 1447], ['salle-masque', 0, 1536]] },
       caisses: [['1-lanterne', 760, 92, 128], ['caisse', 1120, 112, 112], ['1-lanterne', 1560, 92, 128], ['caisse', 1800, 112, 112], ['1-lanterne', 2230, 92, 128], ['caisse', 2560, 112, 112], ['1-lanterne', 2960, 92, 128], ['caisse', 3330, 112, 112], ['1-lanterne', 3700, 92, 128], ['caisse', 4010, 112, 112], ['1-lanterne', 4360, 92, 128], ['caisse', 4640, 112, 112], ['1-lanterne', 4880, 92, 128]],
       planches: [[1920, -230, 220], [2680, -230, 200], [4130, -230, 200]],
