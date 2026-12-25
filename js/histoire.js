@@ -22,19 +22,22 @@
   const stepDone = s => data().steps.includes(s.id);
   const stepOpen = i => !STEPS[i].bientot && (i === 0 || data().libre || stepDone(STEPS[i - 1])); // libre : tous les chapitres prêts sont ouverts (pour essayer)
   const nextFight = s => s.combats.find(c => !fightDone(c)) || null;
-  const perso = id => UT.CHARS[id] || UT.PNJ[id]; // un Toy, ou quelqu'un qui parle seulement (Aubin)
+  const perso = id => UT.PNJ[id] || UT.CHARS[id]; // un Toy, ou quelqu'un qui parle seulement (Aubin)
   const nameOf = who => COPY.test(who) ? (/^[AEIOU]/i.test(UT.CHARS[who.slice(6)].name) ? 'Copie d\'' : 'Copie de ') + UT.CHARS[who.slice(6)].name : perso(who).name;
 
   // illustration d'un Toy ou de sa copie (mêmes images, couleurs éteintes)
   function art(who, cls, tenue, pose) { // pose : un autre dessin du Toy, dans assets/histoire
     const id = who.replace(COPY, ''), cv = el('canvas', 'st-art ' + (cls || ''));
     const pnj = UT.PNJ[id], skin = pnj ? '' : tenue || (COPY.test(who) ? 'copie_' + id : UT.Save.skinFor(id).id);
+    if (pnj && !(pnj.poses && pnj.poses[pose])) pose = pnj.poses ? '' : pose;
+    const cadre = pnj && pnj.poses && pose ? pnj.poses[pose] : pnj && pnj.corps; if (pnj && pnj.poses) pose = '';
     let tries = 0;
     const draw = () => {
       const pic = pose ? UT.Scenes.pret(pose) : pnj ? UT.Scenes.pret(pnj.pic) : UT.Assets.toyPic(id, skin);
       if (!pic) { if (tries++ < 600) requestAnimationFrame(draw); return; }
-      cv.width = pic.width; cv.height = pic.height;
-      cv.getContext('2d').drawImage(pic, 0, 0);
+      const k = !pose && cadre || [0, 0, pic.width, pic.height]; // une planche de poses : on n'en montre qu'une
+      cv.width = k[2]; cv.height = k[3];
+      cv.getContext('2d').drawImage(pic, k[0], k[1], k[2], k[3], 0, 0, k[2], k[3]);
     };
     draw();
     return cv;
@@ -191,7 +194,7 @@
     root.appendChild(skip);
     document.getElementById('ui').appendChild(root);
 
-    UT.Scenes.charge(lines.filter(l => l[2] && l[2].img).map(l => l[2].img).concat(lines.filter(l => l[2] && l[2].fond).map(l => l[2].fond), lines.filter(l => l[2] && l[2].pose).map(l => l[2].pose)));
+    UT.Scenes.charge(lines.filter(l => l[2] && l[2].img).map(l => l[2].img).concat(lines.filter(l => l[2] && l[2].fond).map(l => l[2].fond), lines.filter(l => l[2] && l[2].pose && !UT.PNJ[l[0]]).map(l => l[2].pose)));
     const ligneFilm = lines.find(l => l[2] && l[2].film), video = ligneFilm && UT.Scenes.videoFilm(ligneFilm[2].film); // la vidéo se charge dès le début du dialogue
     let projection = false;
     const at = [null, null], noms = {}; // qui occupe chaque place ; un autre nom, quand on apprend le vrai (nom:)
@@ -307,7 +310,7 @@
   // après ces combats, l'histoire est triste : pas de fanfare, et le piano pendant le dialogue
   const TRISTES = ['c7c', 'c9c', 'c9d', 'c10e'];
   // les chefs de chapitre ont leur propre musique de combat (Toyran garde la sienne)
-  const CHEFS = ['c1c', 'c2a', 'c2c', 'c2d', 'c3c', 'c4c', 'c5b', 'c5d', 'c6c', 'c7b', 'c7c', 'c8b', 'c9d'];
+  const CHEFS = ['c1c', 'c2a', 'c2c', 'c2d', 'c2f', 'c3c', 'c4c', 'c5b', 'c5d', 'c6c', 'c7b', 'c7c', 'c8b', 'c9d'];
   let attente = 0;
   // entree : cinématique d'arrivée dans l'arène, juste avant le compte à rebours
   function fight(si, ci, hero, marche, entree) {
@@ -327,7 +330,7 @@
     const cfg = {
       mode: team ? 'teams' : 'ffa', stocks: c.vies || 2, time: 0, stage: c.lieu || s.lieu, kind: 'story', players, night: !!(s.nuit || c.nuit), triste: TRISTES.includes(c.id), chef: CHEFS.includes(c.id),
       calme: !!(/^p/.test(c.id) || TRISTES.includes(c.id) || c.tuto || c.bosses || c.girouette || c.clash || c.reflets || c.pluie || c.soldats || c.retenir || c.dispute || c.aubin || c.chariots || c.regles || c.perdu || c.renforts || c.transfo || c.doux), // ces combats ont déjà leur propre idée
-      story: { si, ci, hero, marche }, back: map, onStart: g => { begin(g, c); if (c.renforts || c.cle || c.pluie || c.chariots || c.aubin) cfg.dessous = ctx => { if (c.aubin) UT.Scenes.aubin(ctx, 0, -70, g._st.aub); if (c.renforts) UT.Scenes.potes.dessine(ctx, g._st.pot); if (c.pluie) UT.Scenes.lait.dessine(ctx, g._st.lait); if (c.cle) for (const f of g.fighters.slice(1, c.cle === 2 ? 3 : 2)) UT.Scenes.cleDos(ctx, f, g._st.tour); if (c.chariots) UT.Scenes.chariot.dessine(ctx, g._st.ch); }; if (cfg.entree) UT.Scenes.arrive(cfg.entree, g); }, tick: g => { if (!UT.Scenes.tick(g)) tick(g, c); }, entree
+      story: { si, ci, hero, marche }, back: map, onStart: g => { begin(g, c); if (c.renforts || c.cle || c.pluie || c.chariots || c.aubin || c.matelas) cfg.dessous = ctx => { if (c.matelas) UT.Scenes.matelas(ctx, c.matelas, g._st.mat); if (c.aubin) UT.Scenes.aubin(ctx, 0, -70, g._st.aub); if (c.renforts) UT.Scenes.potes.dessine(ctx, g._st.pot); if (c.pluie) UT.Scenes.lait.dessine(ctx, g._st.lait); if (c.cle) for (const f of g.fighters.slice(1, c.cle === 2 ? 3 : 2)) UT.Scenes.cleDos(ctx, f, g._st.tour); if (c.chariots) UT.Scenes.chariot.dessine(ctx, g._st.ch); }; if (cfg.entree) UT.Scenes.arrive(cfg.entree, g); }, tick: g => { if (!UT.Scenes.tick(g)) tick(g, c); }, entree
     };
     if (c.soldats) UT.Soldats.charge(c.soldats);
     if (c.lieu) { // arène faite pour l'histoire : on attend ses images
@@ -336,6 +339,9 @@
     } else if (c.contre.some(f => f.c === 'toyran')) { // les images de Toyran arrivent en dernier : on les attend
       const moi = ++attente; M().clear(); UT.App.menuBg.mode = 'none';
       UT.Scenes.toyran(c.transfo ? 'toyran_t' : '').then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });
+    } else if (c.contre.some(f => UT.CHARS[f.c].invite)) { // un invité (Doumbé) : ses images arrivent juste avant son combat
+      const moi = ++attente; M().clear(); UT.App.menuBg.mode = 'none';
+      Promise.all(c.contre.filter(f => UT.CHARS[f.c].invite).map(f => UT.Invites.charge(f.c))).then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });
     } else if (c.tuto === 'bases' || entree) UT.App.startMatch(cfg); // on enchaîne sans l'écran « VS »
     else M().launch(cfg);
   }
@@ -377,6 +383,8 @@
     if (c.perdu || c.doux) T.infinite = true; if (c.boss) T.stocks = c.boss; // un boss a plus de vies que nous
     if (g.fighters[0].charId === 'toyran') g.fighters[0].ch = Object.assign(Object.create(g.fighters[0].ch), { onTick: null }); // son passé : il vient de mettre le masque, il ne se transforme pas encore
     if (c.perdu || c.sansTransfo) T.ch = Object.assign(Object.create(T.ch), { onTick: null }); // il garde sa transformation pour la fin de l'histoire
+    if (T.ch.invite && T.ctrl) UT.Invites.poings(T);
+    if (c.matelas) g._st.mat = g.cfg.entree ? 0 : 1; // déroulé pendant la cinématique ; déjà là si on recommence
     if (c.retenir) { g.fighters[1].infinite = true; g._st.cle = 55; g._st.motT = 330; g._st.dit = '<em>Touche-le pour la ralentir !</em>'; }
     if (c.fragiles) for (const f of g.fighters) if (f.team === 1) f.stocks = 1; // des souvenirs : une seule vie chacun
     if (c.reflets) { g.fighters[1].stocks = 2; for (const f of g.fighters.slice(2)) f.infinite = true; }
@@ -403,7 +411,7 @@
     if (c.aubin && g.countdown <= 20) equilibre(g, S);
     if (c.chariots && g.countdown <= 20) chariots(g, S);
     if (c.regles && g.countdown <= 20) regles(g, S, c.code);
-    if (c.perdu && g.countdown <= 20) perdu(g, S);
+    if (c.perdu && g.countdown <= 20) (c.matelas ? sommeil : perdu)(g, S, c);
     if (c.renforts && g.countdown <= 20) renforts(g, S);
     if (c.tour && g.countdown <= 20) tourDeCle(g, S);
     if (c.doux && g.countdown <= 20) doux(g, S);
@@ -503,6 +511,58 @@
       UT.Audio.play('special'); g.flash = 12; g.shake(26); unband();
       for (const f of L) if (f !== T && !f.out) { f.stocks = 1; f.intangible = 0; f.damage = UT.MAX_HP; g.fx.burst(f.x, f.y - 60, '#3fe6d2', 1.2); }
     } else if (S.fin > 200) { for (const f of L) if (f !== T && !f.out) { f.out = true; g.elim.push(f); } g.ending = 60; }
+  }
+
+  // combat perdu d'avance contre Doumbé : il laisse frapper le premier, il encaisse tout, puis un seul coup envoie Manoxlababy sur le matelas
+  const TRANQUILLE = ['C\'est tout ?', 'Y a personne qui peut me tester, poto.', 'Continue, ça me masse.', 'Frappe plus fort, je m\'endors.'];
+  function sommeil(g, S, c) {
+    const [me, T] = g.fighters, m = g.stage.main, n = S.per = (S.per || 0) + 1, sol = m.y; if (g.ending) return; const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const dit = (t, d) => { S.off = 1; S.moqT = d || 170; band(g, `<i>Doumbé</i> ${t}`); };
+    S.mat = 1; me.infinite = true; if (me.damage >= UT.MAX_HP) me.damage = UT.MAX_HP - 1;
+    if (!S.fin) {
+      T.locked = n < 330; // il attend, les mains en garde
+      if (n === 100) { dit('Vas-y. Frappe le premier.', 220); UT.Audio.play('drum'); }
+      if (n === 330) { dit('Bon. À moi.', 110); UT.Audio.play('go'); }
+      if (T.damage > 55) { T.damage = 0; S.moq = (S.moq || 0) + 1; dit(TRANQUILLE[(S.moq - 1) % TRANQUILLE.length]); UT.Audio.play('guard'); g.fx.burst(T.x, T.y - 60, '#ffb52e', 1.1); }
+      if (S.moqT > 0 && --S.moqT === 0) unband();
+      // l'heure de dormir : au bout de 25 secondes, ou quand Manoxlababy n'en peut plus ; on attend qu'il soit debout, sans Toy Mouv en cours
+      if ((n > 1500 || me.damage > UT.MAX_HP * 0.78) && n > 420 && !(g.cutT > 0) && !(me.respawnT > 0) && me.grounded && T.grounded && !me.grabbed && !me.grabbedBy && !(me.move && /^(mouv|duo)$/.test(me.move.id)) && !g.projs.length) {
+        S.fin = 1; dit('K.O. premier round.', 9999); UT.Audio.play('drum'); g.shake(6); S.x0 = T.x;
+      }
+      return;
+    }
+    // la suite est jouée toute seule : personne ne bouge
+    const k = S.fin++; for (const f of [me, T]) { f.locked = true; f.move = null; f.vx = 0; f.hitstop = f.hitstun = f.slowT = f.dizzyT = 0; f.trail = 0; }
+    const pose = (f, a, i, y) => { f.y = sol + (y || 0); f.vy = 0; f.grounded = !y; if (f.state !== 'idle') f.setState('idle'); f.poseForce = [a, i]; };
+    // gros plan sur le coup, puis on recule pour les voir tous les deux
+    if (k === 1) g.updateCamera = function () {
+      const v = g.stage.view, q = S.fin, L = q < 50 ? 1300 : q < 128 ? 820 : Math.max(900, Math.abs(me.x - T.x) + 460), z = Math.max(g.W / L, g.H / (v.b - v.t)), w = g.W / 2 / z, h = g.H / 2 / z, e = 1 - Math.pow(0.9, g.camStep || 1);
+      g.cam.z += (z - g.cam.z) * e; g.cam.x += (clamp((me.x + T.x) / 2, v.l + w, v.r - w) - g.cam.x) * e; g.cam.y += (clamp(clamp(me.y - 40, sol - 170, sol - 100), v.t + h, v.b - h) - g.cam.y) * e;
+      const w2 = g.W / 2 / g.cam.z, h2 = g.H / 2 / g.cam.z; g.cam.x = clamp(g.cam.x, v.l + w2, v.r - w2); g.cam.y = clamp(g.cam.y, v.t + h2, v.b - h2);
+    };
+    if (k < 100) {
+      if (k === 1) S.sens = me.x > c.matelas ? -1 : 1; // on l'envoie du côté du matelas
+      const but = Math.max(m.x + 60, Math.min(m.x + m.w - 60, me.x - 92 * S.sens)); me.facing = -S.sens;
+      pose(me, 'idle', 0);
+      if (k < 50) { T.facing = T.x > me.x ? -1 : 1; me.facing = T.x > me.x ? 1 : -1; pose(T, 'idle', 0); S.x0 = T.x; }
+      else if (k < 66) { const u = (k - 49) / 16; T.x = S.x0 + (but - S.x0) * u; T.facing = S.sens; pose(T, 'dash', 0); if (k === 50) UT.Audio.play('jump'); }
+      else pose(T, k < 90 ? 'crouch' : 'heavy', k < 90 ? 0 : 2);
+      if (k === 88) UT.Audio.play('beam');
+    }
+    if (k === 94 && UT.App.match === g) UT.App.showTouch(false); // plus rien à jouer : les boutons du téléphone ne cachent pas la scène
+    if (k === 94) { // le coup
+      UT.Audio.play('ko'); UT.Audio.play('hit', 1); g.flash = 10; g.shake(28); g.fx.spark(me.x - 20, me.y - 90, '#ffd23f', 1.6); g.fx.burst(me.x, me.y - 70, '#ffb52e', 1.8); g.fx.text('BONNE NUIT !', me.x, me.y - 210, '#ffd23f', 58);
+      me.damage = UT.MAX_HP - 1; S.mx = me.x; unband();
+    }
+    if (k > 94) {
+      const u = Math.min(1, (k - 94) / 46), X = c.matelas; me.facing = -S.sens; me.x = S.mx + (X - S.mx) * u;
+      if (u < 1) pose(me, 'ko', u < 0.2 ? 1 : 2, -Math.sin(u * Math.PI) * 260 - 1); else { me.facing = -1; pose(me, 'ko', 5, -12); } // la tête du côté de l'oreiller
+      pose(T, k < 150 ? 'heavy' : 'bras', k < 150 ? 2 : 0);
+      if (k === 140) { UT.Audio.play('land'); g.shake(9); g.fx.dust(X, sol, 0, 1.6); }
+      if (k === 175) { S.off = 1; band(g, '<i>Doumbé</i> Alors ? Je vous avais dit quoi ?'); UT.Audio.play('coin'); }
+      if (k > 165 && k % 34 === 0) g.fx.text('Z', X + 70 + (k % 68 ? 14 : 0), sol - 70, '#ffffff', 30 + (k % 68 ? 10 : 0));
+    }
+    if (k === 350) { unband(); T.stocks = 9; me.stocks = 1; g.ending = 2; } // le classement : Doumbé d'abord
   }
 
   // ---------------- La finale ----------------
@@ -714,7 +774,7 @@
   }
 
   UT.Story = {
-    map, reward, after, unband, band, touche: key, data, dialogue, play, fight,
+    map, reward, after, unband, band, touche: key, data, dialogue, play, fight, combat: g => STEPS[g.cfg.story.si].combats[g.cfg.story.ci],
     // a-t-on déjà croisé Toyran en face ? (il descend de sa colline au combat c9c)
     vuToyran() { const d = data(); return d.done.some(id => ['c9c', 'c9d', 'c9e', 'c10c', 'c10d', 'c10m', 'c10e'].includes(id)) || d.steps.includes('ch9') || UT.Save.owns('legends', 'toyran'); },
     progress() { const n = STEPS.filter(s => !s.bientot); return { done: n.filter(stepDone).length, total: STEPS.length }; }

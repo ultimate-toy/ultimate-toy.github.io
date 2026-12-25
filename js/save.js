@@ -207,6 +207,7 @@ window.UT = window.UT || {};
         { name: 'Nasta_Fan', status: 'Hors ligne' }
       ],
       lastChar: null,
+      musique: 'random', // musique des combats (« random » : au hasard)
       starter: null, // Toy offert au début (choisi par le joueur)
       profile: null  // 'local' = joue sur cet appareil ; plus tard 'account' (compte en ligne)
     };

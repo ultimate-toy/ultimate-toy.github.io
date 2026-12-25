@@ -32,19 +32,27 @@
       name: UT.Save.cleanName(p.name) || 'Joueur', emote: connu('emotes', p.emote), ko: connu('koEffects', p.ko), lvl: Math.round(nb(p.lvl, 1, 999, 1))
     };
   }
+  // la musique de l'hôte voyage avec l'arène (« stade__combat1 ») : le serveur relaie ce texte tel quel, il n'a pas besoin d'être mis à jour
+  const court = id => id.replace('-', '');
+  const joint = (stage, mus) => { const m = !stage.includes('__') && UT.Audio.CHOIX.find(c => c[0] === mus); return m ? stage + '__' + court(m[0]) : stage; };
+  const separe = s => {
+    const [stage, k] = String(s || '').split('__'), m = k && UT.Audio.CHOIX.find(c => court(c[0]) === k);
+    return { stage, musique: m ? m[0] : 'random' };
+  };
   const reglesSaines = c => ({ mode: c.mode === 'teams' ? 'teams' : 'ffa', stocks: Math.round(nb(c.stocks, 1, 5, 3)), time: TEMPS.includes(c.time) ? c.time : 0 });
   function salonSain(m) {
-    const c = m.cfg && typeof m.cfg === 'object' ? m.cfg : {};
+    const c = m.cfg && typeof m.cfg === 'object' ? m.cfg : {}, q = separe(c.stage);
     return {
       code: String(m.code || '').replace(/[^A-Z0-9]/g, '').slice(0, 4), host: m.host | 0, playing: !!m.playing,
-      cfg: Object.assign(reglesSaines(c), { exp: !!c.exp, stage: UT.STAGE_ORDER.includes(c.stage) ? c.stage : 'random' }),
+      cfg: Object.assign(reglesSaines(c), { exp: !!c.exp, stage: UT.STAGE_ORDER.includes(q.stage) ? q.stage : 'random', musique: q.musique }),
       players: (Array.isArray(m.players) ? m.players : []).slice(0, 4).map(p => Object.assign(joueurSain(p), { id: p && p.id | 0 }))
     };
   }
   function combatSain(c) {
     if (!c || typeof c !== 'object' || !Array.isArray(c.players) || c.players.length < 2 || c.players.length > 4) return null;
+    const q = separe(joint(String(c.stage || ''), c.musique)); // chez l'invité, la config passe ici deux fois : la musique est alors déjà séparée
     return Object.assign(reglesSaines(c), {
-      stage: UT.STAGE_ORDER.includes(c.stage) ? c.stage : UT.STAGE_ORDER[0], experimental: !!c.experimental, kind: 'online', rewardMul: 1.5,
+      stage: UT.STAGE_ORDER.includes(q.stage) ? q.stage : UT.STAGE_ORDER[0], musique: q.musique, experimental: !!c.experimental, kind: 'online', rewardMul: 1.5,
       players: c.players.map((p, i) => Object.assign(joueurSain(p), { netId: p && p.netId | 0, team: c.mode === 'teams' ? (p && p.team ? 1 : 0) : i, tag: 'J' + (i + 1) }))
     });
   }
@@ -464,8 +472,9 @@
     left.appendChild(slotsEl); left.appendChild(picker);
     const rules = el('div', 'panel rules');
     const stageBtn = el('button', 'stage-btn');
+    const musBtn = M().musicBtn(() => R() ? R().cfg.musique : 'random', v => sendCfg({ musique: v })); // l'hôte la choisit, les autres la voient
     const foot = el('div', 'salon-foot');
-    right.appendChild(stageBtn); right.appendChild(rules); right.appendChild(foot);
+    right.appendChild(stageBtn); right.appendChild(musBtn); right.appendChild(rules); right.appendChild(foot);
 
     // discussion (vraie, entre joueurs du salon)
     const chat = el('div', 'panel chat', '<h4>Discussion</h4>');
@@ -547,7 +556,7 @@
       v.addEventListener('click', () => w._step(1));
       return w;
     }
-    const sendCfg = patch => Net.send({ t: 'cfg', cfg: Object.assign({}, R().cfg, patch) });
+    const sendCfg = patch => { if (!R()) return; const c = Object.assign({}, R().cfg, patch); c.stage = joint(c.stage, c.musique); Net.send({ t: 'cfg', cfg: c }); };
     function renderRules() {
       const c = R().cfg;
       rules.innerHTML = '<h4>Règles</h4>';
@@ -569,7 +578,8 @@
       else { const cv = el('canvas'); cv.width = 240; cv.height = 135; M().drawStageThumb(cv, k); stageBtn.appendChild(cv); }
       stageBtn.appendChild(el('span', 'sbn', '<small>ARÈNE</small>' + (UT.STAGES[k] ? UT.STAGES[k].name : 'Aléatoire')));
       stageBtn.appendChild(el('span', 'sbc', isHost() ? 'Changer ›' : ''));
-      stageBtn.disabled = !isHost();
+      stageBtn.disabled = musBtn.disabled = !isHost();
+      musBtn.paint();
     }
     on(stageBtn, () => {
       if (!isHost()) return;
@@ -611,7 +621,8 @@
       if (teams && r.players.length < 2) return M().toast('Il faut 2 équipes');
       const stage = c.stage === 'random' || !UT.STAGES[c.stage] ? UT.STAGE_ORDER[Math.floor(Math.random() * UT.STAGE_ORDER.length)] : c.stage;
       const cfg = {
-        mode: c.mode, stocks: c.stocks, time: c.time, stage, experimental: c.exp, kind: 'online', rewardMul: 1.5,
+        mode: c.mode, stocks: c.stocks, time: c.time, stage: joint(stage, c.musique === 'random' ? UT.Audio.tire() : c.musique), experimental: c.exp, kind: 'online', // au hasard : le même morceau pour tous
+        rewardMul: 1.5,
         players: r.players.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, team: teams ? i % 2 : i, tag: 'J' + (i + 1) }))
       };
       Net.send({ t: 'start', cfg });

@@ -14,7 +14,9 @@
 window.UT = window.UT || {};
 
 // personnages qui parlent mais ne se battent pas (image dans assets/histoire)
-UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } } }; // cadre : [x, y, taille] de sa tête dans l'image
+UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } },
+  iduna: { name: 'Femme d\'Iduna', pic: 'iduna', cadre: [44, 4, 152], corps: [8, 8, 227, 316], pal: { energy: '#d8a08a' } },
+  doumbe: { name: 'Cédric Doumbé', pic: 'doumbe', cadre: [40, 8, 130], corps: [8, 8, 194, 309], pal: { energy: '#ffb52e' }, poses: { parle: [218, 8, 209, 314], matelas: [443, 8, 232, 315], peur: [969, 8, 190, 306], bras: [1175, 8, 232, 314] } } }; // cadre : [x, y, taille] de sa tête dans l'image ; corps : la pose montrée dans les dialogues
 UT.HISTOIRE = [
   // ---------------- PROLOGUE ----------------
   {
@@ -253,6 +255,27 @@ UT.HISTOIRE = [
           ['elsaho', 'Et du coup, t\'as perdu, ou pas ?'],
           ['yohan', 'J\'ai… pas gagné.'],
           ['elsaho', 'Je prends.']
+        ]
+      },
+      {
+        // combat perdu d'avance : le vrai Cédric Doumbé, invité du jeu (js/invites.js), et son matelas (x : où il est posé)
+        id: 'c2f', titre: 'K.O. premier round', but: 'Manoxlababy défie Cédric Doumbé. Tiens le plus longtemps possible !', perdu: true, matelas: 40, joue: ['yohan'], vies: 1, jauge: true,
+        contre: [{ c: 'doumbe', niv: 4 }], entree: 'cage',
+        apres: [
+          ['', 'Manoxlababy dort. Sur le matelas. Pile au milieu.'],
+          ['yac6', 'Je compte ? Un… deux… Ah non. Il ronfle.'],
+          ['yohan', '… Hein ? C\'est bon ? J\'ai gagné ?'],
+          ['doumbe', 'Alors ? Je t\'avais dit quoi ?', { pose: 'bras' }],
+          ['yohan', 'J\'ai pas perdu. J\'ai DORMI.'],
+          ['elsaho', 'Au premier round, Manox.'],
+          ['yohan', 'J\'étais fatigué ! Ça fait trois jours que je vous attends !'],
+          ['doumbe', 'T\'as du cœur, poto. D\'habitude, ils reculent. Toi, t\'es venu.', { pose: 'parle' }],
+          ['elsaho', 'Et toi, comment ça se fait que tu bouges ? Toute la ville est figée.'],
+          ['doumbe', 'Un type avec une capuche a voulu tourner la clé dans mon dos. J\'ai déroulé le matelas. Il est reparti.', { pose: 'matelas' }],
+          ['yac6', 'OH LE TOB ! Viens avec nous, mon gars ! Avec toi, c\'est plié !'],
+          ['doumbe', 'Non, ça, c\'est votre combat. Moi, je m\'entraîne. Mais allez-y sans peur. Y a personne qui peut vous tester non plus.', { pose: 'parle' }],
+          ['yohan', 'La prochaine fois, je vais te FIMBU.'],
+          ['doumbe', 'Quand tu veux. Garde le matelas.', { pose: 'matelas' }]
         ]
       },
       {
@@ -826,6 +849,14 @@ UT.HISTOIRE = [
           ['elsaho', '… Ah ouais.'],
           ['tyzus', 'Mais fallait le DIRE, frère ! C\'est trop bien !'],
           ['nasta', 'Personne avait demandé.'],
+          ['soprano', 'Moi, je demande.'],
+          ['toumi', 'SOPRANO !'],
+          ['soprano', 'J\'en ai fait, des concerts, ici. Les bancs au plafond, j\'y avais jamais pensé. C\'est toi, l\'artiste ?'],
+          ['nasta', '… Vous vous moquez ?'],
+          ['soprano', 'Non. Quand la ville se réveille, je refais ma scène. J\'ai besoin de quelqu\'un qui a des idées.'],
+          ['nasta', 'Avec du lait ?'],
+          ['soprano', '… On va commencer par les bancs.'],
+          ['nasta', 'La perf.'],
           ['tyzus', 'Et l\'énergie de notre jeton, du coup ?'],
           ['nasta', 'Ah. Ça. Je devais la donner à Toyran. … Je l\'ai échangée.'],
           ['tyzus', 'Contre QUOI ?'],
@@ -1255,6 +1286,13 @@ UT.HISTOIRE = [
           ['', 'Quatorze mains sur la même clé. Un tour. Un seul. Dans le bon sens.'],
           ['', 'Et Marseille se réveille.', { img: '10d4' }],
           ['', 'Les bateaux repartent. Les mouettes s\'envolent. Quelque part en bas, quelqu\'un klaxonne déjà.', { img: '10d4' }],
+          ['', 'Et du côté du Vélodrome, une voix dans un micro : « MARSEILLE ! FAITES DU BRUIT ! »', { img: '10d4' }],
+          ['', 'Cette fois, toute la ville répond.', { img: '10d4' }],
+          ['nasta', 'C\'est ma scène, ça ! Vous entendez ? C\'est MES bancs !', { img: '10d4' }],
+          ['', 'Et sur le Vieux-Port, une autre voix, dans un mégaphone : « AL\'AYR ROY\'LAN ! »', { img: '10d4' }],
+          ['', 'Là, personne répond.', { img: '10d4' }],
+          ['bena', 'ENCORE ELLE ?!', { img: '10d4' }],
+          ['ngako', 'Bena. Non.', { img: '10d4' }],
           ['mtn', 'Bellingham ! Il vole ! MON PIGEON VOLE !', { img: '10d4' }],
           ['branlyx', 'Le mien, il vole plus haut. Désolé.', { img: '10d4' }],
           ['mtn', 'Ok, mais est-ce que t\'as Bellingham Boost ?', { img: '10d4' }],

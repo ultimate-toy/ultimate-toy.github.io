@@ -507,6 +507,7 @@
     if (isOnline) {
       voteEl = el('div', 'panel vote', '<h4>Vote de l\'arène</h4>');
       right.appendChild(voteEl);
+      right.appendChild(M().musicBtn(() => S().musique, v => { S().musique = v; UT.Save.save(); }));
     } else {
       const ho = el('div', 'panel rules', '<h4>Règles</h4>');
       const grid = el('div', 'hostopts');
@@ -528,6 +529,7 @@
       on(sb, () => { UT.Audio.play('select'); M().pickStage({ current: st.cfg.stage, onPick: (k, raw) => { st.cfg.stage = raw; paintSB(); } }); });
       sb.dataset.key = 'r-stage';
       right.appendChild(sb);
+      right.appendChild(M().musicBtn(() => S().musique, v => { S().musique = v; UT.Save.save(); }));
       right.appendChild(ho);
       // rappel des commandes du joueur au clavier 2 (seulement s'il y en a un)
       right.appendChild(helpEl);

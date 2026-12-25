@@ -82,9 +82,13 @@
       // portrait dédié (grand visage sur une autre planche) : face = { img, rect: [x, y, taille] en pixels }
       // les Toys + leurs autres formes (UT.FORMS, ex. Toyran transformé)
       for (const id of Object.keys(UT.CHARS).concat(Object.keys(UT.FORMS || {}))) {
-        const C = UT.CHARS[id] || UT.FORMS[id], F = C.face;
-        if (!F) continue;
-        const fi = new Image();
+        const C = UT.CHARS[id] || UT.FORMS[id];
+        if (C.face) this.loadFace(id, C);
+      }
+    },
+    loadFace(id, C) {
+      return new Promise(ok => {
+        const F = C.face, fi = new Image();
         fi.onload = () => {
           // portrait à la pleine taille du buste (512 px) : net même sur les grands écrans
           const P = Math.max(384, Math.min(512, F.rect[2])), u = P / 384;
@@ -97,11 +101,11 @@
           x.globalAlpha = 1;
           x.drawImage(fi, F.rect[0], F.rect[1], F.rect[2], F.rect[2], 0, 0, P, P);
           this.hd[id] = pc;
-          this.waiting = this.waiting.filter(fn => fn());
+          this.waiting = this.waiting.filter(fn => fn()); ok();
         };
-        fi.onerror = () => { C.face = null; this.waiting = this.waiting.filter(fn => fn()); };
+        fi.onerror = () => { C.face = null; this.waiting = this.waiting.filter(fn => fn()); ok(); };
         fi.src = F.img;
-      }
+      });
     },
     // planches agrandies par IA (assets/hd) : chargées après le démarrage, sans bloquer
     loadHD() {
@@ -584,6 +588,11 @@
     // la musique du combat : rues de l'histoire, Toyran en face, temple, ou un thème de combat
     musique(cfg, m) {
       if (cfg.scene) return 'rues';
+      // hors histoire (et hors combat contre Toyran) : la musique choisie par le joueur, ou par l'hôte en ligne
+      if (cfg.kind !== 'story' && cfg.kind !== 'toyran') {
+        const id = cfg.net ? cfg.musique : UT.Save.data.musique;
+        return UT.Audio.CHOIX.some(c => c[0] === id) ? id : UT.Audio.tire();
+      }
       if (m.fighters.some(f => f.charId === 'toyran' && !f.human)) return 'toyran';
       if (cfg.chef) return 'boss'; // le chef d'un chapitre de l'histoire
       return m.stage.id === 'jade' ? 'temple' : 'battle';

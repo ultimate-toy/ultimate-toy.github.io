@@ -263,6 +263,25 @@ UT.Audio = (function () {
     menu: ['menu', 'menu-2'], rues: ['rues-2', 'rues-1', 'rues-3'],
     battle: ['combat-1', 'combat-2', 'combat-3', 'combat-4', 'combat-5', 'combat-6', 'combat-7', 'combat-8', 'combat-9']
   }, sacs = {};
+  // morceaux que le joueur peut choisir pour ses combats : [fichier, titre, style]. Les titres sont ceux des auteurs (assets/musique/CREDITS.txt)
+  const CHOIX = [
+    ['combat-1', 'Urban Battle', 'Combat'], ['combat-2', 'Determined Pursuit', 'Orchestre'], ['combat-3', 'QaziJamJam', 'Orchestre'], ['combat-4', 'Jazzy Battle', 'Jazz'],
+    ['combat-5', 'Urban Boss', 'Combat'], ['combat-6', 'Vampire\'s Piano', 'Piano'], ['combat-7', 'Hope', 'Orchestre'], ['combat-8', 'Raspberry Jam', 'Combat'],
+    ['combat-9', 'Determination', 'Animé'], ['boss', 'Boss Battle 2', 'Métal'], ['toyran', 'Boss Battle', 'Boss'], ['temple', 'Boss Koto', 'Japon'],
+    ['poursuite', 'Chase', 'Course'], ['boutique', 'Funked Up', 'Funk'], ['rues-3', 'Midnight Cruiser', 'Nuit'], ['rues-1', 'Urban Shop', 'Rue'],
+    ['rues-2', 'Loop Town', 'Rue'], ['menu', 'Lofi Hip Hop', 'Calme'], ['menu-2', 'Bossa Nova', 'Calme']
+  ];
+  const titreDe = id => { const m = CHOIX.find(c => c[0] === id); return m ? m[1] : 'Aléatoire'; };
+  const HASARD = CHOIX.slice(0, 12).map(c => c[0]); // « Aléatoire » : seulement les morceaux de combat
+  let sac = [], dernier = null;
+  function tire() {
+    if (!sac.length) {
+      sac = HASARD.slice();
+      for (let i = sac.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sac[i], sac[j]] = [sac[j], sac[i]]; }
+      if (sac[0] === dernier) sac.push(sac.shift()); // jamais deux fois de suite le même
+    }
+    return dernier = sac.shift();
+  }
   function prochain(name, prend) {
     if (!LISTES[name]) return name;
     const s = sacs[name] || (sacs[name] = { l: [] });
@@ -348,5 +367,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { init, resume, play, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { CHOIX, titreDe, tire, init, resume, play, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();

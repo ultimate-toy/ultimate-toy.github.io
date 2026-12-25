@@ -1209,7 +1209,7 @@
       const C = S.chars[id], O = S.chars[de], T = C.anims.transfo || [];
       C.coups = D.coups;
       for (const a in C.anims) if (a !== 'transfo') for (const fr of C.anims[a]) fr.brut = true; // les tenues ne repeignent pas le bois
-      O.anims.transfo = T.map(fr => Object.assign({}, fr, { ds: C.scale / O.scale, basHaut: 0.71 }));
+      if (T.length) O.anims.transfo = T.map(fr => Object.assign({}, fr, { ds: C.scale / O.scale, basHaut: 0.71 }));
     }).catch(e => { delete formes[id]; console.warn('Forme ' + id + ' indisponible', e); }));
   };
   // Poses en plus d'un Toy (coups chargés de Dadil et de Banane Avion), chargées seulement quand il est dans le combat : anims.charge

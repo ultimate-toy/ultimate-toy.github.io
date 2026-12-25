@@ -1426,3 +1426,42 @@ html.mob .idee-sujets .chip { min-height: 38px; }
 html.compact .idee { gap: 6px; padding: 8px 10px; }
 html.compact .idee-intro { font-size: 13px; }
 html.compact .idee-img { width: 54px; height: 54px; }
+
+/* ============================================================
+   CHOIX DE LA MUSIQUE
+   ============================================================ */
+.mus-btn { display: flex; align-items: center; gap: 10px; width: 100%; flex-shrink: 0; padding: 6px 10px; cursor: pointer; text-align: left; color: #fff; background: #1b2266;
+  border: 3px solid #120d1a; border-radius: 4px; box-shadow: 4px 4px 0 #120d1a; transition: transform .15s; }
+.mus-btn i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; font: normal 20px/1 var(--display); background: #ffd23f; color: #120d1a; border: 2px solid #120d1a; border-radius: 50%; }
+.mus-btn span { flex: 1; min-width: 0; font-family: var(--display); font-size: 16px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-btn small { display: block; font-size: 10px; letter-spacing: 2px; color: var(--gold); }
+.mus-btn em { flex: none; font: normal 12px var(--display); padding: 3px 8px; background: #ffd23f; color: #04122a; transform: skewX(-10deg); }
+.mus-btn:not(:disabled):hover, .mus-btn.pad-focus, .mus-btn.focus { transform: translateY(-2px); background: #2b36a0; }
+.mus-btn:disabled { cursor: default; }
+.mus-btn:disabled em { display: none; }
+.sp-mus { position: absolute; top: clamp(10px, calc(var(--vh) * 4), 30px); right: clamp(12px, calc(var(--vw) * 3), 40px); width: min(250px, 27%); }
+.sp-mus.focus { outline: 3px solid #fff; }
+.mus-grid { width: min(1080px, 100%); display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(6px, calc(var(--vh) * 1.6), 12px); }
+.mus-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: clamp(5px, calc(var(--vh) * 1.6), 13px) 10px; cursor: pointer; text-align: left; color: #fff; background: #1b2266;
+  border: 3px solid #120d1a; border-radius: 4px; box-shadow: 4px 4px 0 #120d1a; }
+.mus-card i { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font: normal 20px/1 var(--display); background: #38e1ff; color: #120d1a; border: 2px solid #120d1a; border-radius: 50%; }
+.mus-card span { min-width: 0; }
+.mus-card b { display: block; font: normal clamp(13px, calc(var(--vh) * 2.6), 18px)/1.1 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-card small { display: block; font-size: 11px; font-weight: 800; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-card.focus { background: #2b36a0; outline: 3px solid #fff; }
+.mus-card.cur { background: #ffd23f; color: #120d1a; }
+.mus-card.cur i { background: #ff4d5e; color: #fff; }
+.sp-ok { margin-top: clamp(8px, calc(var(--vh) * 3), 22px); flex-shrink: 0; }
+html.compact .mus-btn { padding: 3px 6px; gap: 6px; }
+html.compact .mus-btn i { width: 22px; height: 22px; font-size: 14px; }
+html.compact .mus-btn span { font-size: 13px; }
+html.compact .mus-btn small { font-size: 8px; }
+html.compact .mus-card i { width: 24px; height: 24px; font-size: 15px; }
+html.compact .mus-btn em { display: none; }
+html.compact .sp-mus { width: 23%; }
+html.compact .mus-pick .sp-ok { position: absolute; top: clamp(8px, calc(var(--vh) * 3), 20px); right: clamp(12px, calc(var(--vw) * 3), 40px); margin: 0; }
+html.compact .salon.local .stage-btn, html.compact .net-room .stage-btn { height: 36px; }
+html.compact .salon.local .salon-right { gap: 5px; }
+html.compact .pz-list { gap: 4px; }
+html.compact .pz-btn { padding-top: 3px; padding-bottom: 3px; min-height: 0; }
+html:not(.compact) .net-room .stage-btn { aspect-ratio: 16 / 4.6; }

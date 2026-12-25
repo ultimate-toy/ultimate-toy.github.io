@@ -21,7 +21,7 @@
     e.addEventListener('click', ev => { UT.Audio.resume(); fn(ev); });
     return e;
   }
-  function clear() { ui().innerHTML = ''; Previews.clear(); Menu.back = null; Menu.nav = null; if (UT.MenuFX) UT.MenuFX.onClear(); }
+  function clear() { if (Menu.ecoute) { Menu.ecoute = false; if (!UT.App.match) UT.Audio.music('menu'); } ui().innerHTML = ''; Previews.clear(); Menu.back = null; Menu.nav = null; if (UT.MenuFX) UT.MenuFX.onClear(); }
   function launch(cfg) { if (UT.Lobby && UT.Lobby.versus && !cfg.training) UT.Lobby.versus(cfg, () => UT.App.startMatch(cfg)); else UT.App.startMatch(cfg); }
   function walletHTML() {
     return `<div class="cur"><span class="ico-gold"></span>${S().gold}</div><div class="cur"><span class="ico-coin"></span>${S().coins}</div>`;
@@ -307,7 +307,7 @@
       title: 'Jouer — Partie rapide', onBack: showMain,
       onPick(ch, sk) {
         pickStage({
-          current: S().lastStage || 'random',
+          current: S().lastStage || 'random', musique: true,
           onPick(k, raw) {
             S().lastStage = raw; UT.Save.save();
             launch({
@@ -469,7 +469,7 @@
       title: 'Entraînement', onBack: showMain, btnLabel: 'S\'entraîner',
       onPick(ch, sk) {
         pickStage({
-          title: 'Arène d\'entraînement', current: UT.STAGES[S().lastTrainStage] ? S().lastTrainStage : 'jade', random: false,
+          title: 'Arène d\'entraînement', current: UT.STAGES[S().lastTrainStage] ? S().lastTrainStage : 'jade', random: false, musique: true,
           onPick(k) {
             S().lastTrainStage = k; UT.Save.save();
             launch({
@@ -1382,7 +1382,7 @@
   }
 
   // ---------------- Choix de l'arène (cartes avec miniatures) ----------------
-  // o = { title, current, random (true par défaut), onPick(stageId, choixBrut), onClose }
+  // o = { title, current, random (true par défaut), musique (bouton pour la choisir aussi), onPick(stageId, choixBrut), onClose }
   function pickStage(o) {
     const prevNav = Menu.nav, prevBack = Menu.back;
     const ov = el('div', 'stage-pick');
@@ -1411,6 +1411,12 @@
     });
     ov.appendChild(grid);
     ov.appendChild(on(el('button', 'btn ghost sp-back', '‹ Retour'), () => { UT.Audio.play('back'); ov._close(); }));
+    if (o.musique) {
+      const mb = musicBtn(() => S().musique, v => { S().musique = v; UT.Save.save(); });
+      mb.classList.add('sp-mus');
+      mb.addEventListener('mousemove', () => { if (cards[cur] !== mb) setF(cards.indexOf(mb)); });
+      ov.appendChild(mb); cards.push(mb); // au clavier et à la manette : la dernière case
+    }
     let cur = 0;
     const setF = i => { cur = (i + cards.length) % cards.length; cards.forEach((c, j) => c.classList.toggle('focus', j === cur)); };
     setF(Math.max(0, keys.indexOf(o.current)));
@@ -1423,6 +1429,57 @@
     Menu.nav.full = true;
     Menu.back = ov._close;
     ui().appendChild(ov);
+    return ov;
+  }
+
+  // ---------------- Choix de la musique ----------------
+  // bouton « musique » (salons, choix de l'arène) : get() donne le morceau, set(id) l'enregistre
+  function musicBtn(get, set) {
+    const b = el('button', 'mus-btn');
+    b.paint = () => { b.innerHTML = `<i>♪</i><span><small>MUSIQUE</small>${UT.Audio.titreDe(get())}</span><em>Changer ›</em>`; };
+    b.paint(); b.dataset.key = 'r-mus';
+    on(b, () => { if (b.disabled) return; UT.Audio.play('select'); pickMusic({ current: get(), onPick: v => { set(v); b.paint(); } }); });
+    return b;
+  }
+  // toucher un morceau le choisit et le fait écouter ; « Valider » (ou toucher encore le même) ferme
+  function pickMusic(o) {
+    const prevNav = Menu.nav, prevBack = Menu.back, combat = !!UT.App.match;
+    const ov = el('div', 'stage-pick mus-pick'), L = [['random', 'Aléatoire', 'Une musique de combat au hasard']].concat(UT.Audio.CHOIX);
+    ov.appendChild(el('div', 'sp-head', '<h2>Choisis ta musique</h2><p>Touche un morceau pour l\'écouter</p>'));
+    titre(ov.querySelector('h2'));
+    const grid = el('div', 'mus-grid');
+    let choix = L.some(m => m[0] === o.current) ? o.current : 'random', cur = 0;
+    const close = () => {
+      ov.remove(); Menu.nav = prevNav; Menu.back = prevBack;
+      if (Menu.ecoute) { Menu.ecoute = false; if (!combat) UT.Audio.music('menu'); }
+    };
+    const cards = L.map(([id, nom, style], i) => {
+      const c = el('button', 'mus-card', `<i>${id === 'random' ? '?' : '♪'}</i><span><b>${nom}</b><small>${style}</small></span>`);
+      on(c, () => {
+        setF(i);
+        if (id === choix && (Menu.ecoute || id === 'random')) { UT.Audio.play('select'); return close(); }
+        choix = id; o.onPick(id); paint();
+        Menu.ecoute = true; UT.Audio.music(id === 'random' ? (combat ? UT.Audio.tire() : 'menu') : id);
+      });
+      c.addEventListener('mousemove', () => { if (cur !== i) setF(i); });
+      grid.appendChild(c);
+      return c;
+    });
+    const paint = () => cards.forEach((c, i) => c.classList.toggle('cur', L[i][0] === choix));
+    const setF = i => { cur = (i + cards.length) % cards.length; cards.forEach((c, j) => c.classList.toggle('focus', j === cur)); if (cards[cur].isConnected) cards[cur].scrollIntoView({ block: 'nearest' }); };
+    ov.appendChild(grid);
+    ov.appendChild(on(el('button', 'btn sp-ok', 'Valider'), () => { UT.Audio.play('select'); close(); }));
+    ov._close = close;
+    Menu.nav = code => {
+      const cols = Math.max(1, cards.filter(c => c.offsetTop === cards[0].offsetTop).length);
+      const mv = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, KeyQ: -1, ArrowDown: cols, KeyS: cols, ArrowUp: -cols, KeyW: -cols, KeyZ: -cols }[code];
+      if (mv) { setF(cur + mv); UT.Audio.play('hover'); }
+      else if (code === 'Enter' || code === 'Space' || code === 'KeyJ') cards[cur].click();
+    };
+    Menu.nav.full = true;
+    Menu.back = close;
+    ui().appendChild(ov);
+    paint(); setF(L.findIndex(m => m[0] === choix));
     return ov;
   }
 
@@ -1448,11 +1505,12 @@
     add('Reprendre', 'p_play', resume, 'main');
     if (cfg.scene) add('Passer', 'p_arena', () => { UT.App.togglePause(); UT.Scenes.passer(); });
     if (!cfg.net) add('Recommencer', 'p_retry', () => { UT.App.togglePause(); UT.App.restart(); });
-    if (cfg.kind !== 'online' && cfg.kind !== 'tournament' && cfg.kind !== 'story') {
+    if (cfg.training) { // en combat, l'arène et la musique se choisissent avant de lancer
       add('Changer d\'arène', 'p_arena', () => pickStage({
         title: 'Changer d\'arène', current: cfg.stage, random: false,
         onPick: k => { UT.App.lastCfg.stage = k; UT.App.togglePause(); UT.App.restart(); }
       }));
+      add('Changer la musique', 'p_sound', () => pickMusic({ current: S().musique, onPick: v => { S().musique = v; UT.Save.save(); } }));
     }
     // son : réglage directement dans le menu
     const snd = el('div', 'pz-snd hidden');
@@ -1585,7 +1643,7 @@
   }
 
   UT.Menu = Object.assign(Menu, {
-    showMain, showPause, showResults, pickStage, drawStageThumb, trainingPanel, toast, modal, clear, showTournament, tourAdvance, el, on,
+    showMain, showPause, showResults, pickStage, musicBtn, drawStageThumb, trainingPanel, toast, modal, clear, showTournament, tourAdvance, el, on,
     showPlay, showOnline, showOffline, showLobby, showTraining, showLocker, showStarter, showWelcome, showStore, showLegends, showLegend, showSettings,
     showRewards, showFriends, charSelect, buyItem, humanPlayer, botPlayer, uniqueNames, screen, palFor, walletHTML, launch,
     BOT_NAMES, SLOT_TYPES
