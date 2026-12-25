@@ -1065,7 +1065,7 @@
     },
     // ---------------- Chapitre 1 : la chambre de Tyzus, dans le temple ----------------
     chambre: {
-      id: 'chambre', heros: 'elsaho', depart: 170, images: ['1a', '1b', '1d', '1-barriere', '1-debris', '1-assiettes', '1-carton'], debris: '1-debris',
+      id: 'chambre', heros: 'elsaho', depart: 170, images: ['1a', '1b', '1d', '1d2', '1-barriere', '1-debris', '1-assiettes', '1-carton'], debris: '1-debris',
       // le bout des jardins, puis la chambre (même toit, même pilier)
       decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 170, bouts: [['1a', 905, 1447], ['1b', 0, 1536]] },
       caisses: [['1-barriere', 600, 270, 316, 3], ['1-carton', 990, 132, 116], ['1-assiettes', 1126, 124, 168]],
@@ -1093,8 +1093,10 @@
         yield c.dit('elsaho', 'Quatorze… T\'as mangé, au moins ?');
         yield c.dit('tyzus', 'Ils me passent des assiettes. Je mange d\'une main. L\'autre, elle lâche pas mon jeton Fortnite.');
         yield c.dit('elsaho', 'Qui t\'a enfermé ici ?');
+        c.noir(1, 0.25); yield 18; c.image('1d2'); c.noir(0, 0.5); yield 26;
         yield c.dit('tyzus', 'Un type avec un masque. Il m\'a dit : « Donne-moi le jeton, et tu sors. »');
         yield c.dit('elsaho', 'Et t\'as pas craqué ?');
+        c.noir(1, 0.25); yield 18; c.image('1d'); c.noir(0, 0.5); yield 20;
         yield c.dit('tyzus', 'J\'ai joué deux semaines pour l\'avoir, ce truc ! Je vais pas lui donner juste parce qu\'il a fermé une porte. Je dors plus, je fais plus de pause, rien.');
         yield c.dit('elsaho', 'Même quand t\'as vraiment, vraiment besoin d\'une pause ?');
         yield c.dit('tyzus', '… On va pas parler de ça.');
@@ -1194,7 +1196,7 @@
     },
     // ---------------- Chapitre 2 : le plateau de débat ----------------
     debat: {
-      id: 'debat', heros: 'elsaho', depart: 170, images: ['2a', '2b', '2-sac', '2-pupitre', '2-mur', '2-debris', '2-passerelle'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
+      id: 'debat', heros: 'elsaho', depart: 170, images: ['2a', '2b', '2d3', '2-sac', '2-pupitre', '2-mur', '2-debris', '2-passerelle'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
       decor: { lieu: 'urban', nom: 'Urban Soccer', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, fondu: 0.803, depart: 170, bouts: [['2a', 880, 1436], ['2b', 0, 1536]] },
       caisses: [['2-mur', 520, 270, 300, 3], ['2-sac', 960, 116, 138], ['2-pupitre', 1860, 104, 118]],
       planches: [[1130, -250, 220]],
@@ -1249,11 +1251,12 @@
       *frappe(c) {
         const me = c.me, m = c.manox, g = c.g, b = c.ballon = { x: 1998, y: -26, r: 74, feu: 0 };
         c.son('land'); c.vue(2030, -110, 760, 0.8); yield 30;
-        yield c.dit('yohan', 'FRAPPE… SURPUISSANTE !');
+        yield c.dit('yohan', 'FRAPPE…');
         yield* c.court(m, 2150, 14); m.dir = -1; m.anim = ['light', 4]; // il prend son élan
         for (let i = 1; i <= 30; i++) { b.feu = i / 30; c.secoue(1 + i / 8); if (i % 10 === 1) c.son('drum'); yield 1; }
         c.vue(1700, -170, 1250, 2.4); yield* c.court(m, 2056, 9);
         m.anim = ['heavy', 3]; c.son('hit', 1); c.son('ko'); c.secoue(18); if (!c.passe) g.flash = 6;
+        c.image('2d3'); c.tremble(); yield 16; yield c.dit('yohan', '… SURPUISSANTE !'); c.image(null); // le coup de pied, en grand
         const P = c.caisses.find(k => k.n === '2-pupitre');
         for (let i = 0; i < 40 && b.x > me.x + 40; i++) {
           b.x -= 30; b.y += (-70 - b.y) * 0.2;
@@ -1659,7 +1662,7 @@
     },
     // ---------------- Chapitre 5 : le repaire de la bande ----------------
     repaire: {
-      id: 'repaire', soldats: [['H', 1560, 1320, 1720]], heros: 'bena', depart: 200, images: ['5a', '5b', '5-banc', '5-barriere', '5-debris', 'c-echafaudage'], debris: '5-debris',
+      id: 'repaire', soldats: [['H', 1560, 1320, 1720]], heros: 'bena', depart: 200, images: ['5a', '5b', '5d4', '5-banc', '5-barriere', '5-debris', 'c-echafaudage'], debris: '5-debris',
       decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['5a', 780, 1536], ['5b', 0, 1536]] },
       caisses: [['5-barriere', 600, 340, 212, 3], ['5-banc', 1110, 180, 54]],
       planches: [[1350, -210, 300, 'c-echafaudage', 0.35]],
@@ -1701,10 +1704,12 @@
         yield c.dit('ngako', 'Oh, oh, doucement, les gars ! On se calme !');
         yield c.dit('bena', 'Toi, ça va ! Au foot salle, tu fais que des tout droit !');
         yield c.dit('ngako', 'Mais… je viens vous CALMER, moi !');
+        c.image('5d4'); c.tremble(); c.son('parry'); yield 14;
         yield c.dit('bena', 'Tu veux quoi ? T\'as pas changé ton ensemble depuis trois jours ! Tu mets le bonnet, il fait 40 degrés ! GROS CHAMEAU !');
         yield c.dit('branlyx', 'HAHAHA ! Gros chameau !');
         yield c.dit('ngako', 'C\'est un STYLE ! Et toi, tu fais des rappels à tout le monde, et tu clashes tout le monde !');
         yield c.dit('bena', 'C\'est pas des clashs. C\'est des rappels.');
+        c.image(null);
         c.secoue(12); c.son('parry');
         yield c.dit('ngako', 'Il veut pas lâcher, ça ! Ok. J\'ai essayé d\'être gentil. Branlyx, on le prend à deux.');
         yield c.dit('branlyx', 'Avec plaisir ! Il m\'a laissé en « VU », ce fucking dog !');
@@ -2122,7 +2127,7 @@
     },
     // ---------------- Chapitre 8 : le Crous ; Dadil lance des chariots ----------------
     crous: {
-      id: 'crous', heros: 'elsaho', depart: 260, images: ['8b', '8d1', 'aubin', 'b-table', 'b-poubelle', 'b-rayonnage', '8-chariot', '8-plateaux'],
+      id: 'crous', heros: 'elsaho', depart: 260, images: ['8d4', '8b', '8d1', 'aubin', 'b-table', 'b-poubelle', 'b-rayonnage', '8-chariot', '8-plateaux'],
       decor: Object.assign({ depart: 260, bouts: [['8b', 0, 1536], ['8b', 0, 1536, true]] }, CANEBIERE),
       caisses: [['b-poubelle', 30, 116, 104, 0, 128], ['b-table', 640, 240, 94, 0, 256]], planches: [[1280, -240, 235, 'b-rayonnage', 0.03], [1980, -240, 235, 'b-rayonnage', 0.03]],
       pieces: [[710, -145], [820, -145], [1350, -300], [1440, -300], [1720, -170], [2050, -300], [2140, -300]],
@@ -2158,8 +2163,10 @@
         yield c.dit('dadil', 'BAH LÀ ! La frite, c\'est une PATATE ! Vas-y, goûte ! Goûte ! GOÛTE, espèce de fion !');
         yield c.dit('banane', 'Oh le toy… Ça BOUGE, Dadil.');
         yield c.dit('elsaho', 'Tout est figé, et vous, vous arrivez ENCORE à vous embrouiller ?');
+        c.noir(1, 0.25); yield 18; c.image('8d4'); c.noir(0, 0.5); yield 26; // le souvenir du yaourt
         yield c.dit('banane', 'La dernière fois, il a gueulé mon nom dans toute la file. Parce que j\'avais pris UN YAOURT.');
         yield c.dit('dadil', 'À LA FRAISE ! FALLAIT QUE LES GENS SACHENT !');
+        c.noir(1, 0.25); yield 18; c.image('8d1'); c.noir(0, 0.4); yield 18;
         yield c.dit('banane', 'Mais arrête de CRIER !');
         yield c.dit('dadil', 'JE CRIE PAS ! C\'EST MA VOIX !');
         yield c.dit('banane', 'Tu vois ? C\'est ça, TOUTE LA JOURNÉE.');
