@@ -335,7 +335,7 @@
     if (c.soldats) UT.Soldats.charge(c.soldats);
     if (c.lieu) { // arène faite pour l'histoire : on attend ses images
       const moi = ++attente; M().clear(); UT.App.menuBg.mode = 'none';
-      UT.Scenes.attend(c.images).then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });
+      Promise.all([UT.Scenes.attend(c.images)].concat(c.contre.filter(f => UT.CHARS[f.c].invite).map(f => UT.Invites.charge(f.c)))).then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });
     } else if (c.contre.some(f => f.c === 'toyran')) { // les images de Toyran arrivent en dernier : on les attend
       const moi = ++attente; M().clear(); UT.App.menuBg.mode = 'none';
       UT.Scenes.toyran(c.transfo ? 'toyran_t' : '').then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });

@@ -163,6 +163,21 @@
     }
   });
 
+  // ---------------- L'arène « Fitness Park » : le ring de Doumbé. Le centre du combat est au point 782 de l'image ; les cordes passent devant les Toys ----------------
+  const tapis = { x: -690, y: 0, w: 1480, h: 260, solid: true, hidden: true }, RING = { k: 1.5, cx: 782, sol: 662, w: 1344, h: 756 };
+  UT.STAGES._ring = Object.assign({}, UT.STAGES.garde, {
+    id: '_ring', name: 'Fitness Park', hazards: [], main: tapis, preview: ['#1b2024', '#ffd400'], camSpan: 0,
+    platforms: [tapis, { x: -890, y: -1500, w: 200, h: 1500, solid: true, hidden: true }, { x: 790, y: -1500, w: 200, h: 1500, solid: true, hidden: true }],
+    view: { l: -RING.cx * RING.k, r: (RING.w - RING.cx) * RING.k, t: -RING.sol * RING.k, b: (RING.h - RING.sol) * RING.k },
+    spawns: [[-430, 0], [430, 0], [-160, 0], [160, 0]], respawn: [0, -600], blast: { l: -760, r: 860, t: -1340, b: 520 },
+    bg(ctx, W, H, cam) {
+      const z = cam.z, v = this.view, i = pret('fitness'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1b2024'; ctx.fillRect(0, 0, W, H); if (!i) return;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = UT.Screen && UT.Screen.mobile ? 'medium' : 'high';
+      ctx.drawImage(i, W / 2 + (v.l - cam.x) * z, H / 2 + (v.t - cam.y) * z, (v.r - v.l) * z, (v.b - v.t) * z);
+    },
+    fg(ctx) { const i = pret('fitness-cordes'), v = this.view; if (i) ctx.drawImage(i, v.l, v.t, v.r - v.l, v.b - v.t); }
+  });
+
   // ---------------- Petits dessins du décor ----------------
   // clé de remontoir (tour : 0 à 1, elle tourne sur elle-même)
   function cle(ctx, x, y, s, rot, tour) {
@@ -203,6 +218,8 @@
     ibtissem: { pic: 'ibtissem', k: 0.45, garde: [8, 8, 194, 323, 93, 318], parle: [218, 8, 225, 325, 94, 320], lunettes: [459, 8, 192, 324, 96, 319], sac: [667, 8, 266, 313, 94, 308], peur: [949, 8, 162, 320, 82, 315], paix: [1127, 8, 201, 325, 91, 320] },
     hassan: { pic: 'hassan', k: 0.46, garde: [8, 8, 194, 313, 93, 308], parle: [218, 8, 215, 320, 85, 315], clin: [449, 8, 204, 322, 88, 317], poing: [669, 8, 244, 300, 95, 295], peur: [929, 8, 190, 312, 91, 307], bras: [1135, 8, 143, 319, 76, 314] },
     soprano: { pic: 'soprano', k: 0.43, garde: [8, 8, 204, 342, 98, 337], parle: [228, 8, 232, 347, 106, 342], chapeau: [476, 8, 205, 341, 102, 336], garde2: [697, 8, 216, 327, 92, 322], peur: [929, 8, 213, 343, 106, 338], bras: [1158, 8, 198, 348, 105, 343] },
+    // metro : sans la clé, c'est un souvenir d'avant Toyran
+    aicha: { pic: 'aicha', k: 0.43, singe: [8, 8, 220, 314, 119, 309], parle: [244, 8, 215, 319, 85, 314], salut: [475, 8, 226, 319, 88, 314], lance: [717, 8, 302, 301, 94, 296], peur: [1035, 8, 172, 315, 91, 310], bras: [1223, 8, 247, 317, 114, 312], metro: [1478, 8, 215, 319, 85, 314] },
     iduna: { pic: 'iduna', k: 0.43, suite: ['mega', 'parle', 'poing', 'parle', 'crie', 'micro'], bras: [251, 8, 231, 319, 90, 314], parle: [8, 8, 227, 316, 93, 311], mega: [251, 8, 231, 319, 90, 314], crie: [498, 8, 185, 320, 88, 315], poing: [699, 8, 232, 305, 95, 300], peur: [947, 8, 164, 314, 88, 309], micro: [1127, 8, 204, 320, 86, 315] },
     // suite : une pose par réplique
     tk: { pic: 'tk', k: 0.46, suite: ['parle', 'bras', 'chapeau', 'parle', 'bras', 'chapeau'], garde: [8, 8, 194, 318, 93, 313], parle: [218, 8, 216, 325, 85, 320], chapeau: [450, 8, 186, 328, 88, 323], glisse: [652, 8, 233, 300, 95, 295], peur: [901, 8, 190, 316, 91, 311], bras: [1107, 8, 165, 326, 87, 321] },
@@ -1352,24 +1369,27 @@
     cage: {
       id: 'cage', arene: true,
       debut(c) {
-        const x = c.me.x, T = c.T = c.g.fighters[1]; T.poseForce = ['light', 0]; c.noir(1, 0); c.vue(T.x - 30, -120, 760);
+        const x = c.me.x, T = c.T = c.g.fighters[1]; T.poseForce = ['light', 0]; c.noir(1, 0); c.vue(60, -330, 1720);
         c.elsaho = c.passeur('elsaho', UT.Save.skinFor('elsaho').id, x - 125, 1); c.yac = c.passeur('yac6', 'yac6_base', x - 240, 1); c.elsaho.anim = c.yac.anim = ['idle', 0];
         c.joue(this.entree(c));
       },
       *entree(c) {
-        const T = c.T, S = c.g._st, X = UT.Story.combat(c.g).matelas, P = (a, i) => { T.poseForce = [a, i || 0]; }, nous = () => c.vue(c.me.x - 80, -150, 860, 0.8), lui = () => c.vue(T.x - 40, -150, 800, 0.8);
+        const T = c.T, S = c.g._st, X = UT.Story.combat(c.g).matelas, P = (a, i) => { T.poseForce = [a, i || 0]; }, nous = () => c.vue(c.me.x + 40, -185, 1160, 0.8), lui = () => c.vue(T.x - 120, -185, 1120, 0.8);
         yield 16; c.noir(0, 0.6); yield 30;
         for (const [a, i, t] of [['light', 1, 9], ['light', 0, 8], ['light', 3, 9], ['light', 0, 16], ['heavy', 2, 12], ['light', 0, 10], ['air', 1, 16], ['light', 0, 20]]) { P(a, i); if (a !== 'light' || i) { c.son('hit', 0.5); c.secoue(4); } yield t; }
+        yield c.dit('', 'Sur la route d\'Air Bel. Le Fitness Park de Saint-Loup.');
+        yield c.dit('yac6', 'Tout le monde est figé en pleine série. Y en a un, ça fait trois jours qu\'il fait son gainage.');
+        yield c.dit('yohan', 'On a pas le TEMPS ! On va être en retard au procès !');
+        yield c.dit('elsaho', 'Attends. Y a quelqu\'un qui bouge, sur le ring. C\'est qui ?');
         nous(); yield 34;
-        yield c.dit('elsaho', 'Y a quelqu\'un qui bouge, là-bas ? C\'est qui ?');
         yield c.dit('yac6', 'OH LE TOB ! C\'est Cédric DOUMBÉ, mon gars !');
         lui(); P('parle'); T.facing = -1; yield 26;
-        yield c.dit('doumbe', 'Je m\'entraîne, tranquille. Et depuis tout à l\'heure, y en a un qui crie qu\'il a jamais perdu. C\'est qui ?');
+        yield c.dit('doumbe', 'Je m\'entraîne, tranquille. Et depuis le parking, j\'en entends un qui crie qu\'il a jamais perdu. C\'est qui ?');
         nous(); yield 24;
         yield c.dit('yac6', 'C\'est lui.');
         yield c.dit('elsaho', 'C\'est lui.');
         yield c.dit('yohan', 'C\'est MOI. Jamais perdu. Demande à n\'importe qui.');
-        yield c.dit('elsaho', 'T\'as perdu y a deux minutes.');
+        yield c.dit('elsaho', 'T\'as perdu tout à l\'heure. À l\'Urban.');
         yield c.dit('yohan', 'J\'ai PAS GAGNÉ ! C\'est pas pareil !');
         lui(); yield 22;
         yield c.dit('doumbe', 'Y a personne qui peut me tester, poto. Toi, lui, et l\'autre qui sent bizarre : je vous mets tous K.O.');
@@ -1382,10 +1402,12 @@
         yield c.dit('doumbe', 'Toi, ça sera K.O. premier round. On en parle plus.');
         nous(); yield 20;
         yield c.dit('yohan', 'Personne me parle comme ça. PERSONNE ! Viens, je vais te FIMBU !');
+        yield c.dit('yac6', 'Et le procès ? On est pas en retard ?');
+        yield c.dit('yohan', 'IL ATTENDRA !');
         yield c.dit('elsaho', 'Et voilà, c\'était sûr.');
         lui(); P('matelas'); T.facing = 1; yield 24;
         yield c.dit('doumbe', 'Attends deux secondes. Je pose ça là.');
-        c.vue(X, -130, 900, 0.8); P('crouch'); c.son('land'); for (let i = 1; i <= 26; i++) { S.mat = i / 26; yield 1; } c.secoue(4); yield 18;
+        c.vue(X, -185, 1120, 0.8); P('crouch'); c.son('land'); for (let i = 1; i <= 26; i++) { S.mat = i / 26; yield 1; } c.secoue(4); yield 18;
         nous(); T.facing = -1; P('bras'); yield 20;
         yield c.dit('yohan', 'C\'est quoi, ça ?');
         lui(); P('parle'); yield 20;
@@ -2303,11 +2325,11 @@
     // ---------------- Chapitre 9 : le tournage d'Ibtissam, au Vieux-Port ----------------
     // le temps est arrêté : le soleil ne finit jamais de se coucher
     tournage: {
-      id: 'tournage', soldats: [['h', 760, 640, 930], ['g', 1230, 1100, 1450], ['c', 1410, 1290, 1470]], heros: 'elsaho', depart: 360, images: ['vieux-port', 'ibtissem', 'hassan'], larg: 1340,
+      id: 'tournage', soldats: [['h', 760, 640, 930], ['g', 1230, 1100, 1450], ['c', 1410, 1290, 1470]], heros: 'elsaho', depart: 360, images: ['vieux-port', 'ibtissem', 'hassan', 'aicha'], larg: 1340,
       decor: { lieu: 'canebiere', nom: 'Le Vieux-Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 360, bouts: [['vieux-port', 0, 1536]] },
       pieces: [[560, -190], [1010, -250], [1380, -190]],
       peint(ctx, c) {
-        star(ctx, c.ha, c.g.frame); star(ctx, c.ib, c.g.frame); const n = c.nuage; if (!n) return; n.t++;
+        star(ctx, c.ha, c.g.frame); star(ctx, c.ib, c.g.frame); if (c.ai) star(ctx, c.ai, c.g.frame); const n = c.nuage; if (!n) return; n.t++;
         n.qui.forEach((p, i) => { // on voit dépasser l'un, puis l'autre
           const a = Math.floor(n.t / 11) + i * 2, q = a * 2.4; p.x = n.x + Math.cos(q) * 92; p.dy = -Math.abs(Math.sin(q)) * 58 - 4; p.dir = Math.cos(q) < 0 ? 1 : -1; p.anim = [['heavy', 0], ['hurt', 0], ['light', 1], ['air', 0]][a % 4];
         });
@@ -2457,6 +2479,7 @@
         yield c.dit('ibtissem', 'Celle-là, on la garde au montage.');
         ha.pose = 'bras'; ha.t = 0;
         yield c.dit('hassan', 'L\'image, oui. L\'odeur, on coupe.');
+        yield* this.aicha(c, mets, [b, u, m]);
         yield c.dit('elsaho', 'Bon. Nous, on a un tram. Les poteaux, vous nous rejoignez ?');
         yield c.dit('mtn', 'Un roi ne quitte pas un plateau avant la fin. … On arrive.');
         mets('parle', -1);
@@ -2465,13 +2488,79 @@
         mets('paix', -1);
         yield c.dit('ibtissem', 'Le gentil. J\'en trouvais pas.');
         yield 20; c.noir(1, 0.6); yield 40;
+      },
+      // Aïcha revient sur le plateau : sa grande réplique, puis Dadil la reconnaît
+      *aicha(c, mets, poteaux) {
+        const ha = c.ha, g = c.g, ai = c.ai = { id: 'aicha', x: 1980, dir: -1, pose: 'singe', t: 0 }, A = (p, d) => { ai.pose = p; ai.t = 0; if (d) ai.dir = d; }, H = (p, d) => { ha.pose = p; ha.t = 0; if (d) ha.dir = d; };
+        yield c.dit('aicha', 'HASSAAAN !');
+        H('peur', 1); mets('parle', 1); c.vue(1500, -180, 1000, 0.6); for (let i = 1; i <= 40; i++) { ai.x = 1980 - 300 * i / 40; if (i % 9 === 1) c.son('land'); yield 1; }
+        A('parle'); H('parle', 1); yield 10;
+        yield c.dit('hassan', 'Aïcha ! T\'étais OÙ ?');
+        yield c.dit('aicha', 'Partie chercher de l\'aide ! T\'étais bloqué en plein « MOTEUR », la bouche ouverte !');
+        yield c.dit('elsaho', 'Mais… et toi, t\'étais pas figée ?');
+        A('salut'); if (!c.passe) c.son('laugh');
+        yield c.dit('aicha', 'Si ! C\'est lui qui m\'a réveillée. Il a tourné ma clé à l\'envers, pour jouer.');
+        yield c.dit('yac6', 'OH LE TOB ! Le SINGE a trouvé tout seul ?!');
+        yield c.dit('nasta', 'Nous, on a dû tomber sur la tête, pour comprendre le truc.');
+        H('garde', 1);
+        yield c.dit('hassan', 'Bon. Puisque t\'es là, on la tourne, la grande scène. Les poteaux, reculez, vous êtes dans le champ !');
+        for (let i = 1; i <= 24; i++) { poteaux.forEach((p, j) => { const x = [1160, 1275, 1390][j]; p.x = x + ([1128, 1206, 1284][j] - x) * i / 24; }); yield 1; }
+        yield c.dit('hassan', 'Silence… et… MOTEUR !');
+        // la scène de la série
+        c.vue(1590, -150, 720, 1.1); A('peur'); yield 50;
+        yield c.dit('hassan', 'Cette fois, j\'y vais tout seul. Je veux que personne tombe à cause de moi.');
+        A('singe'); yield 26;
+        yield c.dit('aicha', 'Hassan. Si tu tombes, on tombe TOUS.');
+        yield 66;
+        yield c.dit('nasta', '… Ça, c\'est du jeu. LA PERF.');
+        yield c.dit('yac6', 'J\'ai un truc dans l\'œil, mon gars. C\'est la mer.');
+        H('parle', 1); yield c.dit('hassan', 'C\'était pas dans le texte, ça.');
+        A('parle'); yield c.dit('aicha', 'Non. Ça, c\'était pour toi.');
+        yield 24;
+        // Dadil arrive de l'autre bout du port
+        c.secoue(14); c.son('parry'); A('peur'); H('peur', -1);
+        yield c.dit('dadil', 'MA OUKHTY, J\'ARRIIIIVE !');
+        const d = c.passeur('dadil', 'dadil_base', 300, 1), ba = c.passeur('banane', 'banane_base', 90, 1); c.vue(1180, -200, 1240, 0.5);
+        for (let i = 1; i <= 62; i++) { d.x = 300 + 1258 * i / 62; ba.x = 90 + 1276 * Math.max(0, i - 6) / 56; ha.x = 1530 - 70 * Math.max(0, i - 40) / 22; ai.x = 1680 + 14 * i / 62; d.pas++; ba.pas++; if (i % 8 === 1) c.son('land'); yield 1; }
+        d.anim = ba.anim = ['idle', 0]; if (!c.passe) g.fx.dust(1558, 0, 1, 1.4); c.vue(1500, -180, 1000, 0.6); yield 16;
+        yield c.dit('banane', 'DADIL ! Tu vas pas RECOMMENCER ?!');
+        yield c.dit('dadil', 'C\'EST ELLE ! C\'EST LA MEUF DU MÉTRO ! JE TE JURE !');
+        yield c.dit('banane', '… Oh le toy. C\'est le singe. C\'est VRAIMENT elle.');
+        A('parle');
+        yield c.dit('aicha', 'Attends… C\'est toi qui as crié « MA OUKHTY, J\'ARRIVE » ?! Toute la rame s\'est retournée !');
+        yield c.dit('dadil', 'OUI ! ET J\'AI FINI AU TERMINUS ! ET LA MUSIQUE, DANS TON CASQUE, ELLE ÉTAIT TROP BIEN !');
+        yield c.dit('aicha', 'Mais… j\'avais pas de casque.');
+        A('salut'); if (!c.passe) c.son('laugh');
+        yield c.dit('aicha', 'C\'est LUI qui chantait.');
+        c.secoue(8); ba.anim = ['hurt', 0]; yield 20;
+        yield c.dit('banane', 'Tu m\'as rendu fou une journée ENTIÈRE… avec la chanson d\'un SINGE ?!');
+        ba.anim = ['idle', 0];
+        yield c.dit('dadil', '… ELLE EST BIEN QUAND MÊME ! ET TOI, MA OUKHTY, T\'ES LIBRE CE SOIR ?');
+        A('bras');
+        yield c.dit('aicha', 'Oukhty, ça veut dire « ma sœur ». Donc t\'es mon frère. C\'est réglé !');
+        d.anim = ['hurt', 0]; if (!c.passe) UT.Audio.play('victory', 1); yield 24;
+        yield c.dit('branlyx', 'HAHAHA ! Il s\'est recalé TOUT SEUL !');
+        H('poing', -1); yield c.dit('hassan', 'LE POTEAU, IL PARLE PAS !');
+        yield c.dit('branlyx', '… Pardon.');
+        d.anim = ['idle', 0]; H('garde', 1);
+        yield c.dit('dadil', 'MAIS JE CRIE PAS SUR ELLE ! C\'EST MA VOIX, ESPÈCE DE FION !');
+        A('lance', -1); yield 8; c.son('hit'); c.secoue(10); if (!c.passe) { g.fx.spark(d.x + 10, -90, '#ffd23f', 0.6); g.fx.text('OUH OUH AH AH !', d.x, -215, '#ffd23f'); } d.dir = 1; d.anim = ['hurt', 0]; yield 46;
+        yield c.dit('aicha', 'Il aime pas quand on crie.');
+        d.anim = ['crouch', 0]; A('salut'); yield 12;
+        yield c.dit('dadil', '… ok. j\'ai compris. désolé, monsieur le singe.');
+        yield c.dit('banane', 'Attends. Il a CHUCHOTÉ ? En dix ans, j\'y suis JAMAIS arrivé !');
+        yield c.dit('banane', 'Madame, votre singe… vous le prêtez ?');
+        H('clin', -1);
+        yield c.dit('hassan', 'Toi, le petit bruyant : quatrième poteau.');
+        d.anim = ['idle', 0]; H('garde', -1); mets('parle', -1); c.vue(1180, -180, 1240, 0.7); yield 26;
       }
     },
     // ---------------- Finale : le Vieux-Port, au coucher du soleil ----------------
     vieuxport: {
-      id: 'vieuxport', iduna: [1675, -1], soldats: [['v', 900, 760, 1040], ['H', 1240, 1000, 1480]], habitants: [[8, 330, 1]], heros: 'elsaho', depart: 200, images: ['vieux-port'], larg: 1340,
+      id: 'vieuxport', iduna: [1675, -1], soldats: [['v', 900, 760, 1040], ['H', 1240, 1000, 1480]], habitants: [[8, 330, 1]], heros: 'elsaho', depart: 200, images: ['vieux-port', 'aicha'], larg: 1340,
       gens: [['poisson', 600, -1, 'Il est frais, mon poisson ! … Enfin, il l\'était quand le temps s\'est arrêté.', 'Tu montes voir la Bonne Mère ? Tout seul ? Fais attention à toi, minot.', '>J\'ai pas trop le choix.', 'On a toujours des amis quelque part. Même en retard.'],
-        ['ibtissem', 1420, -1, 'Tiens, le gentil ! T\'es tout seul ? Et mes trois poteaux ?', '>On s\'est disputés.', 'Dans ma série, à ce moment-là, ils reviennent. Toujours.']],
+        ['ibtissem', 1095, -1, 'Tiens, le gentil ! T\'es tout seul ? Et mes trois poteaux ?', '>On s\'est disputés.', 'Dans ma série, à ce moment-là, ils reviennent. Toujours.'],
+        ['aicha', 1530, -1, 'Tu montes là-haut tout seul ? Même le singe trouve que c\'est une mauvaise idée.', '>Je veux que personne tombe à cause de moi.', 'Hassan aussi, il disait ça. Tu te rappelles ce que je lui ai répondu ?', '>… « Si tu tombes, on tombe tous. »', 'Voilà. Alors tombe pas.']],
       decor: { lieu: 'garde', nom: 'Le Vieux-Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['vieux-port', 0, 1536]] },
       pieces: [[780, -190], [900, -230], [1020, -190], [1600, -60]],
       debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(420, -230, 1240); c.joue(this.ouverture(c)); },
@@ -2593,17 +2682,13 @@
     },
     // ---------------- Chapitre 8 : le souvenir commence dans le métro (Dadil change de métro pour une meuf) ----------------
     correspondance: {
-      id: 'correspondance', heros: 'banane', depart: 700, images: ['metro-station', 'habitant-5', '8d5'], larg: 1240,
+      id: 'correspondance', heros: 'banane', depart: 700, images: ['metro-station', 'aicha', '8d5'], larg: 1240,
       decor: { lieu: 'velodrome', nom: 'Saint-Charles', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.8, depart: 700, bouts: [['metro-station', 0, 1536]] },
-      peint(ctx, c) { // elle n'est qu'une silhouette, comme les gens de la cantine
-        const f = c.fille, i = f && pret('habitant-5'); if (!i) return;
-        if (!this.ombre) {
-          const q = this.ombre = document.createElement('canvas'), W = q.width = i.naturalWidth, H = q.height = i.naturalHeight, x = q.getContext('2d'); x.drawImage(i, 0, 0);
-          x.clearRect(0, H * 0.41, W * 0.225, H * 0.27); x.clearRect(0, H * 0.915, W, H); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(84,138,160,.84)'; x.fillRect(0, 0, W, H); // sans la clé ni le socle
-        }
-        const h = 168 * (1 - 0.3 * f.k), w = h * this.ombre.width / this.ombre.height, y = -118 * f.k, s = f.pas ? Math.abs(Math.sin(f.pas * 0.2)) * 7 : 0;
-        ctx.save(); ctx.globalAlpha = Math.min(1, (1 - f.k) * 4); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(f.x, y + 3, 34 * (1 - 0.3 * f.k), 7, 0, 0, TAU); ctx.fill();
-        ctx.translate(f.x, y + 14 - s); if (f.dir < 0) ctx.scale(-1, 1); ctx.drawImage(this.ombre, -w / 2, -h, w, h); ctx.restore();
+      peint(ctx, c) { // la fille du métro, c'est Aïcha : elle parle à son singe et ne voit personne
+        const f = c.fille, i = f && pret('aicha'); if (!i) return;
+        const p = GENS.aicha.metro, k = GENS.aicha.k * 0.96 * (1 - 0.3 * f.k), y = -118 * f.k, s = f.pas ? Math.abs(Math.sin(f.pas * 0.2)) * 7 : 0;
+        ctx.save(); ctx.globalAlpha = Math.min(1, (1 - f.k) * 4); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(f.x, y + 3, 40 * (1 - 0.3 * f.k), 7, 0, 0, TAU); ctx.fill();
+        ctx.translate(f.x, y + 6 - s); ctx.scale(f.dir * k, k); ctx.drawImage(i, p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]); ctx.restore();
       },
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(800, -220, 1180);
@@ -2619,10 +2704,12 @@
         { let i = 0; yield () => { f.k = ++i / 40; f.pas += 0.8; return i >= 40; }; } c.fille = null;
         yield c.dit('banane', 'Il te dit quoi ?');
         yield c.dit('dadil', '… T\'AS VU LA MEUF ?!');
-        yield c.dit('banane', 'Non. Et ça, c\'est pas notre métro, Dadil. Le nôtre, il est en face.');
+        yield c.dit('banane', 'J\'ai surtout vu le SINGE.');
+        yield c.dit('dadil', 'QUEL SINGE ?!');
+        yield c.dit('banane', '… Laisse tomber. Et ça, c\'est pas notre métro, Dadil. Le nôtre, il est en face.');
         yield c.dit('dadil', 'BAH MAINTENANT, SI !');
         c.vue(QUAI(480), -200, 1100, 0.6); d.anim = null; yield* c.court(d, porte, 32); c.noir(1, 0.2); yield 14; c.passeurs.splice(c.passeurs.indexOf(d), 1); c.me.facing = -1; c.image('8d5'); c.noir(0, 0.3); c.son('jump'); yield 40;
-        yield c.dit('dadil', 'ATTENDEZ-MOIII !');
+        yield c.dit('dadil', 'MA OUKHTY, J\'ARRIIIIVE !');
         yield c.dit('banane', 'Dadil ? … DADIL ! ON A COURS DANS DIX MINUTES !');
         c.noir(1, 0.3); yield 20; c.image(null); c.noir(0, 0.4); c.son('klaxon'); yield 30;
         yield c.dit('', 'Les portes se ferment.');

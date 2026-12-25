@@ -14,7 +14,7 @@
 window.UT = window.UT || {};
 
 // personnages qui parlent mais ne se battent pas (image dans assets/histoire)
-UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } },
+UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } }, aicha: { name: 'Aïcha', pic: 'aicha', cadre: [262, 4, 172], pal: { energy: '#a9c79f' } },
   iduna: { name: 'Femme d\'Iduna', pic: 'iduna', cadre: [44, 4, 152], corps: [8, 8, 227, 316], pal: { energy: '#d8a08a' } },
   doumbe: { name: 'Cédric Doumbé', pic: 'doumbe', cadre: [40, 8, 130], corps: [8, 8, 194, 309], pal: { energy: '#ffb52e' }, poses: { parle: [218, 8, 209, 314], matelas: [443, 8, 232, 315], peur: [969, 8, 190, 306], bras: [1175, 8, 232, 314] } } }; // cadre : [x, y, taille] de sa tête dans l'image ; corps : la pose montrée dans les dialogues
 UT.HISTOIRE = [
@@ -258,27 +258,6 @@ UT.HISTOIRE = [
         ]
       },
       {
-        // combat perdu d'avance : le vrai Cédric Doumbé, invité du jeu (js/invites.js), et son matelas (x : où il est posé)
-        id: 'c2f', titre: 'K.O. premier round', but: 'Manoxlababy défie Cédric Doumbé. Tiens le plus longtemps possible !', perdu: true, matelas: 40, joue: ['yohan'], vies: 1, jauge: true,
-        contre: [{ c: 'doumbe', niv: 4 }], entree: 'cage',
-        apres: [
-          ['', 'Manoxlababy dort. Sur le matelas. Pile au milieu.'],
-          ['yac6', 'Je compte ? Un… deux… Ah non. Il ronfle.'],
-          ['yohan', '… Hein ? C\'est bon ? J\'ai gagné ?'],
-          ['doumbe', 'Alors ? Je t\'avais dit quoi ?', { pose: 'bras' }],
-          ['yohan', 'J\'ai pas perdu. J\'ai DORMI.'],
-          ['elsaho', 'Au premier round, Manox.'],
-          ['yohan', 'J\'étais fatigué ! Ça fait trois jours que je vous attends !'],
-          ['doumbe', 'T\'as du cœur, poto. D\'habitude, ils reculent. Toi, t\'es venu.', { pose: 'parle' }],
-          ['elsaho', 'Et toi, comment ça se fait que tu bouges ? Toute la ville est figée.'],
-          ['doumbe', 'Un type avec une capuche a voulu tourner la clé dans mon dos. J\'ai déroulé le matelas. Il est reparti.', { pose: 'matelas' }],
-          ['yac6', 'OH LE TOB ! Viens avec nous, mon gars ! Avec toi, c\'est plié !'],
-          ['doumbe', 'Non, ça, c\'est votre combat. Moi, je m\'entraîne. Mais allez-y sans peur. Y a personne qui peut vous tester non plus.', { pose: 'parle' }],
-          ['yohan', 'La prochaine fois, je vais te FIMBU.'],
-          ['doumbe', 'Quand tu veux. Garde le matelas.', { pose: 'matelas' }]
-        ]
-      },
-      {
         id: 'c2e', titre: 'La convocation', but: 'Choisis ton Toy et bats les gardes de l\'avocat.', equipes: true, allie: true, joue: ['yohan', 'yac6', 'elsaho'], vies: 3, jauge: true,
         contre: [{ c: 'branlyx', copie: true, niv: 3 }, { c: 'mtn', copie: true, niv: 2 }], soldats: ['g', 'c'],
         avant: [
@@ -302,6 +281,29 @@ UT.HISTOIRE = [
           ['yac6', 'Elsaho…'],
           ['yohan', 'ELSAHO !'],
           ['elsaho', '… Et voilà, c\'était sûr.']
+        ]
+      },
+      {
+        // combat perdu d'avance : le vrai Cédric Doumbé, invité du jeu (js/invites.js), dans la salle Fitness Park, et son matelas (x : où il est posé)
+        id: 'c2f', titre: 'K.O. premier round', but: 'Manoxlababy défie Cédric Doumbé. Tiens le plus longtemps possible !', perdu: true, matelas: 40, joue: ['yohan'], vies: 1, jauge: true,
+        contre: [{ c: 'doumbe', niv: 4 }], entree: 'cage', lieu: '_ring', images: ['fitness', 'fitness-cordes'], fond: 'fitness',
+        apres: [
+          ['', 'Manoxlababy dort. Sur le matelas. Pile au milieu.'],
+          ['yac6', 'Je compte ? Un… deux… Ah non. Il ronfle.'],
+          ['yohan', '… Hein ? C\'est bon ? J\'ai gagné ?'],
+          ['doumbe', 'Alors ? Je t\'avais dit quoi ?', { pose: 'bras' }],
+          ['yohan', 'J\'ai pas perdu. J\'ai DORMI.'],
+          ['elsaho', 'Au premier round, Manox.'],
+          ['yohan', 'J\'étais fatigué ! Ça fait trois jours que je vous attends !'],
+          ['doumbe', 'T\'as du cœur, poto. D\'habitude, ils reculent. Toi, t\'es venu.', { pose: 'parle' }],
+          ['elsaho', 'Et toi, comment ça se fait que tu bouges ? Toute la ville est figée.'],
+          ['doumbe', 'Un type avec une capuche a voulu tourner la clé dans mon dos. J\'ai déroulé le matelas. Il est reparti.', { pose: 'matelas' }],
+          ['yac6', 'OH LE TOB ! Viens avec nous, mon gars ! Avec toi, c\'est plié !'],
+          ['doumbe', 'Non, ça, c\'est votre combat. Moi, je m\'entraîne. Mais allez-y sans peur. Y a personne qui peut vous tester non plus.', { pose: 'parle' }],
+          ['yohan', 'La prochaine fois, je vais te FIMBU.'],
+          ['doumbe', 'Quand tu veux. Garde le matelas.', { pose: 'matelas' }],
+          ['yohan', '… Attends. Il est quelle heure ? LE PROCÈS ! ON EST EN RETARD !'],
+          ['elsaho', 'À cause de QUI, Manox ?']
         ]
       }
     ]
