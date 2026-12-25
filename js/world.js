@@ -3,6 +3,7 @@
 // ============================================================
 (function () {
   const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ---------------- Couleur des dégâts ----------------
   const DMG_STOPS = [[0, [255, 255, 255]], [50, [255, 225, 77]], [100, [255, 150, 30]], [150, [255, 40, 40]], [210, [130, 0, 10]]];
@@ -667,43 +668,44 @@
   const VFX = {
     // 0 éclair, 1 étoile d'impact, 2 boule de feu, 3 ballon, 4 fenêtre de code, 5 trait bleu
     elsaho: { punch: 1, arc: 5, burst: 1, shock: 4, rise: 0,
-      proj: { ball: [2, 5.2], wave: [0, 5], foot: [3, 4.6] } },
+      proj: { ball: [2, 5.2], wave: [0, 5], foot: [3, 4.6, 'vers'], ecran: ['portail', 6.7, 'porte'] }, portail: 'portail' },
     // 0 orbe sombre, 1 croissant, 2 pics, 3 cercle au sol, 4 flamme, 5 étoile
     banane: { punch: 4, arc: 1, burst: 5, pillar: 2, ring: 3, counter: 5,
-      proj: { hole: [0, 5, 'spin'] } },
+      proj: { hole: [0, 5, 'spin'], lame: [1, 3.4, 'spin'] } },
     // 0 patte dorée, 1 chien, 2 croissant doré, 3 patte au sol, 4 poussière, 5 étoiles
     branlyx: { punch: 0, arc: 2, burst: 5, pillar: 3, shock: 3,
-      proj: { orb: [1, 3.4, 'bob'], wave: [4, 4.4] } },
+      proj: { orb: [1, 3.4, 'bob'], wave: [4, 4.4], chien: [1, 3.6, 'galop'] } },
     // 0 jeton V, 1 manette, 2 croissant violet, 3 mangas, 4 touches, 5 pics violets
     tyzus: { punch: 4, arc: 2, burst: 5, shock: 5, rise: 2,
       proj: { pad: [1, 3.6, 'spin'], coin: [0, 3.4, 'flip'], page: [3, 4, 'spin'] } },
     // 0 giclée de lait, 1 brique de lait, 2 croissant violet, 3 étoile violette, 4 vague de lait, 5 volutes
     // Nasta : 0 lait qui éclabousse, 1 brique de lait, 2 croissant violet, 3 étoile violette, 4 vague de lait, 5 volutes du manga
-    nasta: { punch: 3, arc: 2, burst: 3, splash: 0, rise: 4, manga: 5,
+    nasta: { punch: 3, arc: 2, burst: 3, splash: 'lait', rise: 4, manga: 5,
       proj: { orb: [1, 3.4, 'bob'], carton: [1, 3.4, 'tumble'] } },
     // 0 pigeon ailes ouvertes, 1 pigeon qui plane, 2 étoile dorée, 3 croissant doré, 4 ballon, 5 couronne
     // 'flap' : alterne deux images (le pigeon bat des ailes)
-    mtn: { punch: 2, arc: 3, burst: 2,
+    mtn: { plumes: 'plumes', punch: 2, arc: 3, burst: 2,
       proj: { bird: [1, 3.6, 'flap', 0] } },
     // 0 comète dorée, 1 explosion, 2 marque de colère, 3 croissant doré, 4 cercle violet au sol, 5 étincelle
     dadil: { punch: 5, burst: 1, arc: 3, ring: 4,
-      proj: { ball: [0, 3.3] } },
+      proj: { ball: [0, 3.3], colere: ['colere', 3.9, 'bat'], onde: [4, 4.6] } },
     // 0 boule de toile, 1 fil de toile, 2 toile, 3 arc cyan, 4 explosion, 5 arc bleu
     toumi: { punch: 4, burst: 4, arc: 5,
-      proj: { web: [0, 3.0] } },
+      proj: { web: [0, 3.0], piege: [2, 4.4, 'sol'] } },
     // Manoxlababy : 0 étoile dorée, 1 notes de musique, 2 arc bleu, 3 onde violette, 4 croissant doré, 5 traits d'impact
-    yohan: { punch: 0, burst: 0, arc: 2, ring: 3, counter: 0,
+    yohan: { punch: 0, burst: 0, arc: 2, ring: 3, counter: 0, enceinte: 'enceinte',
       proj: { note: [1, 2.7, 'bob'] } },
     // Ngako : 0 explosion, 1 traînée de vitesse, 2 croissant vert et or, 3 éclat au sol, 4 carapace verte, 5 étincelle
-    ngako: { punch: 0, burst: 0, arc: 2, rise: 2, shock: 3, dash: 1,
+    ngako: { punch: 0, burst: 0, arc: 2, rise: 2, shock: 3, dash: 'sprint',
       proj: { streak: [1, 3.4] } },
     // Nadir TKN : 0 étoile d'impact, 1 traînée de vitesse, 2 croissant, 3 balayage, 4 bouclier doré, 5 étincelles
-    tkn: { punch: 0, burst: 0, dash: 1, arc: 2, rise: 2, sweep: 3, shield: 4, counter: 5 },
+    tkn: { punch: 0, burst: 0, dash: 1, arc: 2, rise: 2, sweep: 3, shield: 4, counter: 5, marteau: 'marteau',
+      proj: { lame: [3, 4.6] } },
     // Bena (case vide sautée) : 0 étincelle dorée, 1 grand croissant, 2 petit croissant, 3 éclat au sol, 4 étoiles
     bena: { punch: 0, burst: 0, arc: 2,
-      proj: { ball: [1, 3.0] } },
+      proj: { ball: ['mains', 3.5] }, mains: 'mains' },
     // YAC6 : 0 bouclier, 1 bulle, 2 arc bleu, 3 cercle au sol, 4 étincelle bleue, 5 éclats tout autour
-    yac6: { punch: 4, burst: 4, arc: 2, ring: 3, heal: 5 },
+    yac6: { punch: 4, burst: 4, arc: 2, ring: 3, heal: 5, bouclier: 0, bulle: 'bulle' },
     // 0 talisman enflammé, 1 anneau runique, 2 cercle au sol, 3 disque runique, 4 éclat, 5 orbe
     toyran: { punch: 4, burst: 4, ring: 2,
       proj: { ball: [0, 4.4], orb: [1, 3.3, 'spin'] } }
@@ -711,6 +713,14 @@
   UT.VFX = VFX;
 
   // ---------------- Projectiles ----------------
+  // ennemi le plus proche d'un point (les Soldats-Clés du mode Histoire comptent aussi)
+  UT.cible = function (g, me, x, y, max) {
+    let best = null, bd = max || 1e9;
+    const vois = (o, cy) => { const d = Math.hypot(o.x - x, cy - y); if (d < bd) { bd = d; best = { x: o.x, y: o.y, cy, f: o }; } };
+    for (const f of g.fighters) if (f !== me && !f.out && !(f.respawnT > 0) && !(g.teams && f.team === me.team)) vois(f, f.centerY);
+    if (g.soldats && me.team === 0) for (const s of g.soldats) if (s.st !== 'ko') vois(s, s.y - s.T.h / 2);
+    return best;
+  };
   class Proj {
     constructor(o) {
       Object.assign(this, o);
@@ -744,21 +754,21 @@
         }
       }
       if (this.type === 'bird') this.vy *= 0.97;
-      if (this.type === 'note') this.vy = Math.cos(this.t * 0.28 + (this.wave || 0)) * 260;
-      // manette boomerang : ralentit, puis revient vers son lanceur
-      if (this.type === 'pad') {
-        this.vx -= this.dir * 1650 / 60;
-        if (this.t > 36 && this.owner && !this.owner.out) this.vy += Math.sign(this.owner.y - 64 - this.y) * 18;
-      }
+      if (this.grav) this.vy += this.grav / 60;
+      if (this.orbite && !this.tourne(g)) return;
+      if (this.suit) this.poursuit(g);
+      if (this.retour && !this.revient(g)) return;
       if (this.type === 'page') this.vy += 1300 / 60;
       if (this.type === 'carton') this.vy += 1500 / 60;
       if (this.type === 'web') this.vx *= 0.985;
       if (this.tick) this.tick(g, this);
+      const x0 = this.x, y0 = this.y;
       this.x += this.vx / 60; this.y += this.vy / 60;
       if (this.t >= this.life) this.pop(g, this.type === 'hole' ? 1.6 : 0.8);
+      if (this.rebond || this.sol) this.rebondit(g, x0, y0);
       // collision avec les plateformes solides
       for (const p of g.stage.platforms) {
-        if (!this.dead && p.solid && this.type !== 'wave' && !this.ghost && this.x > p.x && this.x < p.x + p.w && this.y > p.y + 4 && this.y < p.y + p.h) this.pop(g, 0.7);
+        if (!this.dead && p.solid && this.type !== 'wave' && !this.ghost && !this.rebond && !this.sol && this.x > p.x && this.x < p.x + p.w && this.y > p.y + 4 && this.y < p.y + p.h) this.pop(g, 0.7);
       }
       if (this.type === 'wave') {
         // reste au sol : disparaît hors de la plateforme
@@ -767,9 +777,87 @@
         if (!onP) this.dead = true;
         if (this.t % 2 === 0) g.fx.dust(this.x, this.y + 20, 0, 0.5, this.color2);
       }
-      if (this.t % 2 === 0 && this.type !== 'wave' && !this.noTrail) g.fx.add({ type: 'dot', x: this.x, y: this.y, vx: -this.vx * 0.05 + (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, life: 16, size: this.r * 0.4, color: this.color });
+      if (!this.dead && this.t % 2 === 0 && this.type !== 'wave' && !this.noTrail) g.fx.add({ type: 'dot', x: this.x, y: this.y, vx: -this.vx * 0.05 + (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, life: 16, size: this.r * 0.4, color: this.color });
     }
+    // ---- comportements des attaques spéciales (réglés dans techniques.js) ----
+    // tourne autour de son lanceur : { ph: angle de départ, w: vitesse, R: rayon }
+    tourne(g) {
+      const o = this.owner, O = this.orbite;
+      if (o.out || o.respawnT > 0) { this.pop(g, 0.5); return false; }
+      const a = O.ph + this.t * O.w, R = O.R * Math.min(1, this.t / 12);
+      this.vx = (o.x + Math.cos(a) * R - this.x) * 60; this.vy = (o.y - 62 + Math.sin(a) * R * 0.5 - this.y) * 60;
+      this.dir = Math.sin(a) > 0 === O.w > 0 ? -1 : 1;
+      return true;
+    }
+    // va vers l'ennemi le plus proche : { v: vitesse, k: souplesse }. Un projectile au sol ne suit que de côté.
+    poursuit(g) {
+      const c = UT.cible(g, this.owner, this.x, this.y), S = this.suit;
+      if (this.pause > 0) { this.pause--; return; } // vient de rebondir sur quelqu'un
+      if (!c) return;
+      const dx = c.x - this.x, dy = c.cy - this.y, d = Math.hypot(dx, dy) || 1;
+      if (this.sol) {
+        if (Math.abs(dx) > 14) this.vx += clamp(Math.sign(dx) * S.v - this.vx, -S.k, S.k);
+        if (this.auSol && Math.abs(dx) < 190 && dy < -50 && dy > -330) { this.vy = -Math.min(1150, 520 - dy * 2); this.auSol = false; } // il saute sur sa proie
+      } else {
+        this.vx += clamp(dx / d * S.v - this.vx, -S.k, S.k); this.vy += clamp(dy / d * S.v - this.vy, -S.k, S.k);
+      }
+      if (Math.abs(this.vx) > 30) this.dir = Math.sign(this.vx);
+    }
+    // boomerang : { t: moment du demi-tour, v: vitesse du retour, prend(owner, g): s'il est rattrapé }
+    revient(g) {
+      const o = this.owner, B = this.retour;
+      if (this.t < B.t) { this.vx *= B.f || 0.965; return true; }
+      if (this.t === Math.ceil(B.t)) { this.hitCD.clear(); this.suit = null; }
+      if (o.out || o.respawnT > 0) return true;
+      const dx = o.x - this.x, dy = o.y - (B.h === undefined ? 60 : B.h) - this.y, d = Math.hypot(dx, dy) || 1, k = B.k || 70;
+      this.vx += clamp(dx / d * B.v - this.vx, -k, k);
+      if (!this.sol) this.vy += clamp(dy / d * B.v - this.vy, -k, k);
+      if (Math.abs(this.vx) > 60) this.dir = Math.sign(this.vx);
+      if (d < 58 || (this.sol && Math.abs(dx) < 40 && Math.abs(dy) < 130)) {
+        this.dead = true;
+        if (B.prend) B.prend(o, g);
+        return false;
+      }
+      return true;
+    }
+    // rebondit sur le sol, les plateformes et les murs (rebond : nombre restant) ; sol : court par terre sans tomber
+    rebondit(g, x0, y0) {
+      const h = this.pied === undefined ? this.r : this.pied, main = g.stage.main;
+      this.auSol = false;
+      for (const p of g.stage.platforms) {
+        if (this.dead) return;
+        if (this.vy >= 0 && this.x > p.x && this.x < p.x + p.w && y0 + h <= p.y + 3 && this.y + h >= p.y) {
+          this.y = p.y - h;
+          if (this.sol) { this.vy = 0; this.auSol = true; this.surP = p; } else this.choc(g, 'sol');
+        } else if (p.solid && this.y + h > p.y + 6 && this.y - h < p.y + p.h && this.x > p.x && this.x < p.x + p.w) {
+          if (x0 <= p.x || x0 >= p.x + p.w) { this.x = x0; this.choc(g, 'mur'); }
+          else if (this.vy < 0 && y0 >= p.y + p.h - 4) { this.y = y0; this.vy = -this.vy; }
+          else this.pop(g, 0.7);
+        }
+      }
+      // au bord de l'arène : il fait demi-tour au lieu de tomber
+      if (this.sol && this.auSol && this.surP === main && !this.dead) {
+        const l = main.x + 12, r = main.x + main.w - 12;
+        if ((this.x < l && this.vx < 0) || (this.x > r && this.vx > 0)) { this.x = clamp(this.x, l, r); this.choc(g, 'mur'); }
+      }
+    }
+    choc(g, ou) {
+      if (ou === 'mur') { this.vx = -this.vx; this.dir = -this.dir; } else this.vy = -Math.max(Math.abs(this.vy) * (this.elan || 0.8), this.saut || 0);
+      this.hitCD.clear(); // après un rebond, il peut toucher de nouveau
+      if (this.sol) return;
+      if (this.auRebond) this.auRebond(g, this, ou);
+      if (this.rebond-- <= 0) return this.pop(g, 0.7);
+      g.fx.ring(this.x, this.y + (ou === 'sol' ? this.r * 0.7 : 0), this.color, 26);
+      UT.Audio.play('land');
+    }
+    // après avoir touché quelqu'un sans disparaître : il repart en sens inverse (rico) ou recule un instant (suit)
+    touche(v, g) {
+      if (this.rico) { this.vx = -this.vx; this.dir = -this.dir; this.vy = -(this.saut || 380); }
+      else if (this.suit) { this.vx = -this.dir * 460; this.vy = this.sol ? -420 : -260; this.pause = this.suit.pause || 24; this.auSol = false; }
+    }
+
     draw(ctx, t) {
+      if (this.type === 'zone') return; // dessiné par ses effets
       if (this.type === 'mouv' && UT.Mouv.drawProj(ctx, this)) return;
       // effet de la planche fx du Toy (boule de feu, chien, manette…)
       const V = VFX[this.vfxId] && VFX[this.vfxId].proj && VFX[this.vfxId].proj[this.type];
@@ -791,6 +879,11 @@
         if (mode === 'tumble') o.rot = this.t * 0.14 * d;
         if (mode === 'flip') o.sx = Math.max(0.2, Math.abs(Math.cos(this.t * 0.35)));
         if (mode === 'bob') { y += Math.sin(this.t * 0.6) * 4; o.rot = Math.sin(this.t * 0.6) * 0.08; }
+        if (mode === 'vers') o.rot = Math.atan2(this.vy, Math.abs(this.vx)) * d; // tourné vers là où il va
+        if (mode === 'galop') { y += -Math.abs(Math.sin(this.t * 0.4)) * 9 + this.r * 0.2; o.rot = Math.sin(this.t * 0.4) * 0.12; }
+        if (mode === 'bat') o.sx = o.sy = 1 + Math.sin(this.t * 0.5) * 0.14;
+        if (mode === 'porte') { y += 60 - size * 0.46; o.sx = 1 + Math.sin(this.t * 0.09) * 0.04; } // posé sur le sol
+        if (mode === 'sol') { o.sy = 0.32; y += 4; }
         if (this.type === 'page') o.flip = 1;
         UT.Sprites.drawVfx(ctx, vf, this.x, y, size, o);
         return;
@@ -970,7 +1063,7 @@
       const i = M && M[key], fr = i !== undefined && UT.Sprites && UT.Sprites.vfx(id, i);
       if (!fr) return false;
       o = o || {};
-      this.add({ type: 'vfx', fr, x, y, size, life: o.life || 16, rot: o.rot || 0, flip: o.flip || 1, bottom: !!o.bottom, follow: o.follow || null });
+      this.add({ type: 'vfx', fr, x, y, size, life: o.life || 16, rot: o.rot || 0, flip: o.flip || 1, bottom: !!o.bottom, follow: o.follow || null, op: o.op || 1 });
       return true;
     }
     // plouf : gerbe d'eau quand un Toy tombe dans l'eau
@@ -1065,7 +1158,7 @@
           case 'vfx': {
             // apparition rapide, léger grossissement, puis fondu
             const s = p.size * (k < 0.18 ? 0.55 + k * 2.5 : 1 + (k - 0.18) * 0.2);
-            const a = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+            const a = (k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45) * (p.op || 1);
             const F = p.follow, x = F ? F.x + F.facing * p.x : p.x, y = F ? F.y + p.y : p.y;
             UT.Sprites.drawVfx(ctx, p.fr, x, y, s, { alpha: a, rot: p.rot, flip: F ? F.facing : p.flip, bottom: p.bottom });
             break;

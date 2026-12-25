@@ -335,7 +335,7 @@
       this.move = m; this.moveT = 0; this.pace = 0;
       this.hitSet = new Set();
       this.buf.attack = 0; this.buf.special = 0;
-      if (m.cd) this.cd[id] = m.cd;
+      if (m.cd || m.repos) this.cd[id] = m.cd || m.repos;
       if (m.onStart) m.onStart(this, g);
       if (m.hits.length && !m.isThrow) UT.Audio.play('whiff');
     }
@@ -363,14 +363,20 @@
       const dx = this.dirX(), dy = this.dirY();
       this.buf.special = 0;
       if (dy < 0) { if (!this.usedUpB) this.startMove('uspec', g); return; }
-      if (dy > 0) return this.startMove('dspec', g);
+      if (dy > 0) { if (!this.attente('dspec', g)) this.startMove('dspec', g); return; }
       if (dx) {
         this.facing = dx;
         if (!this.grounded && this.usedSideB) return;
         return this.startMove('sspec', g);
       }
-      if (this.cd.nspec > 0) return;
-      this.startMove('nspec', g);
+      if (!this.attente('nspec', g)) this.startMove('nspec', g);
+    }
+
+    // l'attaque se recharge encore ? Le jeu le dit, pour qu'on ne croie pas à un bouton en panne
+    attente(id, g) {
+      if (!(this.cd[id] > 0)) return false;
+      if (this.human && this.cd[id] > 24 && !(this.ditT > g.frame)) { this.ditT = g.frame + 50; g.fx.text('PAS ENCORE !', this.x, this.y - 140, '#ffffff'); }
+      return true;
     }
 
     // Attaques spéciales : la stat Vitesse accélère (ou ralentit) la préparation et le retour en garde.

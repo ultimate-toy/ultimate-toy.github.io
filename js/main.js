@@ -746,6 +746,7 @@
         V.y = Math.min(V.y, f.t - 34 * V.sc);
         V.sc = Math.min(V.sc, (V.y - 58) / 205); place();
       }
+      if (n && n.w > 4 && V.x + 85 * V.sc > n.l) { V.sc = Math.min(V.sc, (V.y - n.t - n.h - 8) / 205); place(); } // sa tête reste sous l'encart rose
       V.el = el;
       return this._ved = V;
     },

@@ -119,7 +119,7 @@
       for (const f of C) {
         if (Math.abs(f.x - s.x) > 60 || Math.abs(f.centerY - (s.y - 45)) > 78) continue;
         const r = frappe(s, g, f, T.dmg + (s.elite ? 1 : 0), 420, Math.sign(s.vx) || s.dir);
-        if (r === 'parry' || r === 'counter') { etat(s, 'plante'); s.sonne = true; s.vy = 0; break; }
+        if (r === 'counter') { etat(s, 'plante'); s.sonne = true; s.vy = 0; break; }
         if (r) { etat(s, 'retour'); s.vy = -260; s.vx *= -0.25; break; }
       }
       if (s.st === 'frappe' && s.y + s.vy / 60 >= bas) { s.y = bas; s.vx = s.vy = 0; etat(s, 'plante'); g.shake(5); g.fx.dust(s.x + s.dir * 30, bas, s.dir, 1); UT.Audio.play('guard'); }
@@ -142,7 +142,7 @@
     for (const f of C) {
       if (Math.abs(f.x - s.x) > 50 || Math.abs(f.centerY - (s.y - 34)) > 72) continue;
       const r = frappe(s, g, f, s.T.dmg, 120, s.dir);
-      if (r === 'parry' || r === 'counter' || r === 'block') { etat(s, 'touche'); s.vx = -s.dir * 260; s.vy = -260; return; }
+      if (r === 'counter' || r === 'block') { etat(s, 'touche'); s.vx = -s.dir * 260; s.vy = -260; return; }
       if (r) { etat(s, 'mord'); s.prise = f; return; }
     }
     if (s.t > 4 && s.y >= g.stage.main.y) { etat(s, 'retour'); g.fx.dust(s.x, s.y, 0, 0.6); }
@@ -159,7 +159,7 @@
     for (const f of C) {
       const q = (f.x - s.x) * s.dir; if (q < -40 || q > 84 || f.y < s.y - 74 || f.y > s.y + 40) continue;
       const r = frappe(s, g, f, s.T.dmg + (s.elite ? 1 : 0), 640, s.dir);
-      if (r === 'parry' || r === 'counter') return sonne(s, g);
+      if (r === 'counter') return sonne(s, g);
       if (r) { s.coup = true; s.t = 0; g.shake(9); return; }
     }
     let mur = s.dir > 0 ? s.x >= s.b - 1 : s.x <= s.a + 1;
@@ -260,9 +260,9 @@
       }
     }
     for (const p of g.projs) {
-      if (p.dead || !p.owner || p.owner.team !== 0 || s.vus.has(p)) continue;
+      if (p.dead || p.inerte || p.t < (p.arme || 0) || !p.owner || p.owner.team !== 0 || s.vus.has(p)) continue;
       const cx = clamp(p.x, bx, bx + l * 2), cy = clamp(p.y, by, by + bh); if ((cx - p.x) ** 2 + (cy - p.y) ** 2 >= p.r * p.r) continue;
-      s.vus.add(p); touche(s, g, (p.h && p.h.dmg) || 6, p.dir, p.mouv, p.owner); if (!p.mouv && --p.hitsLeft <= 0) p.pop(g, 1);
+      s.vus.add(p); touche(s, g, (p.h && p.h.dmg) || 6, p.dir, p.mouv, p.owner); if (!p.mouv) { if (--p.hitsLeft <= 0) p.pop(g, 1); else p.touche(s, g); }
       if (s.st === 'ko') return;
     }
   }
@@ -274,10 +274,10 @@
       const renvoie = f => { b.ami = f; b.vx = -b.vx * 1.5; b.t = 0; UT.Audio.play('parry'); g.fx.text('RENVOYÉ !', b.x, b.y - 60, '#8ff3ff'); g.fx.ring(b.x, b.y, '#8ff3ff', 60); };
       if (!b.ami) for (const f of C) {
         const fr = (f.activeHits() || []).find(h => !h.h.grab && h.x < b.x + b.r && h.x + h.w > b.x - b.r && h.y < b.y + b.r && h.y + h.h2 > b.y - b.r);
-        if (fr && (b.x - f.x) * b.vx < 0) { renvoie(f); break; }
+        if ((fr || UT.enRenvoi(f, b)) && (b.x - f.x) * b.vx < 0) { renvoie(f); break; }
         const r = f.hurtbox(), cx = clamp(b.x, r.x, r.x + r.w), cy = clamp(b.y, r.y, r.y + r.h); if ((cx - b.x) ** 2 + (cy - b.y) ** 2 > b.r * b.r || !f.canBeHit()) continue;
-        f.sdT = 0; const q = frappe(b, g, f, b.dmg, b.ticket ? 130 : 380, Math.sign(b.vx)); if (q === 'parry') renvoie(f); else b.fini = true;
-        if (b.ticket && q && !['parry', 'counter', 'block'].includes(q)) { f.lourdT = f.ticketT = 150; g.fx.text('AMENDE !', f.x, f.y - 170, '#ffd23f'); }
+        f.sdT = 0; const q = frappe(b, g, f, b.dmg, b.ticket ? 130 : 380, Math.sign(b.vx)); b.fini = true;
+        if (b.ticket && q && !['counter', 'block'].includes(q)) { f.lourdT = f.ticketT = 150; g.fx.text('AMENDE !', f.x, f.y - 170, '#ffd23f'); }
         break;
       } else for (const s of g.soldats) if (s.st !== 'ko' && Math.abs(s.x - b.x) < 44 && b.y > s.y - s.T.h && b.y < s.y) { touche(s, g, b.ticket ? 7 : 14, Math.sign(b.vx), true, b.ami); b.fini = true; break; }
       if (b.fini) g.fx.burst(b.x, b.y, b.ticket ? '#f3ecd8' : '#3fe6d2', 0.6);

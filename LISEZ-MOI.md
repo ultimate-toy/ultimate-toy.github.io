@@ -21,7 +21,7 @@ Le jeu doit passer par le lanceur. Un double-clic sur index.html ne suffit pas, 
 | Attaque | J |
 | Spéciale | K |
 | Esquive | L |
-| Garde / contre | I ou Maj gauche |
+| Garde | I ou Maj gauche |
 | Provocation | H |
 | Pause | Échap ou P |
 

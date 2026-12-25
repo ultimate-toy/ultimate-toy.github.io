@@ -267,11 +267,9 @@
     ft.style.setProperty('--fc', c.pal.energy);
     ft.appendChild(on(el('button', 'chg', 'Changer de Toy'), () => { UT.Audio.play('select'); quickPick(); }));
     s.appendChild(ft);
-    const news = el('div', 'news', '<div class="k">Nouveau</div><div class="t">Ngako & Nadir TKN</div><div class="d">rejoignent l\'arène !</div>');
-    const nr = el('div', 'faces');
-    nr.appendChild(UT.Assets.portraitCanvas('ngako', 64)); nr.appendChild(UT.Assets.portraitCanvas('tkn', 64));
-    news.appendChild(nr);
-    on(news, () => { UT.Audio.play('select'); M().showLegend('ngako'); });
+    const news = el('div', 'news', '<div class="k">Bienvenue dans le</div><div class="t">Toyverse</div><div class="d">Choisis ton Toy !</div>');
+    news.appendChild(el('div', 'vue', '<img src="assets/ui/toyverse.webp" alt="">')); // l'île de Marseille
+    on(news, () => { UT.Audio.play('select'); M().showLegends(); });
     s.appendChild(news);
     ui().appendChild(s);
     spatialNav([...grid.children, ...dock.children]);

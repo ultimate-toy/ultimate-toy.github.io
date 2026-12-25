@@ -7,7 +7,8 @@
     react: [0, 24, 14, 8, 4, 2],        // temps de réaction (images)
     aggro: [0, 0.3, 0.5, 0.7, 0.85, 0.92],
     defense: [0, 0.04, 0.16, 0.35, 0.55, 0.75],
-    parry: [0, 0, 0.03, 0.08, 0.16, 0.3], // garde au bon moment (parade)
+    contre: [0, 0, 0.02, 0.05, 0.1, 0.18], // contre avec une attaque spéciale (Banane, Manoxlababy, Yac6, Nadir)
+    renvoi: [0, 0.03, 0.08, 0.16, 0.28, 0.4], // renvoie un projectile (Bena, Yac6, Nadir)
     punish: [0, 0, 0.3, 0.6, 0.85, 0.97],  // punit les attaques ratées
     combo: [0, 0.05, 0.3, 0.6, 0.85, 0.95],
     edge: [0, 0, 0.2, 0.45, 0.7, 0.9],     // garde du bord
@@ -35,6 +36,12 @@
     get() { return this.h; }
     usesTapJump() { return false; }
     tap(k) { if (!this.last[k]) this.h[k] = true; }
+    // attaque spéciale vers la cible (le neutre se fait sans direction : il se tourne d'abord)
+    spe(k, faceT) {
+      if (k === 'sspec' || (k === 'nspec' && this.f.facing !== (faceT === 'right' ? 1 : -1))) this.h[faceT] = true;
+      else if (k === 'dspec') this.h.down = true;
+      if (k !== 'nspec' || !this.h[faceT]) this.tap('special');
+    }
 
     // dernière image active d'une attaque
     static activeEnd(m) { let e = 0; for (const h of m.hits || []) e = Math.max(e, h.f[1]); return e; }
@@ -100,8 +107,9 @@
       const tm = t.state === 'attack' && t.move;
       if (tm && adx < 170 && Math.abs(dy) < 130 && me.grounded && ['idle', 'run', 'crouch', 'land'].includes(me.state)) {
         const fh = BotCtrl.firstHit(t.move), until = fh - t.moveT;
-        // parade parfaite : on garde juste avant l'impact
-        if (until >= 0 && until <= 4 && Math.random() < this.parry) { this.holdGuard = 6; this.h.guard = true; return; }
+        // contre spécial, juste avant l'impact
+        const ct = until >= 2 && until <= 10 && UT.contreBot(me);
+        if (ct && Math.random() < this.contre) { this.spe(ct, faceT); return; }
         if (until > 0 && Math.random() < this.defense * 0.5) {
           if (Math.random() < 0.5) { this.holdGuard = 8 + Math.random() * 10; this.h.guard = true; }
           else { this.h[tdir > 0 ? 'right' : 'left'] = true; this.tap('dodge'); } // roulade derrière
@@ -109,10 +117,18 @@
         }
       }
       const projThreat = g.projs.some(p => p.owner !== me && (!g.teams || p.team !== me.team) && Math.abs(p.x - me.x) < 200 && Math.abs(p.y - me.centerY) < 80 && Math.sign(me.x - p.x) === Math.sign(p.vx));
+      const rv = projThreat && UT.renvoiBot(me);
+      if (rv && Math.random() < this.renvoi) { this.spe(rv, faceT); return; }
       if (projThreat && Math.random() < this.defense) {
         if (me.grounded) { if (Math.random() < 0.6) { this.holdGuard = 10; this.h.guard = true; } else this.tap('jump'); }
         else if (me.airDodgeOK) this.tap('dodge');
         return;
+      }
+
+      // -------- Technique propre à son Toy (téléportation, piège, chiot…) --------
+      if (['idle', 'run', 'crouch', 'air'].includes(me.state) && t.canBeHit()) {
+        const te = UT.techBot(me, t, g, dx, dy, this.level);
+        if (te) { this.spe(te, faceT); return; }
       }
 
       // -------- Punition : l'adversaire a raté son coup --------

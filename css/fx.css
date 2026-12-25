@@ -706,7 +706,7 @@ canvas.toy-pic { animation: toyBreath 3.8s ease-in-out var(--td, 0s) infinite; t
 
 /* encart « Nouveau » */
 .hub2 .news {
-  top: 80px; right: calc(26px + var(--safe-r)); width: min(330px, calc(var(--vw) * 29)); padding: 10px 118px 12px 16px;
+  top: 80px; right: calc(26px + var(--safe-r)); width: min(330px, calc(var(--vw) * 29)); min-height: 118px; padding: 18px 170px 12px 16px;
   background: linear-gradient(160deg, #ff4f8f 0 60%, #e8307a 60% 100%); clip-path: none; border: 3px solid var(--ink);
   box-shadow: 5px 5px 0 var(--ink); transform: rotate(-2deg);
 }
@@ -714,9 +714,8 @@ canvas.toy-pic { animation: toyBreath 3.8s ease-in-out var(--td, 0s) infinite; t
 .hub2 .news .k { display: inline-block; padding: 1px 8px 0; background: var(--gold); color: var(--ink); font-family: var(--display); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
 .hub2 .news .t { font-size: clamp(17px, calc(var(--vw) * 1.8), 24px); line-height: 1; margin: 6px 0 3px; }
 .hub2 .news .d { font-weight: 900; font-size: 13px; }
-.hub2 .news .faces { position: absolute; right: 10px; bottom: 8px; display: flex; }
-.hub2 .news .faces canvas { width: 58px; height: 58px; clip-path: none; border: 3px solid var(--ink); background: #0b1030; }
-.hub2 .news .faces canvas + canvas { margin-left: -12px; transform: rotate(5deg) translateY(-6px); }
+.hub2 .news .vue { position: absolute; inset: 0 0 0 auto; width: 176px; background: var(--ink); clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); }
+.hub2 .news .vue img { display: block; width: 100%; height: 100%; object-fit: cover; clip-path: polygon(30px 0, 100% 0, 100% 100%, 4px 100%); }
 
 /* petits écrans (téléphone en paysage) */
 html.compact .hub2 .hub-body { width: min(600px, calc(var(--vw) * 64)); gap: 6px; padding-top: 2px; }

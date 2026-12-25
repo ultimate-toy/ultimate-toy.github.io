@@ -204,6 +204,8 @@ html.compact .net-room .salon-right .chat { flex-basis: 110px; }
 .chip.lock { opacity: .45; }
 .movelist { font-size: 13px; line-height: 1.55; }
 .movelist b { color: var(--gold); }
+.movelist .tech { opacity: .72; font-size: 12px; }
+.movelist .tech::before { content: "· "; }
 
 /* ---------- Lobby ---------- */
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }

@@ -738,7 +738,7 @@
       specials: { nspec: 'Boule d\'Énergie', sspec: 'Tir de Foot', uspec: 'Uppercut Éclair', dspec: 'Écrans de Code' },
       bars: { force: 3, vitesse: 3, defense: 3, saut: 3 },
       weight: 100, runSpeed: 560, airSpeed: 470, jumpV: 1080, airJumpV: 980, gravity: 2700, maxFall: 1050, fastFall: 1750,
-      airJumps: 2, dmgMul: 1, kbMul: 1, w: 46, h: 112,
+      airJumps: 1, dmgMul: 1, kbMul: 1, w: 46, h: 112,
       pal: {
         skin: '#a8714a', hair: '#17110e', hairTip: '#2c211b', hairStyle: 'afro', beard: 'beard',
         shirt: '#f4f4f6', shirtDark: '#c4c6d0', sleeves: 'short', collar: true,
@@ -753,7 +753,7 @@
       specials: { nspec: 'Jet de Lait', sspec: 'Ruée Violette', uspec: 'Geyser de Lait', dspec: 'Manga Maudit' },
       bars: { force: 2, vitesse: 5, defense: 2, saut: 4 },
       weight: 88, runSpeed: 620, airSpeed: 510, jumpV: 1120, airJumpV: 1030, gravity: 2750, maxFall: 1100, fastFall: 1800,
-      airJumps: 2, dmgMul: 0.92, kbMul: 1, w: 44, h: 114,
+      airJumps: 1, dmgMul: 0.92, kbMul: 1, w: 44, h: 114,
       pal: {
         skin: '#8a5634', hair: '#0f0c0b', hairTip: '#1d1714', hairStyle: 'afroBig', beard: 'none',
         shirt: '#f4f4f6', shirtDark: '#c4c6d0', sleeves: 'short', collar: true,
@@ -768,7 +768,7 @@
       specials: { nspec: 'Orbe Sombre', sspec: 'Entaille Violette', uspec: 'Croissant Sombre', dspec: 'Flammes Abyssales' },
       bars: { force: 5, vitesse: 2, defense: 4, saut: 2 },
       weight: 116, runSpeed: 520, airSpeed: 440, jumpV: 1050, airJumpV: 950, gravity: 2650, maxFall: 1050, fastFall: 1650,
-      airJumps: 2, dmgMul: 1.15, kbMul: 1.05, w: 48, h: 114,
+      airJumps: 1, dmgMul: 1.15, kbMul: 1.05, w: 48, h: 114,
       pal: {
         skin: '#b07a52', hair: '#3a2414', hairTip: '#d0a062', hairStyle: 'long', beard: 'goatee',
         shirt: '#151519', shirtDark: '#0a0a0d', sleeves: 'short', logo: true,
@@ -783,7 +783,7 @@
       specials: { nspec: 'Étincelles Violettes', sspec: 'Paume Dorée', uspec: 'Arc Montant', dspec: 'Onde au Sol' },
       bars: { force: 3, vitesse: 4, defense: 2, saut: 4 },
       weight: 94, runSpeed: 600, airSpeed: 495, jumpV: 1100, airJumpV: 1010, gravity: 2720, maxFall: 1080, fastFall: 1780,
-      airJumps: 2, dmgMul: 0.97, kbMul: 1, w: 44, h: 114,
+      airJumps: 1, dmgMul: 0.97, kbMul: 1, w: 44, h: 114,
       pal: {
         skin: '#b5774a', hair: '#121010', hairTip: '#221c1a', hairStyle: 'short', beard: 'none',
         shirt: '#f2f2f6', shirtDark: '#c8c8d4', sleeves: 'long',
@@ -798,7 +798,7 @@
       specials: { nspec: 'Lâcher de Chiot', sspec: 'Plongeon', uspec: 'Uppercut Éclatant', dspec: 'Frappe au Sol' },
       bars: { force: 4, vitesse: 3, defense: 4, saut: 2 },
       weight: 110, runSpeed: 540, airSpeed: 455, jumpV: 1060, airJumpV: 960, gravity: 2700, maxFall: 1060, fastFall: 1700,
-      airJumps: 2, dmgMul: 1.08, kbMul: 1.03, w: 48, h: 114,
+      airJumps: 1, dmgMul: 1.08, kbMul: 1.03, w: 48, h: 114,
       pal: {
         skin: '#9c6a46', hair: '#121010', hairTip: '#221c1a', hairStyle: 'afro', beard: 'beard',
         jacket: '#f3dce6', jacketDark: '#d4b4c3', shirt: '#f3dce6', sleeves: 'long',
@@ -813,7 +813,7 @@
       specials: { nspec: 'Lancer de Pigeon', sspec: 'Charge Royale', uspec: 'Envol du Pigeon', dspec: 'Cercle Doré' },
       bars: { force: 4, vitesse: 3, defense: 3, saut: 3 },
       weight: 106, runSpeed: 560, airSpeed: 465, jumpV: 1080, airJumpV: 980, gravity: 2700, maxFall: 1060, fastFall: 1720,
-      airJumps: 2, dmgMul: 1.04, kbMul: 1.02, w: 48, h: 114,
+      airJumps: 1, dmgMul: 1.04, kbMul: 1.02, w: 48, h: 114,
       pal: {
         skin: '#c08a62', hair: '#1a120e', hairTip: '#2c211b', hairStyle: 'long', beard: 'beard',
         jacket: '#9b1b24', jacketDark: '#6a0f17', shirt: '#17151a', sleeves: 'long',
@@ -828,7 +828,7 @@
       specials: { nspec: 'Mains Électriques', sspec: 'Coup Tourbillon', uspec: 'Uppercut de Feu', dspec: 'Balayage Bleu' },
       bars: { force: 3, vitesse: 3, defense: 2, saut: 4 },
       weight: 98, runSpeed: 590, airSpeed: 490, jumpV: 1110, airJumpV: 1010, gravity: 2720, maxFall: 1080, fastFall: 1770,
-      airJumps: 2, dmgMul: 1, kbMul: 1, w: 46, h: 116,
+      airJumps: 1, dmgMul: 1, kbMul: 1, w: 46, h: 116,
       pal: {
         skin: '#7a4a2c', hair: '#120c09', hairTip: '#241a14', hairStyle: 'afroBig', beard: 'none',
         jacket: '#141418', jacketDark: '#0a0a0e', shirt: '#141418', sleeves: 'long',
@@ -843,7 +843,7 @@
       specials: { nspec: 'Poussée Dorée', sspec: 'Charge d\'Épaule', uspec: 'Uppercut Montant', dspec: 'Suplex' },
       bars: { force: 5, vitesse: 2, defense: 4, saut: 2 },
       weight: 114, runSpeed: 540, airSpeed: 450, jumpV: 1050, airJumpV: 950, gravity: 2750, maxFall: 1080, fastFall: 1750,
-      airJumps: 2, dmgMul: 1.08, kbMul: 1.05, w: 50, h: 116,
+      airJumps: 1, dmgMul: 1.08, kbMul: 1.05, w: 50, h: 116,
       pal: {
         skin: '#b97f58', hair: '#1a120e', hairTip: '#2c211b', hairStyle: 'long', beard: 'beard',
         jacket: '#f1ece6', jacketDark: '#c9bfb4', shirt: '#9b1b24', sleeves: 'long',
@@ -858,7 +858,7 @@
       specials: { nspec: 'Lancer de Manette', sspec: 'Lancer de Jeton', uspec: 'Envol des Pages', dspec: 'Pluie de Mangas' },
       bars: { force: 2, vitesse: 4, defense: 2, saut: 4 },
       weight: 92, runSpeed: 610, airSpeed: 500, jumpV: 1120, airJumpV: 1030, gravity: 2700, maxFall: 1080, fastFall: 1780,
-      airJumps: 2, dmgMul: 0.97, kbMul: 1, w: 46, h: 114,
+      airJumps: 1, dmgMul: 0.97, kbMul: 1, w: 46, h: 114,
       pal: {
         skin: '#d9a77e', hair: '#0e0e14', hairTip: '#1d1d28', hairStyle: 'long', beard: 'none',
         jacket: '#15151b', jacketDark: '#0b0b10', shirt: '#15151b', sleeves: 'short',
@@ -873,7 +873,7 @@
       specials: { nspec: 'Tir de Toile', sspec: 'Roulade Éclair', uspec: 'Coup de Pied Aérien', dspec: 'Piège de Toile' },
       bars: { force: 3, vitesse: 4, defense: 2, saut: 5 },
       weight: 92, runSpeed: 615, airSpeed: 510, jumpV: 1150, airJumpV: 1050, gravity: 2700, maxFall: 1080, fastFall: 1780,
-      airJumps: 2, dmgMul: 0.97, kbMul: 1, w: 46, h: 112,
+      airJumps: 1, dmgMul: 0.97, kbMul: 1, w: 46, h: 112,
       pal: {
         skin: '#c98d62', hair: '#c4161c', hairTip: '#e23a3a', hairStyle: 'long', beard: 'none',
         jacket: '#efe3c6', jacketDark: '#cdbf9e', shirt: '#efe3c6', sleeves: 'long',
@@ -888,7 +888,7 @@
       specials: { nspec: 'Vague Apaisante', sspec: 'Paume Bleue', uspec: 'Halo Protecteur', dspec: 'Riposte Bleue' },
       bars: { force: 3, vitesse: 2, defense: 5, saut: 2 },
       weight: 110, runSpeed: 535, airSpeed: 450, jumpV: 1050, airJumpV: 950, gravity: 2720, maxFall: 1070, fastFall: 1720,
-      airJumps: 2, dmgMul: 1.02, kbMul: 1.02, w: 50, h: 116,
+      airJumps: 1, dmgMul: 1.02, kbMul: 1.02, w: 50, h: 116,
       pal: {
         skin: '#b07850', hair: '#14100e', hairTip: '#2a211c', hairStyle: 'afro', beard: 'goatee',
         shirt: '#f47a1f', shirtDark: '#c45a10', sleeves: 'short',
@@ -903,7 +903,7 @@
       specials: { nspec: 'Poing Tricolore', sspec: 'Sprint Tricolore', uspec: 'Uppercut Arc-en-Ciel', dspec: 'Impact Coloré' },
       bars: { force: 4, vitesse: 5, defense: 2, saut: 3 },
       weight: 96, runSpeed: 620, airSpeed: 505, jumpV: 1120, airJumpV: 1020, gravity: 2720, maxFall: 1090, fastFall: 1800,
-      airJumps: 2, dmgMul: 1, kbMul: 1, w: 46, h: 114,
+      airJumps: 1, dmgMul: 1, kbMul: 1, w: 46, h: 114,
       pal: {
         skin: '#8a5636', hair: '#2a1a12', hairTip: '#3a2618', hairStyle: 'long', beard: 'none',
         jacket: '#d42a2a', jacketDark: '#9e1818', shirt: '#f2f0ec', sleeves: 'long',
@@ -918,7 +918,7 @@
       specials: { nspec: 'Paume Bouclier', sspec: 'Ruée Dorée', uspec: 'Coup de Pied Montant', dspec: 'Balayage Doré' },
       bars: { force: 3, vitesse: 4, defense: 4, saut: 3 },
       weight: 100, runSpeed: 580, airSpeed: 490, jumpV: 1100, airJumpV: 1000, gravity: 2720, maxFall: 1080, fastFall: 1760,
-      airJumps: 2, dmgMul: 1, kbMul: 1, w: 46, h: 116,
+      airJumps: 1, dmgMul: 1, kbMul: 1, w: 46, h: 116,
       pal: {
         skin: '#b0703e', hair: '#3a2214', hairTip: '#5a3820', hairStyle: 'afro', beard: 'goatee',
         shirt: '#ff7a1a', shirtDark: '#c85a0c', sleeves: 'short',
@@ -990,7 +990,7 @@
       specials: { nspec: 'Talismans', sspec: 'Anneau Runique', uspec: 'Lévitation', dspec: 'Cercle de Clé' },
       bars: { force: 3, vitesse: 2, defense: 3, saut: 3 },
       weight: 104, runSpeed: 540, airSpeed: 460, jumpV: 1070, airJumpV: 980, gravity: 2600, maxFall: 1000, fastFall: 1680,
-      airJumps: 2, dmgMul: 1, kbMul: 1, w: 48, h: 116,
+      airJumps: 1, dmgMul: 1, kbMul: 1, w: 48, h: 116,
       pal: {
         skin: '#1f5a5c', hair: '#123a3c', hairTip: '#1d4d50', hairStyle: 'short', beard: 'none',
         jacket: '#1f5f5e', jacketDark: '#123b3b', shirt: '#1f5f5e', sleeves: 'long',
@@ -1030,9 +1030,9 @@
   };
   // Toyran transformé : encore plus fort, surtout en spécial (mêmes PV, pour ne pas changer sa vie en plein combat)
   UT.FORM_STATS = { toyran_t: { pv: 95, vit: 95, atk: 105, def: 105, atkSpe: 130, defSpe: 105 } };
-  // Équilibrage fin, mesuré sur des matchs de bots (22/12) : dégâts donnés × eq, dégâts reçus ÷ eq. 1 = neutre. [donnés, reçus] pour régler les deux à part.
+  // Équilibrage fin, mesuré sur des matchs de bots (25/12, après les nouvelles attaques et le saut unique en l'air) : dégâts donnés × eq, dégâts reçus ÷ eq. 1 = neutre. [donnés, reçus] pour régler les deux à part.
   // À refaire si on change les stats ou la vitesse des coups.
-  UT.EQ = { banane: 0.92, yac6: [1.12, 0.88], elsaho: 0.94, ngako: 0.96, mtn: 0.99, tyzus: [1.17, 0.98], branlyx: 1.07, toumi: 1.09, nasta: 1.08, dadil: 1.1 };
+  UT.EQ = { banane: 0.96, yac6: [1.1, 0.87], elsaho: 1.07, ngako: 1.04, mtn: 0.89, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.03, yohan: 0.97, bena: 1, tkn: 0.96 };
   UT.eq = (id, i) => { const e = UT.EQ[id] || 1; return e.length ? e[i] : e; };
   const HP_BASE = 150;
   UT.STAT_KEYS = [['pv', 'PV'], ['vit', 'Vitesse'], ['atk', 'Attaque'], ['def', 'Défense'], ['atkSpe', 'Attaque Spé'], ['defSpe', 'Défense Spé']];

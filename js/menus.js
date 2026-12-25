@@ -213,8 +213,8 @@
       const info = el('div', 'cs-info');
       info.appendChild(el('div', 'panel', statsHTML(c)));
       info.appendChild(el('div', 'panel movelist', `<h4>Attaques spé</h4>
-        <b>Spé neutre :</b> ${c.specials.nspec}<br><b>Spé côté :</b> ${c.specials.sspec}<br>
-        <b>Spé haut :</b> ${c.specials.uspec}<br><b>Spé bas :</b> ${c.specials.dspec}${mouvLine(cur)}`));
+        <b>Spé neutre :</b> ${UT.nomSpe(c, 'nspec')}<br><b>Spé côté :</b> ${UT.nomSpe(c, 'sspec')}<br>
+        <b>Spé haut :</b> ${UT.nomSpe(c, 'uspec')}<br><b>Spé bas :</b> ${UT.nomSpe(c, 'dspec')}${mouvLine(cur)}`));
       const sk = el('div', 'panel', '<h4>Skin</h4>');
       const chips = el('div', 'skins');
       for (const s of UT.Catalog.skins.filter(s => s.char === cur)) {
@@ -966,8 +966,8 @@
     info.appendChild(el('div', 'panel', statsHTML(c)));
     info.appendChild(el('div', 'panel movelist', `<h4>Attaques</h4>
       <b>Attaque classique :</b> au sol, en l'air, à droite / à gauche, haut, bas (glissade en courant + bas)<br>
-      <b>Spé neutre :</b> ${c.specials.nspec}<br><b>Spé côté :</b> ${c.specials.sspec}<br>
-      <b>Spé haut :</b> ${c.specials.uspec}<br><b>Spé bas :</b> ${c.specials.dspec}${mouvLine(id, true)}<br>
+      <b>Spé neutre :</b> ${UT.nomSpe(c, 'nspec')}<br><b>Spé côté :</b> ${UT.nomSpe(c, 'sspec')}<br>
+      <b>Spé haut :</b> ${UT.nomSpe(c, 'uspec')}<br><b>Spé bas :</b> ${UT.nomSpe(c, 'dspec')}${mouvLine(id, true)}<br>
       <b>Saisie :</b> garde + attaque, puis projection dans une direction`));
     if (owned) info.appendChild(on(el('button', 'btn', 'Essayer en entraînement'), () => {
       launch({ mode: 'ffa', stocks: 99, time: 0, stage: UT.STAGES[S().lastTrainStage] ? S().lastTrainStage : 'jade', training: true, kind: 'training',
@@ -986,7 +986,7 @@
       const S = UT.Sprites;
       if (!S.ready || !S.chars[id]) { const i = el('img', 'sheet'); i.src = c.img; i.alt = c.name; return i; }
       const NAMES = { idle: 'Garde', run: 'Course', walk: 'Marche', dash: 'Sprint', jump: 'Saut', fall: 'Chute', land: 'Atterrissage',
-        crouch: 'Accroupi', guard: 'Garde / Contre', light: 'Attaques légères', heavy: 'Attaques lourdes', air: 'Attaques aériennes',
+        crouch: 'Accroupi', guard: 'Garde', light: 'Attaques légères', heavy: 'Attaques lourdes', air: 'Attaques aériennes',
         sside: 'Spé côté', sdown: 'Spé bas', sup: 'Spé haut', sneutral: 'Spé neutre', throw: 'Projection', taunt: 'Provocation',
         hurt: 'Touché / Étourdi', ko: 'K.O.' };
       const A = S.chars[id].anims, keys = Object.keys(NAMES).filter(k => A[k] && A[k].length);
@@ -1018,7 +1018,7 @@
     const I = UT.Input;
     I.loadBinds();
     const p = el('div', 'panel binds');
-    const ACT = [['up', 'Haut / viser haut'], ['down', 'Bas'], ['left', 'Gauche'], ['right', 'Droite'], ['jump', 'Sauter'], ['attack', 'Attaque classique'], ['special', 'Attaque spé'], ['mouv', 'Toy Mouv (jauge pleine)'], ['dodge', 'Esquive / dash'], ['guard', 'Garde (contre)'], ['taunt', 'Emote']];
+    const ACT = [['up', 'Haut / viser haut'], ['down', 'Bas'], ['left', 'Gauche'], ['right', 'Droite'], ['jump', 'Sauter'], ['attack', 'Attaque classique'], ['special', 'Attaque spé'], ['mouv', 'Toy Mouv (jauge pleine)'], ['dodge', 'Esquive / dash'], ['guard', 'Garde'], ['taunt', 'Emote']];
     const draw = () => {
       I.stopCapture();
       p.innerHTML = '<h4>Touches</h4>';
@@ -1062,7 +1062,7 @@
         : 'Clique une case puis appuie sur la touche. Échap = annuler, Retour = effacer. Échap / P = pause.'));
       foot.appendChild(on(el('button', 'btn ghost', 'Par défaut'), () => { I.resetBinds(bindTab); toast('Touches remises par défaut'); draw(); }));
       p.appendChild(foot);
-      p.appendChild(el('p', 'bind-tips', 'Direction + attaque = attaque dirigée (côté, haut, bas, en l\'air). Courir + bas + attaque = glissade. Garde au bon moment = <b>CONTRE</b>. Garde + attaque = saisie. Sur téléphone : joystick à gauche, boutons SAUT / ATT / SPÉ / ESQ / GARDE à droite.'));
+      p.appendChild(el('p', 'bind-tips', 'Direction + attaque = attaque dirigée (côté, haut, bas, en l\'air). Courir + bas + attaque = glissade. La garde encaisse les coups, mais elle s\'use. Garde + attaque = saisie. Sur téléphone : joystick à gauche, boutons SAUT / ATT / SPÉ / ESQ / GARDE à droite.'));
     };
     draw();
     // une manette se branche / se débranche : on met l'onglet à jour

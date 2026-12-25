@@ -82,20 +82,8 @@
         v.move.onCounter(v, a, this);
         return 'counter';
       }
-      // garde / parade
+      // garde : le bouclier encaisse, il ne renvoie rien (les contres sont des attaques spéciales)
       if (v.state === 'guard' && !h.grab && !h.noGuard) {
-        if (v.stateT <= 8) {
-          this.fx.text('CONTRE !', v.x, v.y - 150, '#8ff3ff');
-          this.fx.ring(v.x, v.y - 60, '#8ff3ff', 90);
-          UT.Audio.play('parry');
-          UT.Input.rumble(v.ctrl, 0.2, 0.7, 110);
-          v.hitstop = 8; v.intangible = 12; v.setState('idle');
-          if (a && !isProj && !h.mouv) { // un Toy Mouv ne s'arrête pas sur un contre
-            a.move = null; a.dizzyT = 50; a.setState('dizzy');
-            a.vx = dir * -250; a.hitstop = 8;
-          }
-          return 'parry';
-        }
         v.guardMeter -= h.dmg * 2.6;
         v.vx = dir * (140 + h.dmg * 14);
         v.hitstop = 4; if (a && !isProj) a.hitstop = 4;
@@ -111,7 +99,7 @@
         if (v.grabbed) { v.grabbed.grabbedBy = null; v.grabbed.setState('air'); v.grabbed = null; }
         a.grabbed = v; v.grabbedBy = a;
         v.move = null; v.setState('grabbed'); v.vx = 0; v.vy = 0; v.holdR = 0;
-        a.startMove('throw' + d, this);
+        a.startMove(h.prise || 'throw' + d, this); // prise : sa propre projection (suplex)
         UT.Audio.play('hit', 0.1);
         return 'grab';
       }
@@ -292,10 +280,12 @@
 
     resolveProj() {
       for (const p of this.projs) {
-        if (p.dead) continue;
+        if (p.dead || p.inerte || p.t < (p.arme || 0)) continue;
         for (const v of this.fighters) {
-          if (v === p.owner || !v.canBeHit()) continue;
+          if (v === p.owner || v.out || v.respawnT > 0) continue;
           if (this.teams && v.team === p.team) continue;
+          if (!p.mouv && !p.aura && !p.fixe && !p.orbite && UT.enRenvoi(v, p)) { this.renvoie(v, p); break; }
+          if (!v.canBeHit()) continue;
           const cd = p.hitCD.get(v.id) || 0;
           if (cd > this.frame) continue;
           const r = v.hurtbox();
@@ -309,18 +299,28 @@
             }
             const last = p.hitsLeft === 1 && p.finalH;
             const res = this.hitFighter(p.owner, v, last ? p.finalH : p.h, p.dir, p.x, p.y, true);
-            if (res === 'parry') {
-              p.vx = -p.vx * 1.2; p.dir = -p.dir; p.owner = v; p.team = v.team; p.t = 0;
-              break;
-            }
             if (res === 'block' || res === 'counter') { p.pop(this, 0.6); break; }
             p.hitsLeft--;
             p.hitCD.set(v.id, this.frame + (p.every || 999));
-            if (p.hitsLeft <= 0) p.pop(this, 1);
+            if (p.hitsLeft <= 0) p.pop(this, 1); else p.touche(v, this);
             break;
           }
         }
       }
+    }
+
+    // une attaque spéciale renvoie le projectile à son lanceur
+    renvoie(v, p) {
+      const vers = p.owner && !p.owner.out ? Math.sign(p.owner.x - v.x) : 0;
+      p.dir = vers || -p.dir;
+      p.vx = p.dir * Math.max(520, Math.abs(p.vx) * 1.2); p.vy = Math.min(0, p.vy) * 0.5;
+      p.owner = v; p.team = v.team; p.t = 0; p.retour = null; p.hitCD.clear();
+      const R = v.move && v.move.renvoi;
+      this.fx.text(R && R.texte || 'RENVOYÉ !', v.x, v.y - 150, v.pal.energy2);
+      this.fx.ring(p.x, p.y, v.pal.energy, 70);
+      if (R && R.fx) this.fx.vfx(v, R.fx, 70, -62, 130, { follow: v, life: 24 });
+      this.shake(4);
+      UT.Audio.play('parry');
     }
 
     finish() {

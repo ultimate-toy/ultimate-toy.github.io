@@ -576,7 +576,7 @@
   const GRID_MOVES = {
     jab1: ['light', [0, 1]], jab2: ['light', [2, 3]], jab3: ['light', [4, 5]],
     ftilt: ['heavy'], nair: ['air'], fair: ['air'],
-    nspec: ['sneutral'], sspec: ['sside'], uspec: ['sup'], dspec: ['sdown'],
+    nspec: ['sneutral'], sspec: ['sside'], uspec: ['sup'], dspec: ['sdown'], suplex: ['sdown', [2, 3, 3, 4, 4, 5]],
     throwF: ['throw'], throwB: ['throw'], throwU: ['throw'], throwD: ['throw']
   };
   // le découpage lui-même est dans js/decoupe.js (partagé avec le worker)
@@ -1388,7 +1388,15 @@
   };
 
   // image d'effet n°i de la planche fx d'un Toy (null s'il n'en a pas)
+  // un nom à la place du numéro : grand effet à part, dans assets/effets/
+  const EFFETS = {};
+  for (const n of ['portail', 'marteau', 'mains', 'bulle', 'plumes', 'enceinte', 'lait', 'colere', 'sprint']) {
+    const im = new Image();
+    im.onload = () => { EFFETS[n] = { c: im, w: im.naturalWidth, h: im.naturalHeight }; };
+    im.src = 'assets/effets/' + n + '.webp';
+  }
   S.vfx = function (charId, i) {
+    if (typeof i === 'string') return EFFETS[i] || null;
     const C = S.chars[charId], A = C && C.anims.vfx;
     return A && A[i] || null;
   };

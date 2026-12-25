@@ -236,8 +236,7 @@
           if (m.t === 9 && v && ax < 105 && Math.abs(dy) < 90 && (dx * m.face > -20) && v.canBeHit() && !(v.squadT > g.frame)) {
             v.squadT = g.frame + SQ.gap; // les coups de l'équipe ne peuvent pas bloquer quelqu'un sur place
             const cnt = v.state === 'attack' && v.move && v.move.counter && v.moveT >= v.move.counter[0] && v.moveT <= v.move.counter[1];
-            const res = cnt ? 'parry' : g.hitFighter(o, v, HITBOX, m.face, v.x - m.face * 20, v.centerY, true);
-            if (res === 'parry') hurt(m, g, SQ.hp, -m.face);
+            if (cnt) hurt(m, g, SQ.hp, -m.face); else g.hitFighter(o, v, HITBOX, m.face, v.x - m.face * 20, v.centerY, true);
           }
           if (m.t > 24) { m.st = 0; m.t = 0; m.cd = 45 + (m.id * 17) % 30; }
         } else {
@@ -271,11 +270,11 @@
         if (m.st === 2) break;
       }
       if (m.st !== 2) for (const p of g.projs) {
-        if (p.dead || p.owner === o || (g.teams && p.team === o.team) || m.seen.has(p)) continue;
+        if (p.dead || p.inerte || p.t < (p.arme || 0) || p.owner === o || (g.teams && p.team === o.team) || m.seen.has(p)) continue;
         const cx = clamp(p.x, bx, bx + 52), cy = clamp(p.y, by, by + 100);
         if ((cx - p.x) ** 2 + (cy - p.y) ** 2 >= p.r * p.r) continue;
         m.seen.add(p); hurt(m, g, (p.h && p.h.dmg) || SQ.hp, p.dir);
-        if (!p.mouv && --p.hitsLeft <= 0) p.pop(g, 1);
+        if (!p.mouv) { if (--p.hitsLeft <= 0) p.pop(g, 1); else p.touche(m, g); }
         break;
       }
     }

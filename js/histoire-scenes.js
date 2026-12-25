@@ -402,7 +402,7 @@
         const touche = r => r.x < c.x + c.w + 45 && r.x + r.w > c.x - 45 && r.y < c.y + c.h && r.y + r.h > c.y;
         let n = 0;
         for (const hb of hits) { const k = 'caisse' + c.x + hb.key; if (!me.hitSet.has(k) && touche({ x: hb.x, y: hb.y, w: hb.w, h: hb.h2 })) { me.hitSet.add(k); n++; } }
-        for (const p of g.projs) if (!p.dead && p.owner === me && touche({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 })) { p.pop(g, 0.6); n++; }
+        for (const p of g.projs) if (!p.dead && !p.inerte && p.owner === me && touche({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 })) { p.pop(g, 0.6); n++; }
         if (!n) continue;
         c.pv--; c.choc = 12; g.shake(9); UT.Audio.play('hit', 0.5);
         const y = clamp(me.centerY, c.y + 30, -30);
