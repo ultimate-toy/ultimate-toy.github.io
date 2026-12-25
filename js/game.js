@@ -113,7 +113,7 @@
       const dmg = h.dmg * this.mods.dmg * (sa ? UT.atkMul(spe ? sa.atkSpe : sa.atk) : 1) * (sv ? UT.defMul(spe ? sv.defSpe : sv.def) : 1) * (a ? UT.eq(a.charId, 0) : 1) / UT.eq(v.charId, 1);
       const wasStun = v.state === 'hitstun' || v.state === 'tumble' || v.state === 'down';
       v.damage = Math.min(UT.MAX_HP, v.damage + dmg * UT.MAX_HP / UT.maxHpOf(v));
-      let launch = h.fixed ? h.kb : (h.kb + h.kg * v.damage * 1.5) * (100 / v.ch.weight) * this.mods.kb;
+      let launch = h.fixed ? h.kb : (h.kb + h.kg * v.damage * 1.5) * (100 / v.ch.weight) * this.mods.kb * (v.golemT > 0 ? 0.8 : 1);
       const ang = h.ang * Math.PI / 180;
       v.vx = Math.cos(ang) * dir * launch;
       v.vy = -Math.sin(ang) * launch;
@@ -173,6 +173,7 @@
       if (f.grabbedBy) { f.grabbedBy.grabbed = null; f.grabbedBy = null; }
       if (!f.infinite) f.stocks--;
       f.x = 0; f.y = -3000; f.vx = 0; f.vy = 0; f.move = null; f.state = 'air';
+      if (f.golemT > 0) UT.finGolem(f);
       f.trailPts = []; f.bugT = 0; f.slowT = 0; f.paraT = 0; f.charmT = 0; f.fimbuT = 0; f.blindT = 0; f.poisonT = 0; f.hasteT = 0; f.statueT = 0; f.rireT = 0; f.toileT = 0;
       f.combo = 0;
       if (!f.infinite && f.stocks <= 0) {
@@ -457,6 +458,7 @@
       if (this.soldats) UT.Soldats.dessine(ctx, this);
       // combattants
       const order = this.fighters.slice().sort((a, b) => (a.human ? 1 : 0) - (b.human ? 1 : 0));
+      for (const p of this.projs) if (p.drawFond) p.drawFond(ctx);
       for (const f of order) this.drawFighter(ctx, f, t);
       for (const p of this.projs) p.draw(ctx, t);
       UT.Mouv.drawFront(ctx, this);
@@ -549,7 +551,7 @@
           SP.draw(ctx, sid, fr, Object.assign({}, so, { sqx: sx * 1.06, sqy: sy * 1.04, tint: f.pal.energy, alpha: alpha * (0.25 + 0.2 * pulse) }));
         }
         // contour lumineux à la couleur du joueur
-        const idleC = st === 'idle' && !f.poseForce && !(f.transfoT > 0) ? SP.idleCycle(sid, t + f.slot * 17, 10) : null;
+        const idleC = st === 'idle' && pk[0] === 'idle' && !f.poseForce && !(f.transfoT > 0) ? SP.idleCycle(sid, t + f.slot * 17, 10) : null;
         const baseFr = idleC ? SP.get(sid, 'idle', idleC.a) : fr;
         if (st !== 'attack' && st !== 'dodge' && st !== 'airdodge') SP.drawRim(ctx, sid, baseFr, so, f.pcolor, 0.5 * alpha);
         const ft = this.frame - (f._sprPrevT || -99);
@@ -557,6 +559,7 @@
         if (idleC) SP.drawBlend(ctx, sid, baseFr, SP.get(sid, 'idle', idleC.b), idleC.k, so);
         else SP.draw(ctx, sid, fr, so);
         if (em) UT.Cosmo.devant(ctx, f);
+        if (f.golemT > 0 && !f.sprId) SP.draw(ctx, sid, fr, Object.assign({}, so, { tint: '#8a4f22', alpha: alpha * 0.62 })); // golem de bois dont les images ne sont pas encore chargées
         if (f.statueT > 0) SP.draw(ctx, sid, fr, Object.assign({}, so, { tint: '#d9a233', alpha: alpha * 0.55 })); // figurine dorée
         // poussière de course
         if (st === 'run' && f.grounded && Math.abs(f.vx) > 300 && f._dustF !== this.frame && this.frame % 9 === 0) {

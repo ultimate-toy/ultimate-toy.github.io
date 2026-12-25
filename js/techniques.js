@@ -223,16 +223,31 @@
 
     // Manoxlababy : les notes rebondissent en rythme, son coup de pied rebondit, et il ne perd jamais
     yohan(S) {
-      S.nspec.cd = 75;
-      S.nspec.onFrame = function (me, g, f) {
-        if (f === 6) pose(me);
-        if (f === 7) g.fx.vfx(me, 'enceinte', me.x + me.facing * 62, me.y + 2, 112, { bottom: true, flip: me.facing, life: 42 }); // les notes sortent de l'enceinte
-        const i = (f - 10) / 5;
-        if (i !== 0 && i !== 1 && i !== 2) return;
-        lance(me, g, 'note', 50, -74, { vx: me.facing * (740 - i * 130), vy: -260, r: 21, pied: 26, life: 105, wave: i * 2.1, grav: 2300, rebond: 3, elan: 0, saut: 640,
-          h: coup(4, 280, 4, 45), color: i === 1 ? '#ffd23f' : me.pal.energy });
-        UT.Audio.play('proj');
-      };
+      // Power Shot : appui court, un tir normal ; touche tenue, il arme sa frappe et le ballon part de plus en plus fort (à fond, il peut éjecter)
+      const GO = 12, PLEIN = 46, tient = me => me.isBot ? me.petK < (me.petT || 0) : me.in.special;
+      S.nspec = { total: 40, repos: 40, keepOnLand: true, noGrav: [0, GO + 6], go: GO, plein: PLEIN,
+        kf: [[0, 'castWind'], [2, 'castWind'], [26, 'cast'], [40, 'idle']], hits: [],
+        pose: f => ['heavy', f < 3 ? 0 : f < GO - 1 ? 1 : f < GO + 1 ? 2 : f < 25 ? 3 : f < 32 ? 4 : 5],
+        onStart(me) { me.petK = 0; pose(me); },
+        onFrame(me, g, f) {
+          if (f < GO) {
+            me.petK++; me.vx *= 0.8;
+            if (f === 1 && me.petK === 1) g.fx.vfx(me, 'ballon', 34, -21, 42, { follow: me, life: 160, mode: 'pied' });
+            const k = (me.petK - GO) / PLEIN, n = Math.floor(k * 3);
+            if (k > 0 && n > Math.floor((me.petK - 1 - GO) / PLEIN * 3) && n <= 3) { g.fx.ring(me.x + me.facing * 34, me.y - 21, '#ffd23f', 30 + 25 * n); if (n === 3) { UT.Audio.play('parry'); g.shake(5); } }
+            if (f >= GO - 2 && tient(me) && me.petK < GO + PLEIN + 45) me.moveT = GO - 6; // il arme encore
+            return;
+          }
+          if (f !== GO + 1) return;
+          const k = clamp((me.petK - GO) / PLEIN, 0, 1), fort = k >= 1;
+          me.petT = 0; me.cd.nspec = Math.round(40 + 150 * k); me.vx = -me.facing * 260 * k;
+          lance(me, g, 'ballon', 56, -46, { vx: me.facing * (820 + 1180 * k), vy: -90 + 70 * k, r: 20 + 10 * k, pied: 20 + 10 * k, life: 95, grav: 620 * (1 - k), rebond: 2, elan: 0.72, saut: 260, noTrail: true,
+            h: coup(7 + 11 * k, 300 + 420 * k, 4 + 9 * k, 38 - 4 * k), color: '#ffd23f', color2: '#3eacf6' });
+          g.fx.text('POWER SHOT !', me.x, me.y - 165, fort ? '#ff4a2e' : k > 0.4 ? '#ffd23f' : '#ffffff', fort ? 62 : k > 0.4 ? 46 : 34);
+          g.fx.vfx(me, 'burst', me.x + me.facing * 58, me.y - 46, 80 + 130 * k, { life: 16 });
+          g.shake(2 + 14 * k); if (fort) g.flash = 4;
+          UT.Audio.play('hit', 0.2 + 0.8 * k); UT.Audio.play(k > 0.4 ? 'beam' : 'proj');
+        } };
       S.sspec.hits = [H(5, 13, -30, -60, 150, 84, 10, 400, 8, 40, { fx: 'arc',
         onHit(me, v, g) { // il rebondit sur sa cible et peut repartir aussitôt
           if (me.moveT > 13) return;
@@ -354,9 +369,11 @@
         } };
     },
 
-    // Yac6, le gardien : son bouclier et son halo renvoient les projectiles
+    // Yac6, le gardien : son bouclier et son halo renvoient les projectiles.
+    // Changé en golem (son Toy Mouv), il a d'autres attaques, le Mokuton : dragon qui poursuit, grande branche, arbre qui pousse, prison de racines
     yac6(S) {
-      const paume = S.sspec.onFrame, halo = S.uspec.onFrame;
+      const G = C.yac6.golem = { uspec: Object.assign({}, S.uspec) }; // ses attaques de golem (js/fighter.js les choisit)
+      const paume = S.sspec.onFrame, halo = S.uspec.onFrame; // (sa SPÉ neutre, le pet, est dans js/toymouv.js)
       S.sspec.renvoi = { f: [2, 18], r: 104, texte: 'RENVOYÉ !' };
       S.sspec.onFrame = function (me, g, f) {
         paume(me, g, f);
@@ -365,8 +382,70 @@
       S.uspec.renvoi = { f: [1, 24], r: 110, tour: true, texte: 'RENVOYÉ !' };
       S.uspec.onFrame = function (me, g, f) {
         halo(me, g, f);
+        if (f === 3 && !(me.cd.soin > 0) && me.damage > 0) { // le halo le soigne un peu, de temps en temps
+          const n = Math.min(6, me.damage); me.damage -= n; me.cd.soin = 420; g.fx.text('+' + Math.ceil(n), me.x, me.y - 140, '#5dff8a');
+        }
         if (f === 3) { g.fx.vfx(me, 'bulle', 0, -58, 195, { follow: me, life: 30, op: 0.6 }); g.fx.vfx(me, 'heal', 0, -60, 210, { follow: me, life: 24 }); }
       };
+
+      // ----- en golem -----
+      const VERT = '#9ad14a', SEVE = '#e8ffc0';
+      // la sève : chaque morsure du dragon lui rend un peu de PV
+      const seve = (a, v, g) => {
+        const n = a && a.damage !== undefined ? Math.min(2, a.damage) : 0;
+        if (n > 0) { a.damage -= n; g.fx.text('+' + Math.ceil(n), a.x, a.y - 140, '#5dff8a'); }
+      };
+      G.nspec = { total: 42, cd: 170, keepOnLand: true, noGrav: [4, 24],
+        kf: [[0, 'castWind'], [12, 'cast'], [32, 'cast'], [42, 'idle']], hits: [],
+        onFrame(me, g, f) {
+          if (f === 4) pose(me);
+          if (f !== 13) return;
+          lance(me, g, 'dragon', 62, -72, { vx: me.facing * 540, vy: -40, r: 30, life: 125, ghost: true, noTrail: true, hits: 3, every: 24, suit: { v: 600, k: 24, pause: 14 },
+            h: coup(4, 200, 2, 55, { onHit: seve }), finalH: coup(6, 380, 7, 42, { onHit: seve }), color: VERT, color2: SEVE });
+          UT.Audio.play('special');
+        } };
+      G.sspec = { total: 54, keepOnLand: true, noGrav: [0, 22], renvoi: { f: [3, 21], r: 110, texte: 'RENVOYÉ !' },
+        kf: [[0, 'castWind'], [8, 'punch'], [30, 'punch'], [54, 'idle']],
+        // le bras s'allonge puis revient : il suit l'image du coup (js/world.js le dessine), donc le poing touche là où on le voit
+        bras: f => f < 8 || f > 34 ? -1 : f < 15 ? Math.sin((f - 7) / 7 * Math.PI / 2) : f < 23 ? 1 : (35 - f) / 13,
+        pose: f => f < 8 ? ['sside', 0] : f <= 34 ? ['bras', 0] : ['sside', 1],
+        hits: [H(8, 9, 66, -71, 108, 52, 8.5, 420, 7, 34, { tag: 1, fx: 'none' }), H(10, 11, 104, -71, 186, 52, 8.5, 420, 7, 34, { tag: 1, fx: 'none' }),
+          H(12, 22, 132, -71, 244, 52, 8.5, 420, 7, 34, { tag: 1, fx: 'none' })],
+        onStart(me) { if (!me.grounded) me.usedSideB = true; },
+        onFrame(me, g, f) {
+          if (f === 1) pose(me);
+          if (f >= 4 && f <= 10 && !me.grounded) { me.vx = me.facing * 640; me.vy = 0; }
+          if (f === 8) { g.fx.vfx(me, 'branche', 22, -71, 232, { follow: me, life: 90, mode: 'tend' }); UT.Audio.play('proj'); }
+          if (f === 14) g.shake(4);
+        } };
+      G.uspec.kf = [[0, 'crouch'], [3, 'rise'], [24, 'fall'], [42, 'fall']];
+      G.uspec.pose = f => f < 3 ? ['sup', 0] : f < 26 ? ['sup', 1] : ['fall', 0];
+      G.uspec.hits = S.uspec.hits.map(h => Object.assign({}, h, { fx: 'none' }));
+      G.uspec.onFrame = function (me, g, f) {
+        // l'arbre pousse sous ses pieds et le porte
+        if (f === 3) { g.fx.vfx(me, 'arbre', me.x, me.y + 8, 270, { bottom: true, life: 56, mode: 'porte' }); for (const d of [-1, 1]) g.fx.dust(me.x, me.y, d, 1.3, '#8a5a30'); g.shake(4); }
+        halo(me, g, f);
+      };
+      // les racines sortent sous l'ennemi : le sol bouge d'abord, il a le temps de partir
+      const attrape = (a, v, g) => {
+        if (v.setState === undefined) return;
+        v.vx = v.vy = 0; v.dizzyT = 42; v.setState('dizzy');
+        g.fx.text('ENRACINÉ !', v.x, v.y - 170, SEVE);
+      };
+      const sol = (g, x, y) => g.stage.platforms.filter(p => x > p.x && x < p.x + p.w && p.y >= y - 8).sort((a, b) => a.y - b.y)[0];
+      G.dspec = { total: 40, repos: 200, keepOnLand: true, noGrav: [0, 18],
+        kf: [[0, 'crouch'], [9, 'slam'], [28, 'slam'], [40, 'idle']], hits: [],
+        onFrame(me, g, f) {
+          if (f === 1) pose(me);
+          if (f !== 10) return;
+          const c = UT.cible(g, me, me.x, me.centerY, 460);
+          const x = c ? c.x : me.x + me.facing * 150, p = sol(g, x, c ? c.y : me.y);
+          UT.Audio.play('special'); g.fx.dust(me.x, me.y, me.facing, 1, '#8a5a30');
+          if (!p) return;
+          lance(me, g, 'racines', 0, 0, { x: clamp(x, p.x + 30, p.x + p.w - 30), y: p.y - 26, r: 38, life: 74, arme: 20, fixe: true, ghost: true, noTrail: true, hits: 4,
+            tick(g2, q) { if (q.t === 20) { g2.shake(5); g2.fx.dust(q.x, q.y + 26, -1, 1.2, '#8a5a30'); g2.fx.dust(q.x, q.y + 26, 1, 1.2, '#8a5a30'); UT.Audio.play('land'); } if (q.t > 30) q.inerte = true; },
+            h: coup(6, 0, 0, 90, { fixed: true, onHit: attrape }), color: VERT, color2: SEVE });
+        } };
     },
 
     // Ngako : un sprint, puis demi-tour, puis encore un. Rappuyer sur SPÉ pendant la course.
@@ -412,11 +491,11 @@
     dadil: { nspec: 'te suit et ne te lâche plus', dspec: 'deux ondes partent au sol' },
     branlyx: { nspec: 'le chiot court après l\'ennemi, puis revient', dspec: 'les pattes avancent au sol' },
     mtn: { nspec: 'les pigeons font demi-tour', dspec: 'quatre pigeons tournent autour de lui' },
-    yohan: { nspec: 'les notes rebondissent', sspec: 'rebondit sur sa cible', dspec: 'contre : plus il perd, plus ça fait mal' },
+    yohan: { nspec: 'garde la touche enfoncée : le tir devient surpuissant', sspec: 'rebondit sur sa cible', dspec: 'contre : plus il perd, plus ça fait mal' },
     bena: { nspec: 'renvoie les projectiles', dspec: 'attrape, même derrière une garde' },
     tyzus: { nspec: 'boomerang : rattrape-la pour relancer', sspec: 'le jeton ricoche', dspec: 'les mangas tombent du ciel' },
     toumi: { nspec: 'attire l\'ennemi', dspec: 'laisse un piège au sol' },
-    yac6: { nspec: 'soigne un peu', sspec: 'renvoie les projectiles', uspec: 'renvoie les projectiles', dspec: 'contre' },
+    yac6: { nspec: 'garde la touche enfoncée : il devient énorme', sspec: 'renvoie les projectiles', uspec: 'renvoie les projectiles et soigne un peu', dspec: 'contre' },
     ngako: { sspec: 'rappuie sur SPÉ pour faire demi-tour' },
     tkn: { nspec: 'contre, et renvoie les projectiles', dspec: 'le balayage revient' }
   };
@@ -424,7 +503,7 @@
   for (const id in T) {
     const M = C[id].moves; // chaque Toy a sa propre copie de ses attaques
     T[id](M);
-    for (const k in M) { M[k].id = k; M[k].hits = M[k].hits || []; }
+    for (const L of [M, C[id].golem || {}]) for (const k in L) { L[k].id = k; L[k].hits = L[k].hits || []; }
     C[id].techInfo = INFO[id] || {};
   }
   // « Tir de Foot : le ballon rebondit partout »
@@ -436,22 +515,29 @@
   UT.techBot = function (me, t, g, dx, dy, L) {
     const ax = Math.abs(dx), ay = Math.abs(dy), r = Math.random(), k = 0.4 + L * 0.25;
     switch (me.charId) {
+      case 'yohan': if (!pret(me, 'nspec') || ax < 130 || ay > 70 || r > 0.012 * k) return null; me.petT = ax > 260 ? 24 + Math.random() * 45 : Math.random() * 26; return 'nspec';
       case 'elsaho': if (!vivant(me.ecran)) return me.grounded && ax > 330 && r < 0.003 * k ? 'dspec' : null;
         return Math.hypot(me.ecran.x - t.x, me.ecran.y - t.centerY) < 95 && ax > 170 && r < 0.12 * k ? 'dspec' : null;
-      case 'nasta': return ax > 150 && ax < 440 && ay < 150 && r < 0.02 * k ? 'sspec' : null;
+      case 'nasta': // loin de l'ennemi, il en profite pour boire
+        if (me.grounded && ax > 380 && UT.Mouv.has(me) && me.mouvG < UT.Mouv.MAX && r < 0.012 * k) { me.petT = 60 + Math.random() * 80; me.startMove('boit', g); return null; }
+        return ax > 150 && ax < 440 && ay < 150 && r < 0.02 * k ? 'sspec' : null;
       case 'mtn': return pret(me, 'dspec') && me.grounded && ax < 230 && ay < 110 && r < 0.03 * k ? 'dspec' : null;
       case 'bena': return me.grounded && ax < 92 && ay < 50 && r < (t.state === 'guard' ? 0.12 : 0.03) * k ? 'dspec' : null;
       case 'tyzus': return pret(me, 'dspec') && me.grounded && ax > 90 && ax < 260 && r < 0.012 * k ? 'dspec' : null;
       case 'toumi': if (t.toileT > 0 && ax < 110) return 'sspec';
         if (pret(me, 'nspec') && ax > 190 && ax < 520 && ay < 60 && r < 0.02 * k) return 'nspec';
         return me.grounded && pret(me, 'dspec') && !vivant(me.piege) && ax > 180 && r < 0.02 * k ? 'dspec' : null;
+      case 'yac6': if (!(me.golemT > 0)) { if (!pret(me, 'nspec') || !me.grounded || ax > 300 || ay > 60 || Math.random() > 0.008 * k) return null; me.petT = ax < 110 ? 4 + Math.random() * 14 : 24 + Math.random() * 50; return 'nspec'; }
+        if (t.state === 'dizzy' && ax > 90 && ax < 240 && ay < 60) return 'sspec';
+        if (pret(me, 'dspec') && t.grounded && ax > 110 && ax < 430 && r < 0.02 * k) return 'dspec';
+        return pret(me, 'nspec') && ax > 170 && r < 0.02 * k ? 'nspec' : null;
       case 'dadil': return pret(me, 'nspec') && !vivant(me.colere) && ax > 130 && r < 0.03 * k ? 'nspec' : null;
       case 'branlyx': return pret(me, 'nspec') && !vivant(me.chien) && ax > 150 && r < 0.03 * k ? 'nspec' : null;
     }
     return null;
   };
   // face à un coup, le contre du Toy (ou null)
-  UT.contreBot = me => ({ banane: 'dspec', yohan: 'dspec', yac6: 'dspec', tkn: 'nspec' })[me.charId] || null;
+  UT.contreBot = me => me.golemT > 0 ? null : ({ banane: 'dspec', yohan: 'dspec', yac6: 'dspec', tkn: 'nspec' })[me.charId] || null;
   // face à un projectile, l'attaque qui le renvoie (ou null)
   UT.renvoiBot = me => me.charId === 'bena' && pret(me, 'nspec') || me.charId === 'tkn' && pret(me, 'nspec') ? 'nspec' : me.charId === 'yac6' ? 'sspec' : null;
 })();

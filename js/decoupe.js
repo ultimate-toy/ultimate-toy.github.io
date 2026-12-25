@@ -117,7 +117,7 @@
         let T = null, k = 0;
         if (P && r > 140 && r - g > 10 && b >= g - 4 && r >= b - 6 && ry < 0.75) { T = P; k = lum / 290; }
         // t-shirt orange (Yac6) : très saturé, plus que la peau
-        else if (O && sat > 0.72 && r > 140 && r > g * 1.25 && g > b * 1.3 && ry < 0.66) { T = O; k = Math.min(1, lum / 140); }
+        else if (O && sat > 0.72 && r > 140 && r > g * 1.25 && g > b * 1.3 && ry < (fr.basHaut || 0.66)) { T = O; k = Math.min(1, lum / 140); }
         else if (L && lum > 150 && sat < 0.22 && ry < (fx.lightMax || 0.72)) { T = L; k = lum / 255; }
         else if (fx.uni && lum > 48 && ry < 0.72 && sat > 0.28 && (g > r * 1.08 || b > r * 1.08 || (g > r * 0.8 && b < g * 0.7))) { T = L; k = 0.8; }
         else if (R && sat > 0.55 && r > g * 2.4 && r > b * 2 && lum < 170) { T = R; k = Math.min(1, lum / 110); }

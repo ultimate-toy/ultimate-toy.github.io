@@ -947,64 +947,146 @@
     here.forEach(eyes);
   }
 
-  // ---------------- Yac6 : Le Pet de Trop ----------------
-  // il médite… puis lâche tout : gros jet devant lui, champignon, et un nuage toxique qui reste 4 s.
-  // Poison : petits dégâts réguliers pendant 5 s (renouvelé tant qu'on reste dans le nuage).
-  const PT = { go: 52, boom: 62, end: 88, total: 106, cloud: 240, poison: 300, tick: 50, dmg: 1 };
+  // ---------------- Yac6 : Le Golem de Bois (Mokuton) ----------------
+  // il joint les mains : un colosse de bois sort du sol derrière lui, puis entre en lui. Il devient un petit golem, plus fort mais très lent, pendant 20 s, avec ses attaques de bois (js/techniques.js).
+  const GB = { monte: 32, entre: 40, forme: 60, total: 78, dure: 1200, pas: 0.6 };
+  const bois = n => UT.Sprites.vfx('yac6', n);
+  const solDe = (f, g) => { const m = g.stage.main; return f.x > m.x - 40 && f.x < m.x + m.w + 40 && f.y < m.y + 20 ? m.y : f.y + 90; };
+  function devientGolem(me) {
+    const st = UT.FORM_STATS.yac6_golem;
+    me.golemT = GB.dure; me.formStats = st; me.spdMul = GB.pas; me.cd.nspec = me.cd.dspec = 0;
+    if (UT.Sprites.chars.yac6_golem) me.sprId = 'yac6_golem'; // ses planches ; si elles ne sont pas encore chargées, il est teinté couleur bois (js/game.js)
+    if (UT.Assets.hd.yac6_golem) me.portraitId = 'yac6_golem';
+  }
+  // fin de l'effet, ou vie perdue : il redevient Yac6 (appelé par js/fighter.js et js/game.js)
+  UT.finGolem = (f, g) => {
+    f.golemT = 0; f.cd.nspec = f.cd.dspec = 0; f.formStats = undefined; f.spdMul = undefined; f.sprId = undefined; f.portraitId = undefined;
+    if (!g) return;
+    g.fx.vfx(f, 'tourbillon', 0, -56, 200, { follow: f, life: 26, mode: 'tourne' }); g.fx.dust(f.x, f.y, 1, 1.4, '#8a5a30'); g.fx.dust(f.x, f.y, -1, 1.4, '#8a5a30'); UT.Audio.play('land');
+  };
   const yac6 = {
-    name: 'Le Pet de Trop',
-    desc: 'Un pet monstrueux qui empoisonne pendant 5 secondes. Le nuage toxique reste 4 secondes sur le terrain.',
-    dir: 'assets/Toy/yac6/planches/', pre: 'yac6',
-    col: ['#f4ffb0', '#93e01c', '#0c3208', '#e85f00', '#ff8a1f'],
-    deco(ctx, L, t, fs) { // petits nuages verts qui s'échappent des lettres
+    name: 'Le Golem de Bois',
+    desc: 'Un colosse de bois entre en lui : il devient un golem pendant 20 secondes. Il est très lent, mais il tape plus fort et encaisse mieux. Ses attaques spéciales changent : Dragon de Bois, Poing de Bois, Arbre Géant et Prison de Racines.',
+    dir: 'assets/Toy/yac6/planches/', pre: 'yac6', cutImg: 'colosse', forme: ['yac6_golem', 'yac6', 'yac6-golem'],
+    col: ['#f4ffb0', '#8fd42a', '#1d2a0a', '#5e3618', '#8f5a2c'],
+    deco(ctx, L, t, fs) { // des feuilles volent autour des lettres
       const r = rnd(71);
-      for (let i = 0; i < 10; i++) {
-        const l = L[Math.floor(r() * L.length)], ph = (r() + t / 52) % 1;
-        puff(ctx, l.x + (r() - 0.5) * fs + Math.sin(ph * 6 + i) * fs * 0.12, fs * 0.6 - ph * fs * 1.7, fs * (0.07 + r() * 0.07) * Math.min(1, ph * 6, (1 - ph) * 4), i % 2 ? '#c8f500' : '#5ecb12');
+      for (let i = 0; i < 12; i++) {
+        const l = L[Math.floor(r() * L.length)], ph = (r() + t / 60) % 1, s = fs * (0.1 + r() * 0.08) * Math.min(1, ph * 6, (1 - ph) * 4);
+        ctx.save(); ctx.translate(l.x + (r() - 0.5) * fs + Math.sin(ph * 6 + i) * fs * 0.2, -fs * 0.8 + ph * fs * 1.7); ctx.rotate(ph * 5 + i);
+        ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * 0.9, s, 0); ctx.quadraticCurveTo(0, s * 0.9, -s, 0); ctx.closePath();
+        ctx.lineWidth = s * 0.35; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = i % 2 ? '#8fd42a' : '#4c9a24'; ctx.fill(); ctx.restore();
       }
     },
     px: 400,
-    ai: (me, dx, dy) => Math.abs(dx) > 30 && Math.abs(dx) < 520 && Math.abs(dy) < 90,
+    ai: (me, dx, dy) => Math.abs(dx) < 520 && Math.abs(dy) < 260,
     move: {
-      total: PT.total, keepOnLand: true, noGrav: [1, PT.end], intang: [1, PT.go + 12],
-      kf: [[0, 'castWind'], [PT.go, 'cast'], [PT.end, 'cast'], [PT.total, 'idle']],
-      vel: [{ f: [1, 10], vx: 0, vy: -170 }, { f: [11, PT.go - 1], vx: 0, vy: 0 }, { f: [PT.go, PT.go + 8], vx: -190, vy: 0 }, { f: [PT.go + 9, PT.end], vx: 0, vy: 0 }],
-      frame: f => f < 18 ? 0 : f < 34 ? 1 : f < PT.go ? 2 : f < PT.end ? 3 + (Math.floor(f / 7) % 2) : 5,
-      hits: [H(PT.go, PT.go + 12, 310, -62, 580, 190, 19, 480, 5, 36, { tag: 1, onHit: gas })],
+      total: GB.total, keepOnLand: true, noGrav: [1, GB.entre], intang: [1, GB.total],
+      kf: [[0, 'castWind'], [GB.monte, 'cast'], [GB.forme, 'cast'], [GB.total, 'idle']],
+      vel: [{ f: [1, 12], vx: 0, vy: -200 }, { f: [13, GB.entre], vx: 0, vy: 0 }],
+      frame: f => f < 20 ? 0 : 5, // assis, les mains jointes (si les poses de transformation ne sont pas encore là)
+      // mains jointes, les racines montent, l'écorce le couvre, puis le golem se redresse
+      pose: f => f < GB.monte ? ['transfo', 0] : f < GB.entre + 4 ? ['transfo', 1] : f < 52 ? ['transfo', 2] : f < GB.forme ? ['transfo', 3] : f < GB.forme + 5 ? ['crouch', 1] : f < GB.total - 5 ? ['sup', 1] : ['idle', 0],
+      hits: [H(GB.forme, GB.forme + 4, 0, -70, 740, 280, 12, 560, 5, 55, { tag: 1 })],
       onFrame(me, g, f) {
-        const m = g.stage.main, x = clamp(me.x + me.facing * 370, m.x + 150, m.x + m.w - 150);
-        if (f === 34) UT.Audio.play('drum', true);
-        if (f === PT.go) { UT.Audio.play('fart'); g.shake(18); g.flash = 3; g.fx.text('PROUUUT !', me.x + me.facing * 90, me.y - 190, '#c8f500'); }
-        if (f === PT.boom) { g.fx.add({ type: 'mouv', id: 'yac6', i: 2, x, y: m.y - 170, size: 430, life: 34 }); UT.Audio.play('ko'); g.shake(20); }
-        if (f === PT.boom + 8) g.spawnProj({ owner: me, type: 'mouv', mouv: true, noTrail: true, x, y: m.y - 62, vx: 0, vy: 0, r: 150, life: PT.cloud, hits: 99, color: '#93e01c', color2: '#c8f500', aura: gas, h: H(0, 0, 0, 0, 0, 0, 0, 0, 0, 0) });
+        const y = solDe(me, g);
+        if (f === 6) { UT.Audio.play('drum', true); g.shake(10); }
+        if (f === 10 || f === 20) for (const d of [-190, 0, 190]) g.fx.dust(me.x + d, y, Math.sign(d) || 1, 1.4, '#8a5a30');
+        if (f === GB.entre) { UT.Audio.play('special'); g.shake(8); g.fx.vfx(me, 'tourbillon', 0, -56, 260, { follow: me, life: 30, mode: 'tourne' }); }
+        if (f !== GB.forme) return;
+        devientGolem(me);
+        g.flash = 6; g.shake(22); UT.Audio.play('ko'); g.fx.shock(me.x, y, '#8fd42a');
+        g.fx.vfx(me, 'impact', me.x, y + 14, 400, { bottom: true, life: 32, mode: 'pousse', flip: me.facing });
+        for (const d of [-1, 1]) g.fx.vfx(me, 'pics', me.x + d * 260, y + 8, 270, { bottom: true, life: 26, mode: 'pousse', flip: d });
       }
     },
-    // le nuage : il gonfle, ondule, puis se dissipe
-    proj(ctx, p) {
-      const fr = M.fx('yac6', 3);
-      if (!fr) return false;
-      const k = clamp(p.t / 14, 0, 1), a = clamp((PT.cloud - p.t) / 30, 0, 1);
-      UT.Sprites.drawVfx(ctx, fr, p.x, p.y - 4 + Math.sin(p.t * 0.06) * 4, 430 * (0.5 + 0.5 * k), { sx: 1 + Math.sin(p.t * 0.05) * 0.04, sy: 1 + Math.cos(p.t * 0.05) * 0.05, alpha: 0.9 * a });
-      return true;
-    },
     scene(ctx, f, g, W, H2) {
-      const k = clamp((f.moveT - PT.go) / 8, 0, 1) * clamp((PT.total - f.moveT) / 14, 0, 1);
-      if (k > 0) { ctx.fillStyle = 'rgba(96,150,20,' + (0.3 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H2); }
+      const k = clamp(f.moveT / 18, 0, 1) * clamp((GB.total - f.moveT) / 14, 0, 1);
+      if (k > 0) { ctx.fillStyle = 'rgba(18,30,10,' + (0.5 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H2); }
     },
-    front(ctx, f) {
-      const t = f.moveT - PT.go;
-      if (t >= 0 && t < 32) whip(ctx, f, t < 5 ? 0 : 1, Math.min(1, 0.45 + t * 0.1), 640, 34, -46, 0.01, t < 5 ? 0.62 : 0.57, Math.sin(t * 1.1) * 0.02, clamp((32 - t) / 10, 0, 1), 'yac6');
+    // derrière lui : le colosse sort du sol, puis rétrécit et entre en lui
+    back(ctx, f, g) {
+      const t = f.moveT, fr = bois('colosse'); if (!fr || t < 5 || t >= GB.forme) return;
+      const e = Math.sin(clamp((t - 5) / (GB.monte - 5), 0, 1) * Math.PI / 2), a = clamp((t - GB.entre) / (GB.forme - GB.entre), 0, 1), r = a * a;
+      const y = solDe(f, g) + 14, size = 540 - 390 * r, h = size * fr.h / Math.max(fr.w, fr.h);
+      ctx.save(); ctx.beginPath(); ctx.rect(f.x - 900, y - 1000, 1800, 1000); ctx.clip();
+      ctx.translate(f.x - f.facing * 70 * (1 - r), y + h * (1 - e) + (f.y - y + 14) * r); ctx.rotate(Math.sin(t * 0.9) * 0.008);
+      UT.Sprites.drawVfx(ctx, fr, 0, 0, size, { bottom: true, flip: f.facing }); ctx.restore();
     }
   };
-  function gas(a, v, g) {
+
+  // ---------------- Nasta : la brique de lait (attaque maintenue) ----------------
+  // un appui court : ses coups habituels. Touche tenue : il sort une brique et la boit, sa jauge de Toy Mouv monte. Il ne peut pas se défendre pendant ce temps.
+  const LT = { sort: 12, vide: 84, total: 104, gain: 0.3 };
+  const NA = UT.CHARS.nasta.moves, soif = (me, g) => me.isBot ? me.stateT < (me.petT || 0) && !UT.cible(g, me, me.x, me.centerY, 190) : me.in.attack;
+  NA.jab1 = Object.assign({}, NA.jab1, { onFrame(me, g, f) {
+    if (f === 13 && !me.isBot && me.in.attack && !me.dirX() && !me.dirY() && me.grounded && M.has(me) && me.mouvG < MAX) me.startMove('boit', g);
+  } });
+  NA.boit = { id: 'boit', total: LT.total, kf: [[0, 'castWind'], [LT.sort, 'cast'], [LT.vide, 'cast'], [LT.total, 'idle']], hits: [],
+    pose: f => ['taunt', f < LT.sort ? 2 : f < LT.vide ? ((f - LT.sort) % 28 < 21 ? 3 : 4) : f < LT.total - 8 ? 5 : 6],
+    onFrame(me, g, f) {
+      if (f < LT.sort || f > LT.vide) return;
+      if (f < LT.vide) {
+        if (!soif(me, g)) { me.moveT = LT.vide; return; } // il relâche : il s'arrête de boire
+        M.add(me, LT.gain);
+        if ((f - LT.sort) % 14 === 0) { UT.Audio.play('glou'); g.fx.add({ type: 'dot', x: me.x + me.facing * 26, y: me.y - 92, vx: me.facing * 60, vy: -40, life: 22, size: 7, color: '#ffffff' }); }
+        if (me.mouvG >= MAX) { me.moveT = LT.vide; g.fx.text('JAUGE PLEINE !', me.x, me.y - 165, '#e6d2ff'); }
+        return;
+      }
+      if (me.mouvG < MAX) g.fx.text('JAUGE +', me.x, me.y - 150, '#e6d2ff', 28);
+      g.fx.vfx(me, 'splash', me.x + me.facing * 40, me.y, 90, { bottom: true, life: 20 });
+      if (soif(me, g) && me.mouvG < MAX) me.moveT = 0; // encore une brique
+    } };
+
+  // ---------------- Yac6 : le Pet Chargé (SPÉ neutre) ----------------
+  // un appui court : un petit pet. Tant que la touche est tenue, il se retient et le gaz gonfle : plus il attend, plus c'est grand et puissant. À fond : un nuage reste.
+  const PETC = { max: 62, go: 12, end: 34, total: 48, cloud: 130, poison: 150, tick: 50, dmg: 1 };
+  const retient = me => me.isBot ? me.petK < (me.petT || 0) : me.in.special;
+  const petForce = me => clamp((me.petK - PETC.go) / (PETC.max - PETC.go), 0, 1);
+  UT.CHARS.yac6.moves.nspec = { id: 'nspec', total: PETC.total, repos: 40, keepOnLand: true, poses: true, noGrav: [0, PETC.go + 6],
+    kf: [[0, 'castWind'], [2, 'castWind'], [PETC.end, 'cast'], [PETC.total, 'idle']], hits: [],
+    frame: f => f < 3 ? 1 : f < PETC.go ? 2 : f < PETC.end ? 3 + (Math.floor(f / 6) % 2) : 5,
+    onStart(me) { me.petK = 0; if (!me.grounded) me.vy = 0; },
+    onFrame(me, g, f) {
+      if (f < PETC.go) {
+        me.vx *= 0.8; me.petK++;
+        const k = petForce(me), pal = Math.floor(k * 3), av = Math.floor(clamp((me.petK - 1 - PETC.go) / (PETC.max - PETC.go), 0, 1) * 3);
+        // le gaz gonfle autour de lui
+        if (me.petK > 6 && me.petK % 5 === 0) g.fx.add({ type: 'mouv', id: 'yac6', i: 3, x: me.x + (Math.random() - 0.5) * 24, y: me.y - 40, size: 50 + 170 * k, life: 14, flip: Math.random() < 0.5 ? 1 : -1 });
+        if (pal > av) { g.fx.ring(me.x, me.y - 50, '#c8f500', 40 + 25 * pal); if (pal === 3) { UT.Audio.play('parry'); g.shake(4); } }
+        if (f >= PETC.go - 2 && retient(me) && me.petK < PETC.max + 50) me.moveT = PETC.go - 6; // il se retient encore
+        return;
+      }
+      if (f === PETC.go + 10 && me.petK < 30) me.moveT += 8; // un petit pet : il repart vite
+      if (f !== PETC.go) return;
+      const k = petForce(me), r = 40 + 85 * k, x = me.x + me.facing * (38 + r * 0.75);
+      me.petT = 0; me.cd.nspec = Math.round(45 + 285 * k);
+      me.vx = -me.facing * (60 + 380 * k); if (!me.grounded) me.vy = -80 - 120 * k;
+      UT.Audio.play('fart', k); g.shake(1 + 13 * k);
+      g.fx.text(k >= 1 ? 'PROUUUUT !' : k > 0.4 ? 'PROUT !' : 'pfft…', me.x - me.facing * 50, me.y - 165, '#c8f500');
+      g.fx.add({ type: 'mouv', id: 'yac6', i: k >= 1 ? 2 : 3, x, y: me.y - (k >= 1 ? 145 : 34 + 28 * k), size: 95 + 255 * k, life: 22 + 8 * k, flip: me.facing });
+      g.spawnProj({ owner: me, type: 'zone', fixe: true, ghost: true, noTrail: true, x, y: me.y - 34 - 28 * k, vx: 0, vy: 0, r, life: 9, hits: 4, color: '#93e01c', color2: '#c8f500', dir0: me.facing,
+        h: H(0, 0, 0, 0, 0, 0, 3.5 + 10 * k, 190 + 230 * k, 2 + 5 * k, 38, { mouv: false, fx: 'none', onHit: k > 0.4 ? gazCourt : undefined }) });
+      if (k >= 1) g.spawnProj({ owner: me, type: 'mouv', mouv: true, noTrail: true, x: x + me.facing * 30, y: me.y - 50, vx: 0, vy: 0, r: 88, life: PETC.cloud, hits: 99, color: '#93e01c', color2: '#c8f500', aura: gazCourt, h: H(0, 0, 0, 0, 0, 0, 0, 0, 0, 0) });
+    } };
+  // le nuage : il gonfle, ondule, puis se dissipe
+  yac6.proj = (ctx, p) => {
+    const fr = M.fx('yac6', 3);
+    if (!fr) return false;
+    const k = clamp(p.t / 14, 0, 1), a = clamp((PETC.cloud - p.t) / 30, 0, 1);
+    UT.Sprites.drawVfx(ctx, fr, p.x, p.y - 4 + Math.sin(p.t * 0.06) * 4, p.r * 2.8 * (0.5 + 0.5 * k), { sx: 1 + Math.sin(p.t * 0.05) * 0.04, sy: 1 + Math.cos(p.t * 0.05) * 0.05, alpha: 0.85 * a });
+    return true;
+  };
+  function gazCourt(a, v, g) {
+    if (v.poisonT === undefined) return;
     if (!(v.poisonT > 0)) g.fx.text('EMPOISONNÉ !', v.x, v.y - 190, '#c8f500');
-    v.poisonT = PT.poison; v.poisonBy = a;
+    v.poisonT = PETC.poison; v.poisonBy = a;
   }
   // à chaque image : le poison grignote ses victimes
   function stepPoison(g) {
     for (const v of g.fighters) {
-      if (!(v.poisonT > 0) || v.out || v.respawnT > 0 || (g.frame + v.id * 13) % PT.tick) continue;
-      const d = PT.dmg * g.mods.dmg, a = v.poisonBy;
+      if (!(v.poisonT > 0) || v.out || v.respawnT > 0 || (g.frame + v.id * 13) % PETC.tick) continue;
+      const d = PETC.dmg * g.mods.dmg, a = v.poisonBy;
       v.damage = Math.min(UT.MAX_HP, v.damage + d * UT.MAX_HP / UT.maxHpOf(v)); v.flashT = 5; v.stats.dmgTaken += d;
       if (a) { a.stats.dmgDealt += d; v.lastHitBy = a; v.lastHitT = g.frame; }
       M.add(v, d * GAIN_HURT);
@@ -1390,14 +1472,15 @@
         };
         put();
       }).catch(e => console.warn('Toy Mouv de ' + sid + ' : poses introuvables', e));
+      if (D.forme) UT.Sprites.chargeForme(...D.forme); // le golem de Yac6
       poses(id, D.pre, D.px);
       if (D.form) { poses(D.form.id, D.form.pre, D.form.px); s.pic = new Image(); s.pic.src = UT.FORMS[D.form.id].splash; }
     },
 
     // ---------------- Règles ----------------
     gain(a, v, dmg, h) {
-      if (a && a !== v && !h.mouv && M.has(a)) M.add(a, dmg * GAIN_HIT);
-      if (M.has(v)) M.add(v, dmg * GAIN_HURT);
+      if (a && a !== v && !h.mouv && M.has(a) && !(a.golemT > 0)) M.add(a, dmg * GAIN_HIT);
+      if (M.has(v) && !(v.golemT > 0)) M.add(v, dmg * GAIN_HURT); // un golem ne recharge pas sa jauge
     },
     add(f, n) {
       const was = f.mouvG;
@@ -1472,15 +1555,16 @@
     },
     // jauge sous le panneau du joueur
     drawGauge(ctx, f, x, y, w, s, t) {
-      const k = f.mouvG / MAX, full = k >= 1, h = 13 * s, sl = 5 * s;
+      const go = f.golemT > 0, k = go ? f.golemT / GB.dure : f.mouvG / MAX, full = !go && k >= 1, h = 13 * s, // golem : le temps qu'il lui reste
+         sl = 5 * s;
       const shape = q => { ctx.beginPath(); ctx.moveTo(x + sl, y); ctx.lineTo(x + sl + (w - sl) * q, y); ctx.lineTo(x + (w - sl) * q, y + h); ctx.lineTo(x, y + h); ctx.closePath(); };
       shape(1); ctx.fillStyle = '#1b2266'; ctx.fill();
-      if (k > 0) { shape(k); ctx.fillStyle = full ? (Math.floor(t / 14) % 2 ? '#fff3b0' : GOLD) : '#ff8a1f'; ctx.fill(); }
+      if (k > 0) { shape(k); ctx.fillStyle = full ? (Math.floor(t / 14) % 2 ? '#fff3b0' : GOLD) : go ? '#8fd42a' : '#ff8a1f'; ctx.fill(); }
       shape(1); ctx.lineWidth = 3 * s; ctx.strokeStyle = INK; ctx.stroke();
-      if (full) {
+      if (full || go) {
         ctx.textAlign = 'center'; ctx.fillStyle = INK;
         ctx.font = `900 ${11 * s}px "Lilita One", "Arial Black", sans-serif`;
-        ctx.fillText('TOY MOUV PRÊT', x + w / 2, y + h / 2 + 0.5 * s);
+        ctx.fillText(go ? 'GOLEM' : 'TOY MOUV PRÊT', x + w / 2, y + h / 2 + 0.5 * s);
       }
     },
     // arrêt sur image au lancement : bande de BD, illustration du Toy et nom de l'attaque
@@ -1515,7 +1599,7 @@
       // lettrage du logo, une couleur par lettre (couleurs de l'attaque)
       const LT = UT.Lettres, LIG = lignesNom(D), deux = LIG.length > 1, pal = coulLettres(f.charId, D), h = Math.min(H2 * (deux ? 0.125 : 0.155), W * 0.54 / Math.max(...LIG.map(q => q.w)) * 100), fs = h / 0.74, u = h / 100, res = Math.min(260, Math.ceil(h * 1.6 / 20) * 20);
       // explosion dessinée du Toy, derrière le nom, au moment où la dernière lettre claque
-      const ex = t >= HIT && M.fx(f.charId, D.cutFx || 2);
+      const ex = t >= HIT && (D.cutImg && UT.Sprites.vfx(f.charId, D.cutImg) || M.fx(f.charId, D.cutFx || 2));
       if (ex) UT.Sprites.drawVfx(ctx, ex, 0, 0, Math.min(W * 0.62, H2 * 0.95) * (1 - 0.45 * slam * slam), { alpha: 0.85 });
       const L = [];
       LIG.forEach((T, li) => { for (const q of T.S) {

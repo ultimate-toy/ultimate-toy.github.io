@@ -7,7 +7,7 @@
     react: [0, 24, 14, 8, 4, 2],        // temps de réaction (images)
     aggro: [0, 0.3, 0.5, 0.7, 0.85, 0.92],
     defense: [0, 0.04, 0.16, 0.35, 0.55, 0.75],
-    contre: [0, 0, 0.02, 0.05, 0.1, 0.18], // contre avec une attaque spéciale (Banane, Manoxlababy, Yac6, Nadir)
+    contre: [0, 0, 0.02, 0.05, 0.1, 0.18], // contre avec une attaque spéciale (Banane, Manoxlababy, Nadir)
     renvoi: [0, 0.03, 0.08, 0.16, 0.28, 0.4], // renvoie un projectile (Bena, Yac6, Nadir)
     punish: [0, 0, 0.3, 0.6, 0.85, 0.97],  // punit les attaques ratées
     combo: [0, 0.05, 0.3, 0.6, 0.85, 0.95],

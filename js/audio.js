@@ -97,6 +97,7 @@ UT.Audio = (function () {
     drum(low) { tone(low ? 120 : 210, 0.14, 'sine', 0.32, low ? 55 : 130); noise(0.04, 0.12, 1800); },
     klaxon() { const t = ctx ? ctx.currentTime : 0; for (const q of [0, 0.17]) for (const f of [415, 523]) tone(f, q ? 0.32 : 0.11, 'square', 0.11, f, null, t + q); },
     laugh() { const t = ctx ? ctx.currentTime : 0; for (let i = 0; i < 6; i++) tone(430 - i * 28, 0.09, 'triangle', 0.3, 300 - i * 20, null, t + i * 0.12); },
+    glou() { tone(210, 0.1, 'sine', 0.3, 420); tone(160, 0.08, 'sine', 0.2, 300, null, ctx ? ctx.currentTime + 0.09 : 0); }, // il boit
     fart() { const t = ctx ? ctx.currentTime : 0; for (let i = 0; i < 9; i++) tone(96 + Math.sin(i * 1.9) * 22 - i * 3, 0.13, 'sawtooth', 0.3, 58 + (i % 3) * 9, null, t + i * 0.085); noise(0.85, 0.22, 420); },
     whistle() { tone(1500, 0.16, 'sine', 0.16, 2300); tone(2300, 0.3, 'sine', 0.16, 1500, null, ctx ? ctx.currentTime + 0.18 : 0); },
     bark(big) { const t = ctx ? ctx.currentTime : 0, f = big ? 190 : 520, n = big ? 2 : 4; for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * 0.2), big ? 0.22 : 0.09, 'sawtooth', big ? 0.2 : 0.09, f * 0.45, null, t + i * (big ? 0.2 : 0.11)); },
@@ -148,14 +149,14 @@ UT.Audio = (function () {
       }).catch(() => { }); // sans le fichier, les sons synthétisés restent
   }
   // vol : volume ; fixe : jamais modifié (voix, menus) ; dans : attente en secondes
-  function bruit(nom, vol, fixe, dans) {
+  function bruit(nom, vol, fixe, dans, vite) {
     const V = BRUITS[nom], t = ctx.currentTime + (dans || 0);
     if (t - (quand[nom] || -1) < 0.025) return true; // le même son au même instant : une fois suffit
     quand[nom] = t;
     let k = Math.floor(Math.random() * V.length);
     if (V.length > 1 && k === derniers[nom]) k = (k + 1) % V.length;
     derniers[nom] = k;
-    const s = ctx.createBufferSource(), g = ctx.createGain(), v = fixe ? 1 : 0.94 + Math.random() * 0.12;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), v = (fixe ? 1 : 0.94 + Math.random() * 0.12) * (vite || 1);
     s.buffer = bruits; s.playbackRate.value = v; g.gain.value = vol || 1;
     s.connect(g); g.connect(sfxG); s.start(t, Math.max(0, V[k][0] + cale), V[k][1] + 0.02);
     return true;
@@ -167,7 +168,7 @@ UT.Audio = (function () {
     splash: () => bruit('plouf'), guard: () => bruit('garde'), parry: () => bruit('parade'), proj: () => bruit('tir'),
     mouv: () => bruit('mouv', 1, true), beam: () => bruit('rayon'), special: () => bruit('special'), ko: () => bruit('ko'),
     roar: () => bruit('rugir'), gallop: () => bruit('galop'), whip: () => bruit('fouet'), cheer: () => bruit('bravo', 1, true),
-    laugh: () => bruit('rire'), fart: () => bruit('pet'), bark: p => bruit(p ? 'ouafgros' : 'ouaf'),
+    laugh: () => bruit('rire'), fart: p => bruit('pet', p === undefined ? 1 : 0.55 + 0.65 * p, false, 0, p === undefined ? 1 : 1.5 - 0.7 * p), bark: p => bruit(p ? 'ouafgros' : 'ouaf'),
     select: () => bruit('ok', 1, true), back: () => bruit('retour', 1, true), hover: () => bruit('survol', 1, true), coin: () => bruit('piece'),
     // l'arbitre : count(3, 2, 1) et go(1) au début d'un combat ; sans nombre, pas de voix
     count: p => p >= 1 && p <= 3 && bruit('v' + p, 1, true),

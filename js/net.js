@@ -348,7 +348,7 @@
 
   // ---------------- Encodage compact de l'état ----------------
   const FK = ['x', 'y', 'vx', 'vy', 'facing', 'state', 'stateT', 'moveT', 'damage', 'stocks', 'out', 'respawnT', 'floatT', 'flashT', 'hitstop', 'invuln', 'intangible',
-    'landT', 'airT', 'runT', 'flipT', 'fastFall', 'dodgeType', 'grounded', 'guardMeter', 'combo', 'comboT', 'trail', 'sprId', 'portraitId', 'transfoT', 'emoteT', 'mouvG', 'bugT', 'slowT', 'paraT', 'charmT', 'fimbuT', 'blindT', 'holdR', 'poisonT', 'hasteT', 'statueT', 'rireT', 'toileT'];
+    'landT', 'airT', 'runT', 'flipT', 'fastFall', 'dodgeType', 'grounded', 'guardMeter', 'combo', 'comboT', 'trail', 'sprId', 'portraitId', 'transfoT', 'emoteT', 'mouvG', 'bugT', 'slowT', 'paraT', 'charmT', 'fimbuT', 'blindT', 'holdR', 'poisonT', 'hasteT', 'statueT', 'rireT', 'toileT', 'golemT', 'petK'];
   const BOOL = new Set(['out', 'fastFall', 'grounded']), TEXTE = new Set(['state', 'dodgeType']), TOY = new Set(['sprId', 'portraitId']);
   // effets que l'hôte peut rejouer chez les invités, et ceux dont le 4e réglage est une quantité
   const EFFETS = ['add', 'dust', 'spark', 'burst', 'ring', 'vfx', 'splash', 'text', 'shock', 'spikes', 'pillar', 'lightning', 'slash', 'emote', 'ko'], DOSE = { dust: 1, spark: 1, burst: 1 };
@@ -368,7 +368,7 @@
     });
     const mid = typeof a[FK.length] === 'string' ? a[FK.length] : null;
     if (!mid) f.move = null;
-    else if (!f.move || f.move.id !== mid) f.move = (f.moves && (f.moves[mid] || Object.values(f.moves).find(x => x && x.id === mid))) || null;
+    else if (!f.move || f.move.id !== mid) f.move = (f.moves && (f.coup && f.coup(mid) || f.moves[mid] || Object.values(f.moves).find(x => x && x.id === mid))) || null;
   }
   function packP(p, m) {
     if (!p.nid) p.nid = ++m.projSeq;

@@ -825,7 +825,7 @@
       id: 'yohan', name: 'Manoxlababy', title: 'Choucha', style: 'kicker',
       img: 'assets/Toy/manoxlababy/yohan.webp',
       desc: 'Le Congolais le plus fier de tout le Toyverse. Il ne supporte pas la défaite, et avoir le malheur de débattre avec lui est une véritable souffrance.',
-      specials: { nspec: 'Mains Électriques', sspec: 'Coup Tourbillon', uspec: 'Uppercut de Feu', dspec: 'Balayage Bleu' },
+      specials: { nspec: 'Power Shot', sspec: 'Coup Tourbillon', uspec: 'Uppercut de Feu', dspec: 'Balayage Bleu' },
       bars: { force: 3, vitesse: 3, defense: 2, saut: 4 },
       weight: 98, runSpeed: 590, airSpeed: 490, jumpV: 1110, airJumpV: 1010, gravity: 2720, maxFall: 1080, fastFall: 1770,
       airJumps: 1, dmgMul: 1, kbMul: 1, w: 46, h: 116,
@@ -885,7 +885,7 @@
       id: 'yac6', name: 'Yac6', title: 'Tob Toad Bob', style: 'boxer',
       img: 'assets/Toy/yac6/yac6.webp',
       desc: 'Il prend tout très au sérieux, surtout lui-même. Mais tout le monde sait qu\'il est aussi immature que les autres… il pète en vocal, sérieusement.',
-      specials: { nspec: 'Vague Apaisante', sspec: 'Paume Bleue', uspec: 'Halo Protecteur', dspec: 'Riposte Bleue' },
+      specials: { nspec: 'Pet Chargé', sspec: 'Paume Bleue', uspec: 'Halo Protecteur', dspec: 'Riposte Bleue' },
       bars: { force: 3, vitesse: 2, defense: 5, saut: 2 },
       weight: 110, runSpeed: 535, airSpeed: 450, jumpV: 1050, airJumpV: 950, gravity: 2720, maxFall: 1070, fastFall: 1720,
       airJumps: 1, dmgMul: 1.02, kbMul: 1.02, w: 50, h: 116,
@@ -1029,10 +1029,11 @@
     toyran:  { pv: 95,  vit: 85,  atk: 95,  def: 95,  atkSpe: 110, defSpe: 95 }
   };
   // Toyran transformé : encore plus fort, surtout en spécial (mêmes PV, pour ne pas changer sa vie en plein combat)
-  UT.FORM_STATS = { toyran_t: { pv: 95, vit: 95, atk: 105, def: 105, atkSpe: 130, defSpe: 105 } };
+  UT.FORM_STATS = { toyran_t: { pv: 95, vit: 95, atk: 105, def: 105, atkSpe: 130, defSpe: 105 },
+    yac6_golem: { pv: 95, vit: 30, atk: 110, def: 115, atkSpe: 110, defSpe: 115 } }; // Yac6 en golem de bois (son Toy Mouv, 20 s) : costaud mais très lent
   // Équilibrage fin, mesuré sur des matchs de bots (25/12, après les nouvelles attaques et le saut unique en l'air) : dégâts donnés × eq, dégâts reçus ÷ eq. 1 = neutre. [donnés, reçus] pour régler les deux à part.
   // À refaire si on change les stats ou la vitesse des coups.
-  UT.EQ = { banane: 0.96, yac6: [1.1, 0.87], elsaho: 1.07, ngako: 1.04, mtn: 0.89, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.03, yohan: 0.97, bena: 1, tkn: 0.96 };
+  UT.EQ = { banane: 0.96, yac6: [1.1, 0.93], elsaho: 1.07, ngako: 1.04, mtn: 0.89, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.03, yohan: 1.03, bena: 1, tkn: 0.96 };
   UT.eq = (id, i) => { const e = UT.EQ[id] || 1; return e.length ? e[i] : e; };
   const HP_BASE = 150;
   UT.STAT_KEYS = [['pv', 'PV'], ['vit', 'Vitesse'], ['atk', 'Attaque'], ['def', 'Défense'], ['atkSpe', 'Attaque Spé'], ['defSpe', 'Défense Spé']];
@@ -1084,7 +1085,9 @@
   UT.FORMS = {
     toyran_t: { of: 'toyran', name: 'Toyran transformé', pal: CHARS.toyran.pal,
       face: { img: 'assets/Toy/Toyran/toyran-transfo-buste.webp', rect: [0, 0, 512] },
-      splash: 'assets/Toy/Toyran/toyran-transfo-splash.webp' }
+      splash: 'assets/Toy/Toyran/toyran-transfo-splash.webp' },
+    // Yac6 en golem de bois (son Toy Mouv) : images chargées au combat (UT.Sprites.chargeForme)
+    yac6_golem: { of: 'yac6', name: 'Yac6 en golem', pal: CHARS.yac6.pal, face: { img: 'assets/Toy/yac6/yac6-golem-buste.webp', rect: [0, 0, 512] } }
   };
   UT.CHARS = CHARS;
   UT.CHAR_ORDER = ['elsaho', 'nasta', 'banane', 'dadil', 'branlyx', 'mtn', 'yohan', 'bena', 'tyzus', 'toumi', 'yac6', 'ngako', 'tkn'];

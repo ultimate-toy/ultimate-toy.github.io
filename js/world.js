@@ -693,8 +693,8 @@
     toumi: { punch: 4, burst: 4, arc: 5,
       proj: { web: [0, 3.0], piege: [2, 4.4, 'sol'] } },
     // Manoxlababy : 0 étoile dorée, 1 notes de musique, 2 arc bleu, 3 onde violette, 4 croissant doré, 5 traits d'impact
-    yohan: { punch: 0, burst: 0, arc: 2, ring: 3, counter: 0, enceinte: 'enceinte',
-      proj: { note: [1, 2.7, 'bob'] } },
+    yohan: { punch: 0, burst: 0, arc: 2, ring: 3, counter: 0, ballon: 'ballon',
+      proj: { ballon: ['ballon', 2.1, 'roule'] } },
     // Ngako : 0 explosion, 1 traînée de vitesse, 2 croissant vert et or, 3 éclat au sol, 4 carapace verte, 5 étincelle
     ngako: { punch: 0, burst: 0, arc: 2, rise: 2, shock: 3, dash: 'sprint',
       proj: { streak: [1, 3.4] } },
@@ -705,12 +705,25 @@
     bena: { punch: 0, burst: 0, arc: 2,
       proj: { ball: ['mains', 3.5] }, mains: 'mains' },
     // YAC6 : 0 bouclier, 1 bulle, 2 arc bleu, 3 cercle au sol, 4 étincelle bleue, 5 éclats tout autour
-    yac6: { punch: 4, burst: 4, arc: 2, ring: 3, heal: 5, bouclier: 0, bulle: 'bulle' },
+    yac6: { punch: 4, burst: 4, arc: 2, ring: 3, heal: 5, bouclier: 0, bulle: 'bulle', branche: 'branche', arbre: 'arbre', racines: 'racines', tourbillon: 'tourbillon', impact: 'impact', pics: 'pics',
+      proj: { dragon: ['dragon', 8, 'serpent'], racines: ['racines', 5.2, 'racine'] } },
     // 0 talisman enflammé, 1 anneau runique, 2 cercle au sol, 3 disque runique, 4 éclat, 5 orbe
     toyran: { punch: 4, burst: 4, ring: 2,
       proj: { ball: [0, 4.4], orb: [1, 3.3, 'spin'] } }
   };
   UT.VFX = VFX;
+
+  // bras de bois : on montre les `L` derniers centimètres du bras (le poing est au bout), avec un bord arrondi et tracé côté épaule
+  let toile = null;
+  function dessineBras(ctx, im, x, y, sens, long, h, L) {
+    const Q = 3, W = Math.ceil((long + 8) * Q), Hh = Math.ceil(h * Q); toile = toile || document.createElement('canvas');
+    if (toile.width !== W || toile.height !== Hh) { toile.width = W; toile.height = Hh; }
+    const c = toile.getContext('2d'); c.setTransform(Q, 0, 0, Q, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, long + 8, h);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(im, L - long + 4, 0, long, h);
+    c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.moveTo(12, 0); c.quadraticCurveTo(-4, h / 2, 12, h); c.lineTo(long + 8, h); c.lineTo(long + 8, 0); c.closePath(); c.fill();
+    c.globalCompositeOperation = 'source-atop'; c.strokeStyle = '#1c100a'; c.lineWidth = 3; c.beginPath(); c.moveTo(12, 0); c.quadraticCurveTo(-4, h / 2, 12, h); c.stroke();
+    ctx.save(); ctx.translate(x, y); ctx.scale(sens, 1); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium'; ctx.drawImage(toile, 0, 0, W, Hh, -4, -h / 2, long + 8, h); ctx.restore();
+  }
 
   // ---------------- Projectiles ----------------
   // ennemi le plus proche d'un point (les Soldats-Clés du mode Histoire comptent aussi)
@@ -856,6 +869,54 @@
       else if (this.suit) { this.vx = -this.dir * 460; this.vy = this.sol ? -420 : -260; this.pause = this.suit.pause || 24; this.auSol = false; }
     }
 
+    // dragon : l'image est coupée en tranches qui montent et descendent, son corps ondule
+    dessineSerpent(ctx, fr, size, d) {
+      const N = 16, k = size / Math.max(fr.w, fr.h), w = fr.w * k, h = fr.h * k, im = fr.hd || fr.c, sw = fr.w / N;
+      ctx.save();
+      const o = this.owner; // il sort des mains du golem : on ne voit que ce qui les a dépassées
+      if (this.t < 30 && o && o.facing === d) { ctx.beginPath(); ctx.rect(d > 0 ? o.x + 50 : o.x - 50 - 900, this.y - 500, 900, 1000); ctx.clip(); }
+      ctx.translate(this.x, this.y); ctx.scale(d, 1); ctx.rotate(Math.atan2(this.vy, Math.abs(this.vx) + 200) * 0.7);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
+      for (let i = 0; i < N; i++) { // la tête (à droite) bouge moins que la queue
+        const a = (1 - i / N) * h * 0.09, y = Math.sin(this.t * 0.28 + i * 0.42) * a;
+        ctx.drawImage(im, i * sw, 0, Math.min(sw + 1, fr.w - i * sw), fr.h, -w * 0.82 + i * w / N, -h / 2 + y, w / N + 0.8, h);
+      }
+      ctx.restore();
+    }
+    // racines : des pointes sortent du sol, puis elles jaillissent et se referment, et rentrent à la fin
+    // (la cage entière passe derrière l'ennemi, puis ses barreaux de devant passent devant lui)
+    dessineRacines(ctx, fr, size, fond) {
+      if (!fond && this.t >= 20) fr = UT.Sprites.vfx('yac6', 'barreaux') || fr;
+      if (fond && this.t < 20) return;
+      const t = this.t, h = t < 20 ? 0.08 + t * 0.007 + 0.05 * Math.abs(Math.sin(t * 0.7)) : t < 26 ? 0.22 + (t - 20) / 6 * 0.9 : t < 30 ? 1.12 - (t - 26) * 0.03 : clamp((78 - t) / 10, 0.05, 1);
+      const vu = Math.min(1, h * 1.15);
+      if (t < 20) { // le sol s'éclaire : c'est ici que ça va sortir
+        ctx.save(); ctx.globalAlpha = 0.25 + 0.35 * t / 20; ctx.fillStyle = this.color; ctx.strokeStyle = this.color2; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(this.x, this.y + 28, size * 0.42, 11, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+      ctx.save(); ctx.beginPath(); ctx.rect(this.x - size, this.y + 30 - size * 1.3, size * 2, size * 1.3); ctx.clip();
+      UT.Sprites.drawVfx(ctx, fr, this.x + (t < 20 ? Math.sin(t * 2.1) * 2 : 0), this.y + 32, size, { bottom: true, sx: 0.8 + 0.2 * vu, sy: h });
+      ctx.restore();
+    }
+
+    // Power Shot : traînée aux couleurs de la RDC (bleu, jaune, rouge, jaune, bleu), qui ondule et s'allonge avec la vitesse du ballon
+    traine(ctx, size, d) {
+      const k = clamp((Math.abs(this.vx) - 700) / 1300, 0, 1), L = size * (1.3 + 3.4 * k) * Math.min(1, this.t / 7), N = 12, r = size * 0.44;
+      const B = [[-1, -0.42, '#3eacf6', 0.86], [-0.42, -0.27, '#ffd62e', 0.94], [-0.27, 0.27, '#d6182c', 1], [0.27, 0.42, '#ffd62e', 0.94], [0.42, 1, '#3eacf6', 0.86]];
+      const pt = (u, h) => [this.x - d * L * u, this.y + r * h * (1 - u * 0.62) + Math.sin(this.t * 0.55 - u * 6) * size * 0.13 * u]; // u : 0 au ballon, 1 au bout
+      const bande = (h0, h1, l) => { ctx.beginPath(); for (let i = 0; i <= N; i++) ctx.lineTo(...pt(i / N * l, h0)); ctx.lineTo(...pt(Math.min(1, l + 0.1), (h0 + h1) / 2)); for (let i = N; i >= 0; i--) ctx.lineTo(...pt(i / N * l, h1)); ctx.closePath(); };
+      ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#1c100a'; ctx.lineWidth = 5;
+      for (const [h0, h1, , l] of B) { bande(h0, h1, l * 0.9); ctx.stroke(); }
+      for (const [h0, h1, c, l] of B) { bande(h0, h1, l * 0.9); ctx.fillStyle = c; ctx.fill(); }
+      ctx.restore();
+    }
+
+    // ce qui se dessine derrière les Toys
+    drawFond(ctx) {
+      const V = this.type === 'racines' && VFX[this.vfxId] && VFX[this.vfxId].proj.racines, vf = V && UT.Sprites.vfx(this.vfxId, V[0]);
+      if (vf) this.dessineRacines(ctx, vf, this.r * V[1], true);
+    }
+
     draw(ctx, t) {
       if (this.type === 'zone') return; // dessiné par ses effets
       if (this.type === 'mouv' && UT.Mouv.drawProj(ctx, this)) return;
@@ -865,6 +926,7 @@
       const vf = V && UT.Sprites && UT.Sprites.vfx(this.vfxId, fi);
       if (vf) {
         const mode = V[2], d = this.dir || 1;
+        if (mode === 'racine') return this.dessineRacines(ctx, vf, this.r * V[1]);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const gl = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r * 1.7);
@@ -876,6 +938,7 @@
         const o = { flip: d };
         let y = this.y;
         if (mode === 'spin') o.rot = this.t * (this.type === 'hole' ? 0.12 : 0.3) * d;
+        if (mode === 'roule') { o.rot = this.t * 0.45 * d; this.traine(ctx, size, d); }
         if (mode === 'tumble') o.rot = this.t * 0.14 * d;
         if (mode === 'flip') o.sx = Math.max(0.2, Math.abs(Math.cos(this.t * 0.35)));
         if (mode === 'bob') { y += Math.sin(this.t * 0.6) * 4; o.rot = Math.sin(this.t * 0.6) * 0.08; }
@@ -884,6 +947,7 @@
         if (mode === 'bat') o.sx = o.sy = 1 + Math.sin(this.t * 0.5) * 0.14;
         if (mode === 'porte') { y += 60 - size * 0.46; o.sx = 1 + Math.sin(this.t * 0.09) * 0.04; } // posé sur le sol
         if (mode === 'sol') { o.sy = 0.32; y += 4; }
+        if (mode === 'serpent') return this.dessineSerpent(ctx, vf, size, d);
         if (this.type === 'page') o.flip = 1;
         UT.Sprites.drawVfx(ctx, vf, this.x, y, size, o);
         return;
@@ -1063,7 +1127,7 @@
       const i = M && M[key], fr = i !== undefined && UT.Sprites && UT.Sprites.vfx(id, i);
       if (!fr) return false;
       o = o || {};
-      this.add({ type: 'vfx', fr, x, y, size, life: o.life || 16, rot: o.rot || 0, flip: o.flip || 1, bottom: !!o.bottom, follow: o.follow || null, op: o.op || 1 });
+      this.add({ type: 'vfx', fr, x, y, size, who, life: o.life || 16, rot: o.rot || 0, flip: o.flip || 1, bottom: !!o.bottom, follow: o.follow || null, op: o.op || 1, mode: o.mode || '' });
       return true;
     }
     // plouf : gerbe d'eau quand un Toy tombe dans l'eau
@@ -1075,7 +1139,7 @@
           size: 4 + Math.random() * 7, color: i % 3 ? 'rgba(150,215,255,0.9)' : 'rgba(255,255,255,0.95)', grav: 26, drag: 0.97 });
       }
     }
-    text(str, x, y, color) { this.add({ type: 'text', x, y, vx: 0, vy: -60, life: 50, str, color }); }
+    text(str, x, y, color, taille) { this.add({ type: 'text', x, y, vx: 0, vy: -60, life: 50, str, color, taille: taille || 34 }); }
     shock(x, y, color) {
       this.add({ type: 'shock', x, y, life: 18, size: 200, color });
       this.dust(x, y, -1, 1.2); this.dust(x, y, 1, 1.2);
@@ -1132,7 +1196,7 @@
             ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.2 + k * 0.8), 0, TAU); ctx.stroke(); break;
           case 'text':
             ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-            UT.Draw.texte(ctx, p.str, p.x, p.y, 34, p.color, { trait: 7, ital: true, net: 68, pour: 34, bas: true }); break;
+            UT.Draw.texte(ctx, p.str, p.x, p.y, p.taille || 34, p.color, { trait: 7 * (p.taille || 34) / 34, ital: true, net: 2 * (p.taille || 34), pour: p.taille || 34, bas: true }); break;
           case 'shock': {
             ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = 1 - k;
@@ -1160,6 +1224,30 @@
             const s = p.size * (k < 0.18 ? 0.55 + k * 2.5 : 1 + (k - 0.18) * 0.2);
             const a = (k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45) * (p.op || 1);
             const F = p.follow, x = F ? F.x + F.facing * p.x : p.x, y = F ? F.y + p.y : p.y;
+            if (p.mode === 'pousse') { // sort du sol et grandit, puis rentre
+              const e = k < 0.16 ? 1.08 * Math.sin(k / 0.16 * Math.PI / 2) : k < 0.24 ? 1.08 - (k - 0.16) : k < 0.72 ? 1 : 1 - (k - 0.72) / 0.28;
+              UT.Sprites.drawVfx(ctx, p.fr, x, y, p.size, { bottom: true, flip: p.flip || 1, sx: 0.7 + 0.3 * Math.min(1, e), sy: Math.max(0.03, e) }); break;
+            }
+            if (p.mode === 'pied') { // le ballon attend au pied de Manoxlababy ; plus il charge, plus ça brille autour
+              if (!F || F.state !== 'attack' || !F.move || F.move.id !== 'nspec' || F.moveT >= F.move.go) { p.t = p.life; break; }
+              const c = clamp((F.petK - F.move.go) / F.move.plein, 0, 1), tr = c * 2.5, u = UT.Sprites.vfx('yohan', 0);
+              if (c > 0 && u) UT.Sprites.drawVfx(ctx, u, x, y, 50 + 120 * c, { rot: p.t * 0.09, alpha: 0.95 });
+              UT.Sprites.drawVfx(ctx, p.fr, x + (Math.random() - 0.5) * tr, y + (Math.random() - 0.5) * tr, p.size, { rot: p.t * (0.05 + 0.4 * c) }); break;
+            }
+            if (p.mode === 'porte') { // l'arbre pousse sous les pieds du Toy et le porte, puis il rentre dans le sol
+              const H0 = p.size * p.fr.h / Math.max(p.fr.w, p.fr.h), w = p.who, haut = w ? clamp((y - w.y) / (H0 * 0.93), 0.05, 1) : 1;
+              p.haut = Math.max(p.haut || 0, haut); const e = p.haut * (k < 0.72 ? 1 : Math.max(0.02, 1 - (k - 0.72) / 0.28));
+              UT.Sprites.drawVfx(ctx, p.fr, x, y, p.size, { bottom: true, flip: p.flip || 1, sx: 0.6 + 0.4 * p.haut, sy: e }); break;
+            }
+            if (p.mode === 'tourne') { // des lianes qui tournent autour du Toy
+              const c = Math.cos(k * 16);
+              UT.Sprites.drawVfx(ctx, p.fr, x, y, s, { alpha: a, flip: c < 0 ? -1 : 1, sx: 0.55 + 0.45 * Math.abs(c) }); break;
+            }
+            if (p.mode === 'tend') { // part de la main vers l'avant, puis revient
+              const m = F && F.state === 'attack' && F.move, e = m && m.bras ? m.bras(F.moveT) : -1, fr = p.fr, h = p.size * fr.h / fr.w;
+              if (e < 0) break;
+              dessineBras(ctx, fr.hd || fr.c, x, y, F.facing, p.size, h, p.size * (0.25 + 0.75 * e)); break;
+            }
             UT.Sprites.drawVfx(ctx, p.fr, x, y, s, { alpha: a, rot: p.rot, flip: F ? F.facing : p.flip, bottom: p.bottom });
             break;
           }

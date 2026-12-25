@@ -1197,6 +1197,21 @@
     for (const k in D.anims) anims[k] = D.anims[k].map(i => frames[i]);
     S.chars[id] = { anims, scale: D.scale / K, mode: 'alpha', baked: true, src: { urls: B.urls, data: D.frames, list: frames }, gridAnims: Object.fromEntries((D.grid || []).map(k => [k, true])) };
   };
+  // Autre forme d'un Toy, chargée seulement quand il est dans le combat (golem de Yac6) : assets/sprites/<fichier>.json + planche.
+  // Fichiers fabriqués par Bande-annonce/outils/coupe-golem.js. Ses poses « transfo » servent aussi au Toy normal.
+  const formes = {};
+  S.chargeForme = function (id, de, fichier) {
+    return formes[id] || (formes[id] = fetch('assets/sprites/' + fichier + '.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('' + r.status); return r.json(); }).then(async D => {
+      const urls = D.files.map(f => new URL('assets/sprites/' + f + '?v=' + D.v, location.href).href), B = { data: D, urls, imgs: [] };
+      if (!await S.decoupe(B)) B.imgs = await Promise.all(urls.map(u => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; })));
+      while (!S.ready || !S.chars[de]) await new Promise(r => setTimeout(r, 200));
+      S.fromBaked(id, B);
+      const C = S.chars[id], O = S.chars[de], T = C.anims.transfo || [];
+      C.coups = D.coups;
+      for (const a in C.anims) if (a !== 'transfo') for (const fr of C.anims[a]) fr.brut = true; // les tenues ne repeignent pas le bois
+      O.anims.transfo = T.map(fr => Object.assign({}, fr, { ds: C.scale / O.scale, basHaut: 0.71 }));
+    }).catch(e => { delete formes[id]; console.warn('Forme ' + id + ' indisponible', e); }));
+  };
   // mémoire occupée par les images des Toys (en Mo), pour vérifier
   S.memMo = function () {
     const seen = new Set(); let px = 0;
@@ -1336,7 +1351,7 @@
     }).catch(() => { }));
   };
   function frameCanvas(fr, skin) {
-    const fx = skin && SKIN_FX[skin];
+    const fx = skin && !fr.brut && SKIN_FX[skin];
     if (!fx) return fr.c;
     fr.skins = fr.skins || {};
     if (fr.skins[skin]) return fr.skins[skin];
@@ -1390,7 +1405,7 @@
   // image d'effet n°i de la planche fx d'un Toy (null s'il n'en a pas)
   // un nom à la place du numéro : grand effet à part, dans assets/effets/
   const EFFETS = {};
-  for (const n of ['portail', 'marteau', 'mains', 'bulle', 'plumes', 'enceinte', 'lait', 'colere', 'sprint']) {
+  for (const n of ['portail', 'marteau', 'mains', 'bulle', 'plumes', 'enceinte', 'lait', 'colere', 'sprint', 'dragon', 'branche', 'arbre', 'racines', 'barreaux', 'ballon', 'colosse', 'tourbillon', 'impact', 'pics']) {
     const im = new Image();
     im.onload = () => { EFFETS[n] = { c: im, w: im.naturalWidth, h: im.naturalHeight }; };
     im.src = 'assets/effets/' + n + '.webp';
@@ -1492,10 +1507,12 @@
   S.kfPos = kfPos;
 
   function moveFrame(m, t, step, charId) {
+    // le coup choisit lui-même sa pose (transformation de Yac6 en golem)
+    if (m.pose) { const P = m.pose(t), A = S.chars[charId]; if (P && A && A.anims[P[0]]) return P; }
     // nouvelles planches : l'attaque parcourt toutes ses images du début à la fin
     const C = charId && S.chars[charId], G = C && C.gridAnims && GRID_MOVES[m.id];
-    if (m.id === 'mouv') return C && C.anims.mouv ? ['mouv', m.frame(t)] : ['sneutral', 2]; // Toy Mouv : ses propres poses
-    if (G && C.gridAnims[G[0]]) {
+    if (m.id === 'mouv' || m.poses) return C && C.anims.mouv ? ['mouv', m.frame(t)] : ['sneutral', 2]; // Toy Mouv : ses propres poses
+    if (G && C.gridAnims[G[0]] && !C.coups) {
       const idx = G[1] || C.anims[G[0]].map((_, i) => i);
       const tt = step === undefined ? t : Math.max(0, t - 3);
       const k = Math.max(0, Math.min(0.999, tt / Math.max(1, m.total || 20)));
@@ -1503,7 +1520,7 @@
     }
     const p = kfPos(m, t);
     const i = step === undefined ? p.i : step;
-    const L = MOVE_SPR[m.id] || [['light', 0]];
+    const L = C && C.coups && C.coups[m.id] || MOVE_SPR[m.id] || [['light', 0]]; // coups : poses propres à une forme (golem)
     const e = L[Math.min(i, L.length - 1)];
     if (Array.isArray(e[0])) {
       const k = step === undefined ? p.k : 0.999;
@@ -1522,6 +1539,8 @@
     const sid = f.sprId || f.ch.id;
     // séquence de transformation (Toyran) : 8 images sur toute sa durée
     if (f.transfoT > 0) return ['transfo', Math.min(7, ((UT.TOYRAN_TRANSFO_T - f.transfoT) / 7) | 0)];
+    // fin du golem : l'écorce s'en va (transformation jouée à l'envers)
+    if (f.sprId === 'yac6_golem' && f.golemT < 16 && st !== 'attack' && st !== 'down' && st !== 'tumble') return ['transfo', f.golemT > 10 ? 3 : f.golemT > 5 ? 2 : 1];
     if (st === 'attack' && f.move) return moveFrame(f.move, f.moveT, undefined, sid);
     // planches V2 : KO = touché, projeté, en vol, choc au sol, étourdi, allongé ; blessé = choc, étoiles, retour
     if (st === 'taunt' && f.emote) { const m = UT.Cosmo.pas(f.emote.id, t); return [m.a, m.i]; } // l'emote équipée

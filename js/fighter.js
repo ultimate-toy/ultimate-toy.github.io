@@ -60,6 +60,7 @@
       this.emoteT = 0;
       this.place = 0;
       this.stats = { kos: 0, falls: 0, dmgDealt: 0, dmgTaken: 0 };
+      this.petK = 0; // charge en cours : pet de Yac6, Power Shot de Manoxlababy
       this.mouvG = 0; // jauge de Toy Mouv (0 à 100)
       this.bugT = 0;  // commandes inversées (Erreur de Dev) : images restantes
       this.slowT = 0; // ralenti par le lait (Milky Bang) : images restantes
@@ -68,8 +69,9 @@
       this.fimbuT = 0; // assommé (Fimbu) : images restantes
       this.blindT = 0; // aveuglé (LE JETON EXISTE) : images restantes
       this.holdR = 0; // rotation quand il est tenu (Aky Lutteur)
-      this.poisonT = 0; // empoisonné (Le Pet de Trop)
+      this.poisonT = 0; // empoisonné (Pet Chargé de Yac6)
       this.hasteT = 0; // course plus rapide (Sprint Final)
+      this.golemT = 0; // changé en golem (Le Golem de Bois) : images restantes
       this.statueT = 0; // changé en figurine (Un Tour de Clé)
       this.rireT = 0; this.toileT = 0; // mort de rire, puis ligoté (Le Masque Touminesque)
       this.locked = false; // pendant le compte à rebours
@@ -145,6 +147,7 @@
       if (this.blindT > 0) this.blindT--;
       if (this.poisonT > 0) this.poisonT--;
       if (this.hasteT > 0) this.hasteT--;
+      if (this.golemT > 0 && !(this.state === 'attack' && this.move && this.move.id === 'mouv') && --this.golemT === 0) UT.finGolem(this, g);
       if (this.rireT > 0 && (--this.rireT, this.state !== 'dizzy')) this.rireT = 0;
       if (this.toileT > 0 && (--this.toileT, this.state !== 'dizzy')) this.toileT = 0;
       if (this.statueT > 0 && (--this.statueT, this.state !== 'dizzy')) this.statueT = 0;
@@ -267,7 +270,7 @@
       if (b.attack > 0) return this.startAirAttack(g);
       if ((b.dodge > 0 || this.buf.dodgeGuard > 0) && this.airDodgeOK) return this.startAirDodge(g);
       // contrôle en l'air
-      if (dx) this.vx = approach(this.vx, dx * ch.airSpeed * g.mods.speed * (this.spdMul || 1) * (this.slowT > 0 ? 0.55 : this.lourdT > 0 ? 0.7 : this.paraT > 0 ? 0.7 : 1), 3600 * DT);
+      if (dx) this.vx = approach(this.vx, dx * ch.airSpeed * g.mods.speed * (this.golemT > 0 ? 0.8 : this.spdMul || 1) * (this.slowT > 0 ? 0.55 : this.lourdT > 0 ? 0.7 : this.paraT > 0 ? 0.7 : 1), 3600 * DT);
       else this.vx = approach(this.vx, 0, 600 * DT);
       // saut variable (relâcher = saut plus court)
       if (!this.jumpHeld() && this.vy < 0 && this.airT < 14 && !this.cutJump && this.jumpedFromGround) {
@@ -328,8 +331,10 @@
     }
 
     // ---------------- Attaques ----------------
+    // changé en golem, Yac6 a d'autres attaques spéciales
+    coup(id) { return this.golemT > 0 && this.ch.golem && this.ch.golem[id] || this.moves[id]; }
     startMove(id, g) {
-      const m = this.moves[id];
+      const m = this.coup(id);
       if (!m) return;
       this.state = 'attack'; this.stateT = 0;
       this.move = m; this.moveT = 0; this.pace = 0;
@@ -383,10 +388,11 @@
     // Le coup lui-même garde son rythme, pour que sa portée et ses effets ne changent pas.
     attackLogic(g) {
       const m = this.move, n = m && m.kf ? m.kf.length : 0;
-      if (n >= 3 && /spec$/.test(m.id)) {
+      const lourd = this.golemT > 0 && m.id !== 'mouv'; // en golem, tous ses coups sont plus lents, pas seulement ses spéciales
+      if (n >= 3 && (lourd || /spec$/.test(m.id))) {
         const f = this.moveT, go = m.kf[1][0], back = m.kf[n - 2][0];
         const slow = f > 0 && (f < go - 1 || f >= back), fast = f + 2 < go || f >= back;
-        if (slow || fast) this.pace += UT.hitSpeed((this.formStats || this.ch.stats).vit) - 1;
+        if (slow || fast) this.pace += UT.hitSpeed((this.formStats || this.ch.stats).vit) / (/spec$/.test(m.id) ? 1 : UT.hitSpeed(this.ch.stats.vit)) - 1;
         if (slow && this.pace <= -1) { // image en attente
           this.pace++;
           if (m.noGrav && f >= m.noGrav[0] && f <= m.noGrav[1]) this.noGrav = true;
