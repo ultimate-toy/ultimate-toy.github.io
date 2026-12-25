@@ -66,7 +66,7 @@
         onFrame(me, g, f) {
           if (f === 1) pose(me);
           if (f !== 11) return;
-          const E = me.ecran, eclat = () => { g.fx.vfx(me, 'portail', me.x, me.y + 2, 175, { bottom: true, life: 17, op: 0.8 }); g.fx.burst(me.x, me.y - 58, me.pal.energy, 1.4); };
+          const E = me.ecran, eclat = () => { g.fx.vfx(me, 'portail', me.x, me.y + 2, 175, { bottom: true, life: 20 }); g.fx.burst(me.x, me.y - 58, me.pal.energy, 1.4); };
           if (vivant(E)) { // il ressort par le portail
             eclat();
             me.x = E.x; me.y = E.y + 60; me.px = me.x; me.py = me.y; me.vx = 0; me.vy = 0; me.grounded = false; me.trailPts = []; me.fastFall = false;
