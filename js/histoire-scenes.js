@@ -710,6 +710,8 @@
       ctx.drawImage(i, p.x - W / 2, y + r, W, h);
     }
   };
+  // la chanson que Dadil chante toute la journée dans le souvenir (à remplacer par celle du joueur)
+  const CHANSON = ['♪ LA LA LAAAA, LA LA LAAAA ! ♪', '♪ LA LA LAAAA ! ♪ Allez, avec moi, Banane !', '♪ LA LA LAAAA, LA LA LAAAA ! ♪', '♪ … la la laaa… ♪'];
   const QUAI = x => x * 1536 / 1248 * 1.15; // un pixel de l'image de la station dans le jeu
   const SCENES = {
     // ---------------- Chapitre 8 : le quai du Rond-Point du Prado ----------------
@@ -2155,7 +2157,7 @@
     },
     // ---------------- Chapitre 8 : le Crous ; Dadil lance des chariots ----------------
     crous: {
-      id: 'crous', gens: [['epicier', 470, -1, 'J\'ai proposé des tomates au grand qui crie. Il m\'a demandé si ça se faisait frire.', '>… Ça se fait frire ?', 'TOUT se fait frire, avec lui.']], heros: 'elsaho', depart: 260, images: ['8d4', '8b', '8d1', 'aubin', 'b-table', 'b-poubelle', 'b-rayonnage', '8-chariot', '8-plateaux'],
+      id: 'crous', gens: [['epicier', 470, -1, 'J\'ai proposé des tomates au grand qui crie. Il m\'a demandé si ça se faisait frire.', '>… Ça se fait frire ?', 'TOUT se fait frire, avec lui.']], heros: 'elsaho', depart: 260, images: ['8b', '8d1', 'aubin', 'b-table', 'b-poubelle', 'b-rayonnage', '8-chariot', '8-plateaux'],
       decor: Object.assign({ depart: 260, bouts: [['8b', 0, 1536], ['8b', 0, 1536, true]] }, CANEBIERE),
       caisses: [['b-poubelle', 30, 116, 104, 0, 128], ['b-table', 640, 240, 94, 0, 256]], planches: [[1280, -240, 235, 'b-rayonnage', 0.03], [1980, -240, 235, 'b-rayonnage', 0.03]],
       pieces: [[710, -145], [820, -145], [1350, -300], [1440, -300], [1720, -170], [2050, -300], [2140, -300]],
@@ -2191,10 +2193,8 @@
         yield c.dit('dadil', 'BAH LÀ ! La frite, c\'est une PATATE ! Vas-y, goûte ! Goûte ! GOÛTE, espèce de fion !');
         yield c.dit('banane', 'Oh le toy… Ça BOUGE, Dadil.');
         yield c.dit('elsaho', 'Tout est figé, et vous, vous arrivez ENCORE à vous embrouiller ?');
-        c.noir(1, 0.25); yield 18; c.image('8d4'); c.noir(0, 0.5); yield 26; // le souvenir du yaourt
-        yield c.dit('banane', 'La dernière fois, il a gueulé mon nom dans toute la file. Parce que j\'avais pris UN YAOURT.');
-        yield c.dit('dadil', 'À LA FRAISE ! FALLAIT QUE LES GENS SACHENT !');
-        c.noir(1, 0.25); yield 18; c.image('8d1'); c.noir(0, 0.4); yield 18;
+        yield c.dit('banane', 'C\'est LUI ! Déjà à l\'école, il me rendait fou. Demande-lui, pour le métro. Vas-y, demande-lui.');
+        yield c.dit('dadil', 'OH ÇA VA, LE MÉTRO ! C\'ÉTAIT UNE FOIS !');
         yield c.dit('banane', 'Mais arrête de CRIER !');
         yield c.dit('dadil', 'JE CRIE PAS ! C\'EST MA VOIX !');
         yield c.dit('banane', 'Tu vois ? C\'est ça, TOUTE LA JOURNÉE.');
@@ -2205,9 +2205,48 @@
         c.noir(1, 0.4); yield 30; c.image(null);
       }
     },
+    // ---------------- Chapitre 8 : le souvenir commence dans le métro (Dadil change de métro pour une meuf) ----------------
+    correspondance: {
+      id: 'correspondance', heros: 'banane', depart: 700, images: ['metro-station', 'habitant-5', '8d5'], larg: 1240,
+      decor: { lieu: 'velodrome', nom: 'Saint-Charles', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.8, depart: 700, bouts: [['metro-station', 0, 1536]] },
+      peint(ctx, c) { // elle n'est qu'une silhouette, comme les gens de la cantine
+        const f = c.fille, i = f && pret('habitant-5'); if (!i) return;
+        if (!this.ombre) {
+          const q = this.ombre = document.createElement('canvas'), W = q.width = i.naturalWidth, H = q.height = i.naturalHeight, x = q.getContext('2d'); x.drawImage(i, 0, 0);
+          x.clearRect(0, H * 0.41, W * 0.225, H * 0.27); x.clearRect(0, H * 0.915, W, H); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(84,138,160,.84)'; x.fillRect(0, 0, W, H); // sans la clé ni le socle
+        }
+        const h = 168 * (1 - 0.3 * f.k), w = h * this.ombre.width / this.ombre.height, y = -118 * f.k, s = f.pas ? Math.abs(Math.sin(f.pas * 0.2)) * 7 : 0;
+        ctx.save(); ctx.globalAlpha = Math.min(1, (1 - f.k) * 4); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(f.x, y + 3, 34 * (1 - 0.3 * f.k), 7, 0, 0, TAU); ctx.fill();
+        ctx.translate(f.x, y + 14 - s); if (f.dir < 0) ctx.scale(-1, 1); ctx.drawImage(this.ombre, -w / 2, -h, w, h); ctx.restore();
+      },
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(800, -220, 1180);
+        c.dadil = c.passeur('dadil', 'dadil_base', 880, -1); c.dadil.anim = ['idle', 0]; c.fille = null; c.joue(this.raconte(c), () => c.termine(false));
+      },
+      *raconte(c) {
+        const d = c.dadil, porte = QUAI(410);
+        yield 16; yield c.dit('banane', 'Tu veux savoir ? Je te raconte. C\'était un matin, avant les cours.');
+        c.noir(0, 1); yield 56;
+        yield c.dit('dadil', 'ET LÀ, LE PROF IL ME DIT… IL ME DIT…');
+        const f = c.fille = { x: 1500, dir: -1, k: 0, pas: 1 }, va = (x, n) => { const x0 = f.x; let i = 0; return () => { i++; f.x = x0 + (x - x0) * i / n; f.pas++; return i >= n; }; };
+        yield va(1060, 62); d.dir = 1; yield va(porte, 74); f.pas = 0; d.dir = -1; yield 10;
+        { let i = 0; yield () => { f.k = ++i / 40; f.pas += 0.8; return i >= 40; }; } c.fille = null;
+        yield c.dit('banane', 'Il te dit quoi ?');
+        yield c.dit('dadil', '… T\'AS VU LA MEUF ?!');
+        yield c.dit('banane', 'Non. Et ça, c\'est pas notre métro, Dadil. Le nôtre, il est en face.');
+        yield c.dit('dadil', 'BAH MAINTENANT, SI !');
+        c.vue(QUAI(480), -200, 1100, 0.6); d.anim = null; yield* c.court(d, porte, 32); c.noir(1, 0.2); yield 14; c.passeurs.splice(c.passeurs.indexOf(d), 1); c.me.facing = -1; c.image('8d5'); c.noir(0, 0.3); c.son('jump'); yield 40;
+        yield c.dit('dadil', 'ATTENDEZ-MOIII !');
+        yield c.dit('banane', 'Dadil ? … DADIL ! ON A COURS DANS DIX MINUTES !');
+        c.noir(1, 0.3); yield 20; c.image(null); c.noir(0, 0.4); c.son('klaxon'); yield 30;
+        yield c.dit('', 'Les portes se ferment.');
+        yield c.dit('banane', 'Oh le toy… Il a changé de métro. Pour une meuf. Mais c\'est une DINGUERIE.');
+        c.noir(1, 0.5); yield 34;
+      }
+    },
     // ---------------- Chapitre 8 : un souvenir, on joue Banane à l'école Sully ----------------
     sully: {
-      id: 'sully', gens: [['papi', 560, -1, 'On court pas dans les couloirs !', '>On court pas, monsieur. On marche vite.', 'Et ton copain qui crie, il marche vite aussi ?']], heros: 'banane', depart: 320, images: ['8f', '8d2', 'aubin', 's-livres', 's-chaises', 's-tables', 's-cartables', 's-casier', 's-plinth'],
+      id: 'sully', gens: [['papi', 720, -1, 'On court pas dans les couloirs !', '>On court pas, monsieur. On marche vite.', 'Et ton copain qui chante, il marche vite aussi ?']], heros: 'banane', depart: 320, images: ['8f', '8d2', '8d6', 'aubin', 's-livres', 's-chaises', 's-tables', 's-cartables', 's-casier', 's-plinth'],
       decor: Object.assign({ depart: 320, bouts: [['8f', 0, 1536], ['8f', 0, 1536, true]] }, CANEBIERE, { nom: 'L\'école Sully', sol: 0.84, fondu: 0.72 }),
       caisses: [['s-livres', 40, 112, 100, 0, 124], ['s-chaises', 174, 72, 74, 0, 82], ['s-tables', 900, 200, 102, 0, 210], ['s-cartables', 1415, 140, 84, 0, 176], ['s-casier', 1900, 236, 78, 0, 246], ['s-plinth', 2380, 156, 98, 0, 170]],
       pieces: [[1000, -165], [1485, -185], [1970, -150], [2070, -150], [2458, -170]], arrets: [760, 1300, 1780, 2280, 2900],
@@ -2216,12 +2255,23 @@
         const d = c.dadil = c.passeur('dadil', 'dadil_base', 520, 1); d.anim = ['idle', 0]; c.et = -1; c.joue(this.ouverture(c));
       },
       *ouverture(c) {
-        yield 16; yield c.dit('', 'L\'école Sully. Il y a longtemps.');
+        yield 16; yield c.dit('', 'L\'école Sully. Dadil arrive avec deux heures de retard.');
         c.noir(0, 1.2); yield 60;
-        yield c.dit('dadil', 'BANANE ! BANANE ! BANAAAANE ! À MIDI, Y A FRITES !');
-        yield c.dit('banane', 'Un homme mystérieux ne court pas, Dadil.');
-        yield c.dit('dadil', 'Y a personne dans le couloir.');
-        yield c.dit('banane', '… ATTENDS-MOI !');
+        yield c.dit('banane', 'Alors ? Tu lui as parlé, au moins ?');
+        yield c.dit('dadil', 'NON ! ELLE EST DESCENDUE À LA STATION D\'APRÈS !');
+        yield c.dit('banane', 'Et toi ?');
+        yield c.dit('dadil', 'MOI, J\'AI FINI À GÈZE.');
+        yield c.dit('banane', 'Au TERMINUS ? T\'es un grand malade.');
+        yield c.dit('dadil', 'MAIS Y AVAIT UNE MUSIQUE DANS SON CASQUE ! ELLE EST TROP BIEN ! ÉCOUTE, ÉCOUTE !');
+        yield c.dit('dadil', CHANSON[0]);
+      },
+      *maths(c) { // Dadil chante debout sur la table
+        c.noir(1, 0.3); yield 20; c.image('8d6'); c.noir(0, 0.4); yield 34;
+        yield c.dit('', '10 h. En maths.');
+        yield c.dit('dadil', CHANSON[1]);
+        yield c.dit('banane', 'C\'est bon, Dadil. J\'ai compris, elle est bien. Descends de la table.');
+        yield c.dit('dadil', 'ATTENDS, C\'EST LE REFRAIN !');
+        c.noir(1, 0.3); yield 20; c.image(null); c.noir(0, 0.4); yield 14;
       },
       marche(c) { // Dadil court devant et s'arrête pour parler
         const x = c.me.x, vu = c.vu, d = c.dadil, A = this.arrets, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } };
@@ -2231,23 +2281,24 @@
           if (!d.saut && c.caisses.some(k => k.x + k.w > d.x && k.x - d.x < 130)) d.saut = 40;
           if (d.saut > 0) { d.saut--; d.dy = -210 * Math.sin(d.saut / 40 * Math.PI); d.anim = d.saut ? ['jump', 2] : null; }
         } else { d.dy = 0; d.saut = 0; d.anim = ['idle', 0]; d.dir = x < d.x ? -1 : 1; if (x > d.x - 250 && c.et < A.length - 1) c.et++; }
-        if (x > 640) une('m1', () => c.pense('dadil', 'T\'as regardé l\'épisode, hier ?'));
-        if (x > 1130) une('m2', () => c.pense('banane', 'CHUT ! Pas si fort !'));
-        if (x > 1620) une('m3', () => c.pense('dadil', 'Moi, je l\'ai raconté à toute la classe. Même la fin, quand t\'as pleuré.'));
-        if (x > 2200) une('m4', () => c.pense('banane', 'Oh le toy. T\'as raconté QUOI ?'));
-        if (x > 2640) une('fin', () => c.joue(this.rencontre(c), () => c.termine(false)));
+        if (x > 1130) une('m2', () => c.joue(this.maths(c)));
+        if (x > 1620) une('m3', () => { c.consigne('<b>Midi</b> À la cantine'); c.pense('dadil', CHANSON[2]); });
+        if (x > 2200) une('m4', () => { c.consigne('<b>16 h</b> Toujours pas fini'); c.pense('banane', 'Il a pas arrêté. En maths. À la cantine. AUX TOILETTES, frère.'); });
+        if (x > 2640) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
       },
       *rencontre(c) {
         const d = c.dadil; d.x = Math.max(d.x, 2700); d.dy = 0; c.vue(2850, -180, 1080, 0.5); yield* c.court(d, 2960, 20); d.dir = -1; d.anim = ['idle', 0]; yield c.vers(2740); c.me.facing = 1; yield 14;
-        yield c.dit('banane', 'C\'était un SECRET !');
-        yield c.dit('dadil', 'MAIS ÇA VA ! TOUT LE MONDE A RIGOLÉ !');
-        yield c.dit('banane', 'De MOI ! Ils ont rigolé de MOI !');
+        yield c.dit('dadil', CHANSON[0]);
+        yield c.dit('banane', 'TU ME RENDS FOU, FRÈRE ! TU VEUX PAS T\'ARRÊTER ?!');
+        yield c.dit('dadil', '… Ok. C\'est bon. J\'arrête.');
+        yield 46;
+        yield c.dit('dadil', CHANSON[3]);
+        c.secoue(8); yield c.dit('banane', 'DADIIIIIL !');
         const a = c.passeur('aubin', '', 3420, -1); c.vue(2960, -180, 1160, 0.5); yield* c.court(a, 3110, 40); a.anim = ['idle', 0];
         yield c.dit('aubin', 'Qu\'est-ce qu\'il se passe, ENCORE ?');
         c.noir(1, 0.4); yield 28; c.image('8d2'); c.noir(0, 0.5); yield 44;
-        yield c.dit('dadil', 'C\'EST LUI !');
-        yield c.dit('banane', 'C\'est LUI !');
-        yield c.dit('banane', 'Il m\'a mis la honte devant toute l\'école !');
+        yield c.dit('dadil', 'C\'EST LUI ! IL AIME PAS LA MUSIQUE !');
+        yield c.dit('banane', 'C\'est LUI ! Il chante la MÊME CHANSON depuis ce matin ! Pour une meuf qu\'il a vue TROIS MINUTES !');
         yield c.dit('aubin', 'Stop, stop, stop. Réglez ça ici. Et si ça part trop loin, je vous sépare.');
         c.noir(1, 0.4); yield 30; c.image(null);
       }

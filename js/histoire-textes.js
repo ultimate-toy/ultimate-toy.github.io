@@ -869,15 +869,19 @@ UT.HISTOIRE = [
           ['banane', 'On peut aller nulle part. Au ciné, il raconte la fin. Au resto, il pique dans l\'assiette des gens. La HONTE.'],
           ['elsaho', 'Et tu manges quand même avec lui tous les jours.'],
           ['banane', '…'],
-          ['banane', 'Ouais, bah… À Sully, on était trois. Ça passait mieux.']
+          ['banane', 'Ouais, bah… À Sully, on était trois. Ça passait mieux.'],
+          ['elsaho', 'Et l\'histoire du métro, c\'était quoi ?'],
+          ['banane', 'Ah, ça… Assieds-toi.']
         ]
       },
       {
         id: 'c8c', titre: 'Un souvenir de Sully', but: 'C\'est un souvenir : joue Banane et règle la dispute.', aubin: true, joue: ['banane'], vies: 2,
-        contre: [{ c: 'dadil', niv: 2 }], lieu: '_sully', images: ['8f', 'aubin'], fond: '8f', scene: 'sully',
+        contre: [{ c: 'dadil', niv: 2 }], lieu: '_sully', images: ['8f', 'aubin'], fond: '8f', scene: ['correspondance', 'sully'],
         apres: [
           ['aubin', 'C\'est bon, vous avez fini ? Asseyez-vous, allez.'],
-          ['aubin', 'Dadil, tu peux pas raconter ses trucs à tout le monde. Ça se fait pas.'],
+          ['aubin', 'Dadil. T\'as raté deux heures de cours pour une fille qui t\'a même pas vu.'],
+          ['dadil', 'ELLE A PEUT-ÊTRE VU ! … De loin.'],
+          ['aubin', 'Et ta chanson, tu nous la gardes pour ce soir. S\'il te plaît.'],
           ['dadil', '… Ok. Désolé. Espèce de fion.'],
           ['aubin', 'Et toi, Banane, arrête de faire le mec mystérieux. On t\'a vu rigoler devant tes dessins animés. C\'est comme ça qu\'on t\'aime bien.'],
           ['banane', '… Vous le dites à personne.'],
@@ -900,7 +904,7 @@ UT.HISTOIRE = [
           ['', 'À la table d\'à côté, une figurine aux cheveux blancs. Elle était là depuis le début.'],
           ['banane', 'OH LE TOY ! AUBIN ?!', 'choc'],
           ['', 'Banane tourne la clé à l\'envers. Clac.'],
-          ['aubin', 'Vous avez fini ? Parce que j\'ai TOUT entendu, moi. Le bloc de dirt. Le yaourt. Tout.'],
+          ['aubin', 'Vous avez fini ? Parce que j\'ai TOUT entendu, moi. Le bloc de dirt. Le métro. Tout.'],
           ['banane', 'Tu nous as manqué, toi.'],
           ['aubin', 'Vous vous engueulez tous les jours, et y en a pas un qui a changé de table.'],
           ['banane', '… Commence pas.'],
@@ -929,7 +933,7 @@ UT.HISTOIRE = [
           ['dadil', 'AUBIN ?! AUBIIIIN ! T\'ÉTAIS LÀ ?! VIENS LÀ, ESPÈCE DE FION !'],
           ['aubin', 'Mon oreille, Dadil.'],
           ['aubin', 'Et maintenant, tu lui dis quoi, à Banane ?'],
-          ['dadil', '… Désolé pour le yaourt.'],
+          ['dadil', '… Désolé pour la chanson.'],
           ['banane', 'Et pour les dessins animés ?'],
           ['dadil', 'J\'AI RIEN DIT, LÀ ! J\'AI PROMIS ! … Mais demandez-moi. Allez. Demandez-moi.'],
           ['banane', 'Je regarde des dessins animés. Et je rigole. Fort. Voilà.'],
