@@ -180,29 +180,36 @@ UT.Audio = (function () {
   // ---------------- Voix des Toy Mouv ----------------
   // un fichier par Toy : assets/sons/voix-<id>.mp3. Pour en ajouter une : le fichier, puis l'id dans cette liste.
   // Fichier changé : augmenter le ?v= plus bas, sinon les téléphones gardent l'ancien un moment.
-  const VOIX = ['tkn', 'nasta'], voix = {};
-  let voixActive = null;
+  const VOIX = ['tkn', 'nasta', 'chanson'], voix = {}; // chanson : l'air que Dadil chante dans l'histoire
+  let voixActive = null, voulue = null; // voulue : une boucle demandée avant que son fichier soit arrivé
   function chargeVoix() {
     for (const id of VOIX) fetch('assets/sons/voix-' + id + '.mp3?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
-      .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; }).catch(() => { });
+      .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; if (voulue && voulue[0] === id) parle(...voulue); }).catch(() => { });
   }
-  function taisVoix() { if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
+  function taisVoix() { voulue = null; if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
   function regle(mus, bru, sec) { const t = ctx.currentTime; for (const [n, v] of [[musD, mus], [sfxD, bru]]) { n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(v, t, sec); } }
   function monte(sec) { regle(1, 1, sec / 3); }
-  function parle(id) {
-    if (!voix[id]) return;
+  // sans id : la voix se tait ; vite : plus aigu et plus rapide ; boucle : [début, fin] en secondes, elle tourne jusqu'à ce qu'on la fasse taire
+  function parle(id, p) {
+    const { vite = 1, boucle = null } = p || {};
     taisVoix();
+    if (!id) return;
+    if (!voix[id]) { if (boucle) voulue = [id, p]; return; }
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g };
-    src.buffer = voix[id]; src.connect(g); g.connect(voixG);
+    src.buffer = voix[id]; src.playbackRate.value = vite; src.connect(g); g.connect(voixG);
+    if (boucle) { src.loop = true; [src.loopStart, src.loopEnd] = boucle; regle(0, 0.8, 0.1); src.start(t); return; } // une chanson : la musique du lieu se tait
     regle(0.3, 0.5, 0.1); // le reste baisse sous la voix, mais on l'entend toujours
-    const fin = t + src.buffer.duration - 0.35; for (const n of [musD, sfxD]) n.gain.setTargetAtTime(1, fin, 0.2); // il remonte tout seul, même si le téléphone ne prévient pas de la fin
+    const fin = t + src.buffer.duration / vite - 0.35; for (const n of [musD, sfxD]) n.gain.setTargetAtTime(1, fin, 0.2); // il remonte tout seul, même si le téléphone ne prévient pas de la fin
     src.onended = () => { if (voixActive === moi) voixActive = null; };
     src.start(t);
   }
 
+  // plus ou moins fort, sans jamais la couper
+  function volVoix(v) { if (voixActive) voixActive.g.gain.setTargetAtTime(v, ctx.currentTime, 0.12); }
+
   function play(name, p) {
     if (!ctx) return;
-    if (name.startsWith('voix_')) return parle(name.slice(5));
+    if (name.startsWith('voix_')) return parle(name.slice(5), p);
     if (name === 'victory' && !p && fanfare()) return;
     if (name === 'victory' && p === 2) return; // fin triste : pas un bruit
     try { if (bruits && VRAIS[name] && VRAIS[name](p || 0)) return; sfx[name] && sfx[name](p || 0); } catch (e) { }
@@ -255,7 +262,7 @@ UT.Audio = (function () {
     'menu-2': [0.3646, 59.8994], 'combat-2': [1.8345, 109.8345], 'combat-3': [5.1272, 237.6605], 'combat-4': [0.3, 81.5308],
     'combat-5': [0.3037, 126.5259], 'combat-6': [0.339, 89.7183], 'combat-7': [0.3, 70.1182], boss: [52, 157.931062],
     'combat-8': [15.56, 160.9416], 'combat-9': [0.3, 68.8714], 'rues-3': [52.56, 109.59], // combat-8 et rues-3 : une intro, puis la boucle
-    poursuite: [0.3, 77.1], infiltration: [0.3, 64.3], boutique: [0.3, 66.5069],
+    chanson: [0.1, 15.584], poursuite: [0.3, 77.1], infiltration: [0.3, 64.3], boutique: [0.3, 66.5069],
     temple: [5.826, 101.826], toyran: [0.3, 123.7286], emotion: [27, 99, 2.1] // le piano : une intro (3e temps : départ, après le silence), puis la boucle
   };
   // plusieurs morceaux pour un même moment : chacun son tour (les combats, dans le désordre)
@@ -265,6 +272,7 @@ UT.Audio = (function () {
   }, sacs = {};
   // morceaux que le joueur peut choisir pour ses combats : [fichier, titre, style]. Les titres sont ceux des auteurs (assets/musique/CREDITS.txt)
   const CHOIX = [
+    ['chanson', 'Dadil chante', 'Chanson'], // le même fichier que dans l'histoire
     ['combat-1', 'Urban Battle', 'Combat'], ['combat-2', 'Determined Pursuit', 'Orchestre'], ['combat-3', 'QaziJamJam', 'Orchestre'], ['combat-4', 'Jazzy Battle', 'Jazz'],
     ['combat-5', 'Urban Boss', 'Combat'], ['combat-6', 'Vampire\'s Piano', 'Piano'], ['combat-7', 'Hope', 'Orchestre'], ['combat-8', 'Raspberry Jam', 'Combat'],
     ['combat-9', 'Determination', 'Animé'], ['boss', 'Boss Battle 2', 'Métal'], ['toyran', 'Boss Battle', 'Boss'], ['temple', 'Boss Koto', 'Japon'],
@@ -272,7 +280,7 @@ UT.Audio = (function () {
     ['rues-2', 'Loop Town', 'Rue'], ['menu', 'Lofi Hip Hop', 'Calme'], ['menu-2', 'Bossa Nova', 'Calme']
   ];
   const titreDe = id => { const m = CHOIX.find(c => c[0] === id); return m ? m[1] : 'Aléatoire'; };
-  const HASARD = CHOIX.slice(0, 12).map(c => c[0]); // « Aléatoire » : seulement les morceaux de combat
+  const HASARD = CHOIX.slice(1, 13).map(c => c[0]); // « Aléatoire » : seulement les morceaux de combat, sans la chanson
   let sac = [], dernier = null;
   function tire() {
     if (!sac.length) {
@@ -302,18 +310,18 @@ UT.Audio = (function () {
   function charge(f) {
     let p = bufs.get(f);
     if (!p) {
-      p = fetch('assets/musique/' + f + '.mp3').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+      p = fetch(f === 'chanson' ? 'assets/sons/voix-chanson.mp3?v=4' : 'assets/musique/' + f + '.mp3').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
         .then(b => new Promise((ok, ko) => decodeur().decodeAudioData(b, ok, ko)));
       p.catch(() => bufs.delete(f));
       bufs.set(f, p);
     }
     return p;
   }
-  function joue(buf, boucle, fondu) {
+  function joue(buf, boucle, fondu, fort = 1) {
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
     src.buffer = buf;
     if (boucle) { src.loop = true; src.loopStart = boucle[0]; src.loopEnd = Math.min(boucle[1], buf.duration); }
-    g.gain.setValueAtTime(fondu ? 0 : 1, t); if (fondu) g.gain.linearRampToValueAtTime(1, t + fondu);
+    g.gain.setValueAtTime(fondu ? 0 : fort, t); if (fondu) g.gain.linearRampToValueAtTime(fort, t + fondu);
     src.connect(g); g.connect(musG); src.start(0, boucle && boucle[2] || 0);
     return { src, g };
   }
@@ -327,7 +335,7 @@ UT.Audio = (function () {
     const moi = ++demande, f = prochain(name, true);
     charge(f).then(buf => {
       if (moi !== demande) return;
-      actif = joue(buf, BOUCLES[f], name === 'menu' || name === 'emotion' || name === 'boutique' ? 0.8 : 0.08); actif.f = f;
+      actif = joue(buf, BOUCLES[f], name === 'menu' || name === 'emotion' || name === 'boutique' ? 0.8 : 0.08, f === 'chanson' ? 0.68 : 1); actif.f = f; // la chanson est enregistrée plus fort que les autres
       for (const k of bufs.keys()) if (![f, 'victoire'].includes(k)) bufs.delete(k); // un seul long morceau en mémoire
       if (name !== 'menu') charge('victoire').catch(() => { });
     }, () => {
@@ -367,5 +375,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { CHOIX, titreDe, tire, init, resume, play, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { CHOIX, titreDe, tire, init, resume, play, volVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();

@@ -558,7 +558,7 @@
     }
     // quitter la scène, puis lancer la suite
     termine(passee) {
-      if (this.fini) return; this.fini = true; this.noir(1, 0.3); UT.Story.unband();
+      if (this.fini) return; this.fini = true; UT.Audio.play('voix_'); this.noir(1, 0.3); UT.Story.unband();
       const g = this.g, suite = this.suite;
       setTimeout(() => {
         if (UT.App.match !== g) return;
@@ -568,7 +568,7 @@
   }
 
   function nettoie() {
-    document.body.classList.remove('cine'); if (cur) cur.finFilm();
+    document.body.classList.remove('cine'); if (cur) { cur.finFilm(); UT.Audio.play('voix_'); } // on quitte en plein milieu : la chanson s'arrête aussi
     const r = document.getElementById('story-scene'); if (r) r.remove();
     cur = null;
   }
@@ -785,8 +785,9 @@
       ctx.drawImage(i, p.x - W / 2, y + r, W, h);
     }
   };
-  // la chanson que Dadil chante toute la journée dans le souvenir (à remplacer par celle du joueur)
-  const CHANSON = ['♪ LA LA LAAAA, LA LA LAAAA ! ♪', '♪ LA LA LAAAA ! ♪ Allez, avec moi, Banane !', '♪ LA LA LAAAA, LA LA LAAAA ! ♪', '♪ … la la laaa… ♪'];
+  // la chanson que Dadil chante toute la journée dans le souvenir : voix-chanson.mp3, avec ses vraies paroles et ses vrais prénoms. Elle tourne en boucle jusqu'à l'arrivée d'Aubin
+  const CHANSON = ['♪ REDA CONTRE SEYLAAAN, LE CHOC DES TITAAANS ! DANS LA POCHE DE REDA DEPUIS TROP DE TEEEMPS ! ♪', '♪ IMPOSSIBLE DE PASSER, LE CADENAS EST FERMÉÉÉ ! ♪ Allez, avec moi, Banane !', '♪ DANS LA POCHE DE REDA DEPUIS TROP DE TEEEMPS ! ♪', '♪ … le cadenas est fermé… sur chaque foulée… ♪'];
+  const BOUCLE = { boucle: [0.1, 15.584] };
   const QUAI = x => x * 1536 / 1248 * 1.15; // un pixel de l'image de la station dans le jeu
   const SCENES = {
     // ---------------- Chapitre 8 : le quai du Rond-Point du Prado ----------------
@@ -2530,7 +2531,7 @@
         yield c.dit('aicha', 'Attends… C\'est toi qui as crié « MA OUKHTY, J\'ARRIVE » ?! Toute la rame s\'est retournée !');
         yield c.dit('dadil', 'OUI ! ET J\'AI FINI AU TERMINUS ! ET LA MUSIQUE, DANS TON CASQUE, ELLE ÉTAIT TROP BIEN !');
         yield c.dit('aicha', 'Mais… j\'avais pas de casque.');
-        A('salut'); if (!c.passe) c.son('laugh');
+        A('salut'); c.son('voix_chanson', { vite: 1.6 }); // le même air, avec une voix de singe
         yield c.dit('aicha', 'C\'est LUI qui chantait.');
         c.secoue(8); ba.anim = ['hurt', 0]; yield 20;
         yield c.dit('banane', 'Tu m\'as rendu fou une journée ENTIÈRE… avec la chanson d\'un SINGE ?!');
@@ -2735,20 +2736,23 @@
         yield c.dit('banane', 'Et toi ?');
         yield c.dit('dadil', 'MOI, J\'AI FINI À GÈZE.');
         yield c.dit('banane', 'Au TERMINUS ? T\'es un grand malade.');
-        yield c.dit('dadil', 'MAIS Y AVAIT UNE MUSIQUE DANS SON CASQUE ! ELLE EST TROP BIEN ! ÉCOUTE, ÉCOUTE !');
-        yield c.dit('dadil', CHANSON[0]);
+        yield c.dit('dadil', 'MAIS Y AVAIT UNE MUSIQUE DANS SON CASQUE ! ELLE EST TROP BIEN ! J\'AI MIS MES PAROLES DESSUS ! ÉCOUTE, ÉCOUTE !');
+        this.chante(c); yield c.dit('dadil', CHANSON[0]);
       },
+      chante(c) { if (!c.chant && !c.passe) { c.chant = true; c.son('voix_chanson', BOUCLE); } }, // une seule fois : jamais coupée ni relancée par un appui
       *maths(c) { // Dadil chante debout sur la table
         c.noir(1, 0.3); yield 20; c.image('8d6'); c.noir(0, 0.4); yield 34;
         yield c.dit('', '10 h. En maths.');
         yield c.dit('dadil', CHANSON[1]);
-        yield c.dit('banane', 'C\'est bon, Dadil. J\'ai compris, elle est bien. Descends de la table.');
+        yield c.dit('banane', 'Descends de la table. Et c\'est quoi, ces paroles ?');
+        yield c.dit('dadil', 'T\'ABUSES ! C\'EST LA FOIS OÙ J\'AI POCKET UNITY, CE FION, AU FOOT EN SALLE !');
+        yield c.dit('banane', 'Il t\'a mis quatre buts, Dadil.');
         yield c.dit('dadil', 'ATTENDS, C\'EST LE REFRAIN !');
         c.noir(1, 0.3); yield 20; c.image(null); c.noir(0, 0.4); yield 14;
       },
       marche(c) { // Dadil court devant et s'arrête pour parler
         const x = c.me.x, vu = c.vu, d = c.dadil, A = this.arrets, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } };
-        if (c.et < 0) c.et = 0;
+        if (c.et < 0) c.et = 0; this.chante(c); // même si on a passé l'ouverture
         if (d.x < A[c.et]) {
           d.x += Math.min(10.5, A[c.et] - d.x); d.dir = 1; d.pas++; d.anim = null;
           if (!d.saut && c.caisses.some(k => k.x + k.w > d.x && k.x - d.x < 130)) d.saut = 40;
@@ -2764,9 +2768,10 @@
         yield c.dit('dadil', CHANSON[0]);
         yield c.dit('banane', 'TU ME RENDS FOU, FRÈRE ! TU VEUX PAS T\'ARRÊTER ?!');
         yield c.dit('dadil', '… Ok. C\'est bon. J\'arrête.');
-        yield 46;
-        yield c.dit('dadil', CHANSON[3]);
+        UT.Audio.volVoix(0.3); yield 46;
+        UT.Audio.volVoix(1); yield c.dit('dadil', CHANSON[3]);
         c.secoue(8); yield c.dit('banane', 'DADIIIIIL !');
+        UT.Audio.play('voix_'); // Aubin arrive : la chanson s'arrête net
         const a = c.passeur('aubin', '', 3420, -1); c.vue(2960, -180, 1160, 0.5); yield* c.court(a, 3110, 40); a.anim = ['idle', 0];
         yield c.dit('aubin', 'Qu\'est-ce qu\'il se passe, ENCORE ?');
         c.noir(1, 0.4); yield 28; c.image('8d2'); c.noir(0, 0.5); yield 44;

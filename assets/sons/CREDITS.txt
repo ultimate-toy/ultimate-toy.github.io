@@ -16,3 +16,4 @@ Well Done, qubodup                            https://opengameart.org/content/we
 12 Coin Sound Effects, StarNinjas             https://opengameart.org/content/12-coin-sound-effects
 
 voix-tkn.mp3 et voix-nasta.mp3 : voix enregistrées pour le jeu (pas dans la licence CC0).
+voix-chanson.mp3 : chanson fournie par le créateur du jeu (pas dans la licence CC0).

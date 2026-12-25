@@ -931,11 +931,14 @@
   }
   // Aveuglement. Si tous les joueurs de CET écran sont aveuglés : tout devient blanc, sauf un petit rond autour d'eux.
   // Si l'écran est partagé avec quelqu'un qui voit encore : la lumière cache seulement les Toys aveuglés.
-  const blindK = f => Math.min(1, ((f.chapT > 0 ? f.chapM || 110 : TZ.blind) - f.blindT + 1) / 8, f.blindT / 24);
-  function drawBlind(ctx, g) {
+  // la chéchia : noir complet tout de suite, et jusqu'au bout
+  const blindK = f => f.chapT > 0 ? Math.min(1, ((f.chapM || 110) - f.blindT + 1) / 3, f.blindT / 4) : Math.min(1, (TZ.blind - f.blindT + 1) / 8, f.blindT / 24);
+  // dernier : appel fait après les étincelles et l'arène. Le noir de la chéchia attend ce moment-là, pour que rien ne passe devant.
+  function drawBlind(ctx, g, dernier) {
     const bl = g.fighters.filter(f => f.blindT > 0 && !f.out && !(f.respawnT > 0));
     if (!bl.length) return;
-    const here = g.fighters.filter(f => f.human && !f.out && f.ctrl && f.ctrl.type !== 'net'), all = here.length > 0 && here.every(f => f.blindT > 0);
+    const here = g.fighters.filter(f => f.human && !f.out && f.ctrl && f.ctrl.type !== 'net'), all = here.length > 0 && here.every(f => f.blindT > 0), noir = all && here.every(f => f.chapT > 0);
+    if (noir !== !!dernier) return;
     // la chéchia de Dadil, enfoncée jusqu'aux yeux
     const chechia = f => {
       const S = UT.Sprites, sid = f.sprId || f.charId, fr = S.vfx('dadil', 'chechia-tete'), p = S.chars[sid] && S.pick(f), q = p && S.get(sid, p[0], p[1]); if (!fr) return;
@@ -955,7 +958,7 @@
     const X = g.cam.x - 4000, Y = g.cam.y - 4000, R = 128;
     ctx.save();
     for (const f of here) { ctx.beginPath(); ctx.rect(X, Y, 8000, 8000); ctx.arc(f.x, f.centerY, R, 0, Math.PI * 2, true); ctx.clip('evenodd'); }
-    ctx.globalAlpha = 0.95 * Math.min(...here.map(blindK)); const noir = here.every(f => f.chapT > 0); ctx.fillStyle = noir ? '#1d1d22' : '#fff7dc'; ctx.fillRect(X, Y, 8000, 8000);
+    ctx.globalAlpha = (noir ? 1 : 0.95) * Math.min(...here.map(blindK)); ctx.fillStyle = noir ? '#000' : '#fff7dc'; ctx.fillRect(X, Y, 8000, 8000);
     ctx.lineWidth = 16; for (const f of here) { ctx.beginPath(); ctx.arc(f.x, f.centerY, R, 0, 7); ctx.strokeStyle = noir ? '#3c3c44' : '#ffc21f'; ctx.stroke(); }
     ctx.restore();
     here.forEach(eyes);
@@ -1454,7 +1457,7 @@
       ctx.imageSmoothingQuality = 'high';
       for (const quoi of ['dos', 'face']) for (const l of L) { ctx.save(); ctx.translate(l.x, 0); ctx.scale(l.z, l.z); ctx.drawImage(l.im[quoi], l.im.x, l.im.y, l.im.L, l.im.H); ctx.restore(); }
     },
-    stepMinions, stepCrazy, drawFront,
+    stepMinions, stepCrazy, drawFront, drawNoir: (ctx, g) => drawBlind(ctx, g, true),
     // un étudiant ennemi est-il à portée ? (pour que les bots se défendent)
     minionNear(f, g) { return g.minions.find(m => m.k >= 0 && m.st !== 2 && foes(g, m.owner, f) && Math.abs(m.x - f.x) < 110 && Math.abs(m.y - f.y) < 90); },
     // en ligne : état compact des étudiants

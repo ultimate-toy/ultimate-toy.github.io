@@ -506,6 +506,7 @@
       }
       if (this.arn) { const T = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); UT.Arenes.voile(ctx, this, W, H); ctx.setTransform(T); }
       this.fx.draw(ctx);
+      UT.Mouv.drawNoir(ctx, this); // la chéchia sur les yeux : par-dessus tout, sauf les barres de vie
 
       if (UT.Save.data.settings.hitboxes) this.drawDebug(ctx);
 
