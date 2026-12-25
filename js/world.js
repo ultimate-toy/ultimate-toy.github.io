@@ -671,7 +671,7 @@
       proj: { ball: [2, 5.2], wave: [0, 5], foot: [3, 4.6, 'vers'], ecran: ['portail', 6.7, 'porte'] }, portail: 'portail' },
     // 0 orbe sombre, 1 croissant, 2 pics, 3 cercle au sol, 4 flamme, 5 étoile
     banane: { punch: 4, arc: 1, burst: 5, pillar: 2, ring: 3, counter: 5,
-      proj: { hole: [0, 5, 'spin'], lame: [1, 3.4, 'spin'] } },
+      proj: { hole: [0, 5, 'spin'], flaque: ['flaque', 3.6, 'flaque'] }, flaque: 'flaque', mousse: 'mousse' },
     // 0 patte dorée, 1 chien, 2 croissant doré, 3 patte au sol, 4 poussière, 5 étoiles
     branlyx: { punch: 0, arc: 2, burst: 5, pillar: 3, shock: 3,
       proj: { orb: [1, 3.4, 'bob'], wave: [4, 4.4], chien: [1, 3.6, 'galop'] } },
@@ -688,7 +688,7 @@
       proj: { bird: [1, 3.6, 'flap', 0] } },
     // 0 comète dorée, 1 explosion, 2 marque de colère, 3 croissant doré, 4 cercle violet au sol, 5 étincelle
     dadil: { punch: 5, burst: 1, arc: 3, ring: 4,
-      proj: { ball: [0, 3.3], colere: ['colere', 3.9, 'bat'], onde: [4, 4.6] } },
+      proj: { ball: [0, 3.3], onde: [4, 4.6], chechia: ['chechia-vole', 2.9, 'spin'] } },
     // 0 boule de toile, 1 fil de toile, 2 toile, 3 arc cyan, 4 explosion, 5 arc bleu
     toumi: { punch: 4, burst: 4, arc: 5,
       proj: { web: [0, 3.0], piege: [2, 4.4, 'sol'] } },
@@ -946,6 +946,7 @@
         if (mode === 'galop') { y += -Math.abs(Math.sin(this.t * 0.4)) * 9 + this.r * 0.2; o.rot = Math.sin(this.t * 0.4) * 0.12; }
         if (mode === 'bat') o.sx = o.sy = 1 + Math.sin(this.t * 0.5) * 0.14;
         if (mode === 'porte') { y += 60 - size * 0.46; o.sx = 1 + Math.sin(this.t * 0.09) * 0.04; } // posé sur le sol
+        if (mode === 'flaque') { const a = clamp(Math.min(this.t / 8, (this.life || 200) - this.t) / 1, 0, 1); return UT.Sprites.drawVfx(ctx, vf, this.x, this.y + 26, this.r * V[1], { bottom: true, sy: 0.75 + 0.05 * Math.sin(this.t * 0.12), sx: Math.min(1, 0.4 + this.t / 10), alpha: a }); }
         if (mode === 'sol') { o.sy = 0.32; y += 4; }
         if (mode === 'serpent') return this.dessineSerpent(ctx, vf, size, d);
         if (this.type === 'page') o.flip = 1;
@@ -1140,6 +1141,29 @@
       }
     }
     text(str, x, y, color, taille) { this.add({ type: 'text', x, y, vx: 0, vy: -60, life: 50, str, color, taille: taille || 34 }); }
+    // réplique d'un Toy, dans une bulle de BD qui le suit (une seule à la fois) ; k : taille
+    dit(f, str, color, k) {
+      this.list = this.list.filter(p => p.type !== 'bulle' || p.f !== f);
+      this.list.push({ type: 'bulle', f, x: 0, y: 0, t: 0, life: 54, str, color, k: k || 1 });
+    }
+    drawBulle(ctx, p) {
+      const f = p.f, t = p.t, m = UT.App && UT.App.match, cam = m && m.cam; if (!f || f.out || f.respawnT > 0) return;
+      const pop = t < 7 ? 0.4 + 0.7 * t / 7 : t < 10 ? 1.1 - (t - 7) * 0.033 : t > p.life - 6 ? (p.life - t) / 6 : 1;
+      const z = cam && cam.z || 1, T = Math.max(30, 15 * (UT.App.dpr || 1) / z) * p.k, h = T; // jamais trop petit pour être lu sur téléphone
+      ctx.font = '900 ' + T + 'px "Lilita One", "Arial Black", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(p.str).width / 2 + T * 0.8, haut = f.state === 'attack' && f.move && f.move.hausse ? f.move.hausse(f) : 0;
+      const px = f.x + f.facing * 12, py = f.y - 178 - haut * 0.8; // la pointe, juste au-dessus de son nom
+      let x = px + f.facing * w * 0.35; if (cam && m.W) { const v = Math.max(0, m.W / 2 / z - w - 12); x = Math.max(cam.x - v, Math.min(cam.x + v, x)); }
+      const y = Math.max(py - T * 0.8 - h, cam && m.H ? cam.y - m.H / 2 / z + h + 10 : -1e5), q = Math.max(-w + T, Math.min(w - T, px - x)), r = T * 0.5;
+      const forme = () => {
+        ctx.beginPath(); ctx.moveTo(-w + r, -h); ctx.lineTo(w - r, -h); ctx.quadraticCurveTo(w, -h, w, 0); ctx.quadraticCurveTo(w, h, w - r, h);
+        ctx.lineTo(q + T * 0.42, h); ctx.lineTo(px - x, py - y); ctx.lineTo(q - T * 0.42, h); ctx.lineTo(-w + r, h); ctx.quadraticCurveTo(-w, h, -w, 0); ctx.quadraticCurveTo(-w, -h, -w + r, -h); ctx.closePath();
+      };
+      ctx.save(); ctx.translate(px, py); ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop)); ctx.translate(x - px, y - py); ctx.lineJoin = 'round';
+      ctx.translate(4, 5); forme(); ctx.fillStyle = '#17121f'; ctx.fill(); ctx.translate(-4, -5);
+      forme(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = T * 0.17; ctx.strokeStyle = '#17121f'; ctx.stroke();
+      ctx.fillStyle = p.color; ctx.fillText(p.str, 0, T * 0.04); ctx.restore();
+    }
     shock(x, y, color) {
       this.add({ type: 'shock', x, y, life: 18, size: 200, color });
       this.dust(x, y, -1, 1.2); this.dust(x, y, 1, 1.2);
@@ -1159,7 +1183,12 @@
       this.add({ type: 'kofx', x, y, dx, dy, life: UT.Cosmo.DK, id: koFx.id, k: dernier ? 1 : 0.66 });
     }
     draw(ctx, layer) {
+      this.dessine(ctx);
+      for (const p of this.list) if (p.type === 'bulle') this.drawBulle(ctx, p); // les bulles restent lisibles, par-dessus tout
+    }
+    dessine(ctx) {
       for (const p of this.list) {
+        if (p.type === 'bulle') continue;
         const k = p.t / p.life;
         ctx.save();
         switch (p.type) {

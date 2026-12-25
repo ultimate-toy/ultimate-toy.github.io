@@ -68,6 +68,8 @@
       this.charmT = 0; // charmé (Dog Mouv Ultime) : images restantes
       this.fimbuT = 0; // assommé (Fimbu) : images restantes
       this.blindT = 0; // aveuglé (LE JETON EXISTE) : images restantes
+      this.chapT = 0; // aveuglé par la chéchia de Dadil
+      this.glisseT = 0; // patine dans la mousse de Banane Avion
       this.holdR = 0; // rotation quand il est tenu (Aky Lutteur)
       this.poisonT = 0; // empoisonné (Pet Chargé de Yac6)
       this.hasteT = 0; // course plus rapide (Sprint Final)
@@ -145,6 +147,8 @@
       if (this.charmT > 0) this.charmT--;
       if (this.fimbuT > 0) this.fimbuT--;
       if (this.blindT > 0) this.blindT--;
+      if (this.chapT > 0 && --this.chapT === 0) this.blindT = 0;
+      if (this.glisseT > 0) this.glisseT--;
       if (this.poisonT > 0) this.poisonT--;
       if (this.hasteT > 0) this.hasteT--;
       if (this.golemT > 0 && !(this.state === 'attack' && this.move && this.move.id === 'mouv') && --this.golemT === 0) UT.finGolem(this, g);
@@ -247,7 +251,7 @@
         this.facing = dx;
         // spdMul : bonus de vitesse d'une autre forme (Toyran transformé)
         const target = dx * ch.runSpeed * g.mods.speed * (this.spdMul || 1) * (this.slowT > 0 ? 0.45 : this.lourdT > 0 ? 0.55 : this.paraT > 0 ? 0.6 : 1) * (this.charmT > 0 ? 0.45 : 1) * (this.hasteT > 0 ? 1.35 : 1);
-        this.vx = approach(this.vx, target, 5200 * DT);
+        this.vx = approach(this.vx, target, (this.glisseT > 0 ? 900 : 5200) * DT);
         if (this.state !== 'run') { this.setState('run'); this.runT = 0; if (Math.abs(this.vx) < 100) g.fx.dust(this.x, this.y, -dx); }
         this.runT++;
       } else if (dy > 0) {
@@ -258,7 +262,7 @@
           this.dropT = 14; this.grounded = false; this.y += 3; this.setState('air');
         }
       } else {
-        this.vx = approach(this.vx, 0, 4200 * DT);
+        this.vx = approach(this.vx, 0, (this.glisseT > 0 ? 350 : 4200) * DT);
         if (this.state !== 'idle') this.setState('idle');
       }
     }
@@ -659,7 +663,7 @@
       this.invuln = 150; this.floatT = 120;
       this.jumpsLeft = this.ch.airJumps;
       this.usedUpB = false; this.usedSideB = false; this.airDodgeOK = true;
-      this.guardMeter = 100; this.bugT = 0; this.slowT = 0; this.lourdT = 0; this.paraT = 0; this.charmT = 0; this.fimbuT = 0; this.blindT = 0; this.holdR = 0; this.poisonT = 0; this.hasteT = 0; this.statueT = 0; this.rireT = 0; this.toileT = 0;
+      this.guardMeter = 100; this.bugT = 0; this.slowT = 0; this.lourdT = 0; this.paraT = 0; this.charmT = 0; this.fimbuT = 0; this.blindT = 0; this.chapT = 0; this.glisseT = 0; this.holdR = 0; this.poisonT = 0; this.hasteT = 0; this.statueT = 0; this.rireT = 0; this.toileT = 0;
       this.grabbed = null; this.grabbedBy = null;
       g.fx.ring(this.x, this.y - 50, this.pcolor, 80);
     }

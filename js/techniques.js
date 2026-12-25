@@ -118,23 +118,56 @@
         } };
     },
 
-    // Banane Avion : le croissant sombre revient dans sa main, et son contre sort de l'ombre
+    // Banane Avion : il surfe sur une éponge, et son contre sort de l'ombre
     banane(S) {
-      const ruee = S.sspec.onFrame, D = S.dspec;
-      S.sspec.hits = [H(10, 19, 52, -58, 92, 72, 10, 460, 9, 32, { fx: 'arc' })];
-      S.sspec.onFrame = function (me, g, f) {
-        ruee(me, g, f);
-        if (f === 15 && !vivant(me.lame)) {
-          me.lame = lance(me, g, 'lame', 66, -60, { vx: me.facing * 1250, r: 28, life: 130, hits: 3, every: 40, h: coup(5, 320, 5, 48), retour: { t: 22, v: 950 } });
-          UT.Audio.play('proj');
-        }
-      };
+      const D = S.dspec;
+      // L'Éponge : appui court, une petite glisse ; touche tenue, il part plus loin et plus vite (l'éponge garde sa taille) et laisse de la mousse où les ennemis dérapent
+      const GO = 10, PLEIN = 46, FIN = 76, TOT = 94, force = me => clamp((me.petK - GO) / PLEIN, 0, 1), long = me => Math.round(16 + 38 * force(me));
+      const tient = me => me.isBot ? me.petK < (me.petT || 0) : me.in.special;
+      const large = f => { const t = f.moveT; return 112 * Math.min(1, 0.35 + Math.max(t, f.petK || 0) / 9) * (t > FIN ? Math.max(0, 1 - (t - FIN) / 12) : 1); }; // taille de l'éponge
+      const derape = (a, v, g) => { v.glisseT = 80; g.fx.text('ÇA GLISSE !', v.x, v.y - 170, '#d9b3ff'); UT.Audio.play('splash'); };
+      S.sspec = { total: TOT, repos: 30, keepOnLand: true, noGrav: [0, FIN], go: GO,
+        kf: [[0, 'castWind'], [2, 'castWind'], [FIN, 'cast'], [TOT, 'idle']], hits: [],
+        pose: (t, f) => { const k = f ? force(f) : 0; return ['charge', t < 4 && (!f || f.petK < 5) ? 0 : t < GO ? 1 : t < FIN ? (k < 0.5 ? 2 + Math.floor(t / 7) % 2 : t < GO + 14 ? 4 : 5) : t < FIN + 9 ? 6 : f && f.aTouche ? 8 : 7]; },
+        hausse: f => large(f) * 0.36,
+        dessous(ctx, f, g) {
+          const S = UT.Sprites, t = f.moveT, k = force(f), L = large(f), glisse = t >= GO && t < FIN, mousse = k > 0.35 || glisse, fr = S.vfx('banane', mousse ? 'eponge-ecrasee' : 'eponge'), m = S.vfx('banane', 'mousse');
+          if (glisse && m) S.drawVfx(ctx, m, f.x - f.facing * (L * 0.5 + 34 + 26 * k), f.y - 20 - 12 * k, (74 + 84 * k) * (0.88 + 0.12 * Math.sin(t * 1.3)), { flip: f.facing });
+          if (fr && L > 6) S.drawVfx(ctx, fr, f.x + (t < GO && k > 0 ? (Math.random() - 0.5) * 3 * k : 0), f.y + 4, mousse ? L * 1.22 : L, { bottom: true, flip: f.facing, sy: (mousse ? 0.92 : 1) + (glisse ? 0.05 * Math.sin(t * 0.9) : 0) });
+        },
+        onStart(me) { me.petK = 0; me.aTouche = false; me.attC = 0; me.surfX = null; if (!me.grounded) { me.usedSideB = true; me.vy = 0; } },
+        onFrame(me, g, f) {
+          if (f < GO) {
+            me.petK++; me.vx *= 0.8;
+            const k = force(me), n = Math.floor(k * 3), av = Math.floor(clamp((me.petK - 1 - GO) / PLEIN, 0, 1) * 3);
+            if (n > av) { g.fx.ring(me.x, me.y - 20, '#c58bff', 34 + 26 * n); UT.Audio.play(n === 3 ? 'parry' : 'glou'); if (n === 3) g.shake(4); }
+            if (f >= GO - 2 && tient(me) && me.petK < GO + PLEIN + 45) me.moveT = GO - 6; // il charge encore
+            return;
+          }
+          if (f > FIN) { me.vx *= 0.86; return; }
+          const k = force(me);
+          if (f === GO) {
+            me.petT = 0; me.cd.sspec = Math.round(30 + 130 * k); me.sol = me.grounded ? me.plat : null; UT.Audio.play('dash'); UT.Audio.play('splash');
+            g.fx.vfx(me, 'mousse', me.x - me.facing * 40, me.y - 24, 90 + 90 * k, { flip: me.facing, life: 18 }); if (k > 0.25) g.fx.dit(me, 'Ça c\'est du ZK Sponge !', '#7a2fd0', k >= 1 ? 1.15 : 1);
+            const R = 48;
+            g.spawnProj({ owner: me, type: 'zone', fixe: true, ghost: true, noTrail: true, x: me.x, y: me.y - 60, vx: 0, vy: 0, r: R, life: 90, hits: 99, every: 60, color: '#c58bff', color2: '#ecd0ff', dir0: me.facing,
+              tick(q, p) { if (me.state !== 'attack' || me.move !== S.sspec || me.moveT > FIN) { p.dead = true; return; } p.x = me.x + me.facing * 30; p.y = me.y - 60; },
+              h: coup(9 + 7 * k, 360 + 240 * k, 6 + 6 * k, 42, { onHit() { me.aTouche = true; } }) });
+          }
+          const v = 860 + 900 * k, enAir = !me.sol, duree = enAir ? Math.min(long(me), 26) : long(me);
+          // il freine au bord de l'arène, contre un mur, ou quand l'élan est fini
+          const P = me.sol, bord = P && (me.facing > 0 ? P.x + P.w - me.x : me.x - P.x) < v / 60 + 30, mur = me.surfX !== null && Math.abs(me.x - me.surfX) < 2;
+          me.surfX = me.x;
+          if (f >= GO + duree || bord || (mur && f > GO + 2)) { me.moveT = enAir ? TOT - 7 : FIN; me.vx = bord ? 0 : me.facing * 260; g.fx.dust(me.x + me.facing * 30, me.y, me.facing, 1.4); return; }
+          me.vx = me.facing * v * g.mods.speed; if (enAir) me.vy = 0; me.trail = 4;
+          if (k >= 0.45 && me.grounded && (f - GO) % 12 === 5) lance(me, g, 'flaque', -70, -22, { vx: 0, r: 30, life: 200, hits: 3, every: 70, fixe: true, ghost: true, noTrail: true, color: '#a34dff', h: coup(2, 230, 0, 62, { fixed: true, noGuard: true, onHit: derape }) });
+        } };
       D.onCounter = function (me, att, g) {
         const dir = att.x >= me.x ? 1 : -1;
         g.fx.vfx(me, 'ring', me.x, me.y + 14, 190, { bottom: true, life: 22 });
         teleporte(me, g, att.x + dir * 58, att.y);
         me.facing = Math.sign(att.x - me.x) || -dir;
-        g.fx.text('DANS TON DOS !', me.x, me.y - 150, me.pal.energy2);
+        g.fx.dit(me, 'Dans ton dos !', '#7a2fd0');
         g.fx.vfx(me, 'counter', att.x, att.y - 60, 170, { life: 22 });
         g.fx.vfx(me, 'pillar', me.x, me.y + 6, 180, { bottom: true, life: 22 });
         me.startMove('counterHit', g);
@@ -144,18 +177,40 @@
       };
     },
 
-    // Dadil : son énervement te colle, rebondit sur toi et revient. Impossible de s'en débarrasser.
+    // Dadil : il t'envoie sa chéchia sur les yeux ; touche tenue, elle part plus loin, plus vite, et cache plus longtemps
     dadil(S) {
-      S.nspec.cd = 100;
-      S.nspec.onFrame = function (me, g, f) {
-        if (f === 6) pose(me);
-        if (f !== 11) return;
-        if (vivant(me.colere)) me.colere.pop(g, 0.6); // une seule à la fois
-        me.colere = lance(me, g, 'colere', 58, -66, { vx: me.facing * 700, r: 25, life: 250, noTrail: true, hits: 3, every: 34, suit: { v: 400, k: 15, pause: 26 },
-          h: coup(4.5, 230, 2, 50), finalH: coup(7, 400, 7, 45), color: '#9b5cff' });
-        g.fx.ring(me.x + me.facing * 58, me.y - 62, me.pal.energy, 40);
-        UT.Audio.play('proj');
-      };
+      const GO = 11, PLEIN = 48, TOT = 50, force = me => clamp((me.petK - GO) / PLEIN, 0, 1), tient = me => me.isBot ? me.petK < (me.petT || 0) : me.in.special;
+      const MAIN = { 2: [-53, -76], 3: [-59, -93] };
+      S.nspec = { total: TOT, repos: 40, keepOnLand: true, noGrav: [0, GO + 6], go: GO,
+        kf: [[0, 'castWind'], [2, 'castWind'], [30, 'cast'], [TOT, 'idle']], hits: [],
+        pose: (t, f) => { const k = f ? force(f) : 0; return ['charge', t < GO ? (f && f.petK >= 9 ? (k < 0.5 ? 2 : 3) : t < 4 ? 0 : 1) : t < GO + 9 ? 4 : t < 47 ? (k >= 0.6 && t < 30 && !(f.attC > 12) ? 5 : 6) : 7]; },
+        dessous(ctx, f) { // la chéchia qu'il tient, prête à partir
+          const S = UT.Sprites, k = force(f), M = f.moveT < GO && f.petK >= 9 && MAIN[k < 0.5 ? 2 : 3], fr = S.vfx('dadil', 'chechia-main'); if (!M || !fr || !S.chars.dadil.anims.charge) return;
+          const L = 41.4, h = L * fr.h / fr.w, tr = k * 3; ctx.save(); ctx.translate(f.x + f.facing * M[0] + (Math.random() - 0.5) * tr, f.y + M[1] + (Math.random() - 0.5) * tr); ctx.scale(f.facing, 1);
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fr.c, -L * 0.8, -h * 0.58, L, h); ctx.restore();
+        },
+        onStart(me, g) { me.petK = 0; me.attC = 0; pose(me); if (me.isBot && !me.petT) { const c = UT.cible(g, me, me.x, me.centerY, 1100); if (c && Math.abs(c.x - me.x) > 330) me.petT = 70; } },
+        onFrame(me, g, f) {
+          const k = force(me);
+          if (f < GO) {
+            me.petK++; me.vx *= 0.8;
+            const n = Math.floor(force(me) * 3), av = Math.floor(clamp((me.petK - 1 - GO) / PLEIN, 0, 1) * 3);
+            if (n > av) { g.fx.ring(me.x - me.facing * 74, me.y - 96, '#ffffff', 30 + 20 * n); if (n === 3) { UT.Audio.play('parry'); g.shake(5); } }
+            if (f >= GO - 2 && tient(me) && me.petK < GO + PLEIN + 45) me.moveT = GO - 6; // il prend encore son élan
+            return;
+          }
+          if (f === GO) {
+            me.petT = 0; me.cd.nspec = Math.round(80 + 130 * k); UT.Audio.play('proj');
+            if (k > 0.25) g.fx.dit(me, 'ESPÈCE DE FION !', '#d8281c', k >= 1 ? 1.2 : 1);
+            const cache = (a, v, q) => { v.blindT = v.chapT = v.chapM = Math.max(v.chapT, Math.round(40 + 130 * k)); q.fx.text('IL VOIT PLUS RIEN !', v.x, v.y - 200, '#ffffff'); if (me.chechia) me.chechia.dead = true; };
+            me.chechia = lance(me, g, 'chechia', 50, -74, { vx: me.facing * (1000 + 900 * k), r: 22, life: 120, noTrail: true, hits: 1, color: '#4a4a54', color2: '#d8d8e0',
+              h: coup(7 + 6 * k, 310 + 160 * k, 5 + 3 * k, 42, { onHit: cache }), retour: { t: 14 + 12 * k, f: 0.95 + 0.04 * k, v: 2100, k: 190, h: 112 },
+              tick(q, p) { if (me.state !== 'attack' || !me.move || me.move.id !== 'nspec') p.pop(q, 0.4); } });
+            return;
+          }
+          // il attend que sa chéchia revienne (si elle est restée sur la tête de l'ennemi, il en remet une)
+          if (f === GO + 11) me.moveT = vivant(me.chechia) && me.attC++ < 70 ? GO + 10 : 47;
+        } };
       const onde = S.dspec.onFrame;
       S.dspec.hits.forEach(h => { h.dmg = 9; });
       S.dspec.onFrame = function (me, g, f) {
@@ -175,7 +230,7 @@
         if (f !== 14 || vivant(me.chien)) return;
         me.chien = lance(me, g, 'chien', 52, -42, { vx: me.facing * 520, vy: -200, r: 27, pied: 41, life: 330, noTrail: true, sol: true, grav: 2600, hits: 3, every: 30,
           suit: { v: 600, k: 34, pause: 26 }, h: coup(4.5, 240, 2, 62), finalH: coup(7.5, 430, 7, 45),
-          retour: { t: 190, v: 640, h: 41, k: 40, f: 1, prend(o, g2) { o.cd.nspec = 0; g2.fx.text('BON CHIEN !', o.x, o.y - 150, '#ffe08a'); g2.fx.ring(o.x, o.y - 40, '#ffcf33', 50); } } });
+          retour: { t: 190, v: 640, h: 41, k: 40, f: 1, prend(o, g2) { o.cd.nspec = 0; g2.fx.dit(o, 'Bon chien !', '#c4202f'); g2.fx.ring(o.x, o.y - 40, '#ffcf33', 50); } } });
         UT.Audio.play('proj');
       };
       // les pattes frappent le sol l'une après l'autre, devant lui
@@ -243,7 +298,7 @@
           me.petT = 0; me.cd.nspec = Math.round(40 + 150 * k); me.vx = -me.facing * 260 * k;
           lance(me, g, 'ballon', 56, -46, { vx: me.facing * (820 + 1180 * k), vy: -90 + 70 * k, r: 20 + 10 * k, pied: 20 + 10 * k, life: 95, grav: 620 * (1 - k), rebond: 2, elan: 0.72, saut: 260, noTrail: true,
             h: coup(7 + 11 * k, 300 + 420 * k, 4 + 9 * k, 38 - 4 * k), color: '#ffd23f', color2: '#3eacf6' });
-          g.fx.text('POWER SHOT !', me.x, me.y - 165, fort ? '#ff4a2e' : k > 0.4 ? '#ffd23f' : '#ffffff', fort ? 62 : k > 0.4 ? 46 : 34);
+          g.fx.dit(me, fort ? 'POWER SHOT !!!' : 'Power shot !', fort ? '#d8281c' : '#1b6fc4', fort ? 1.35 : k > 0.4 ? 1.15 : 1);
           g.fx.vfx(me, 'burst', me.x + me.facing * 58, me.y - 46, 80 + 130 * k, { life: 16 });
           g.shake(2 + 14 * k); if (fort) g.flash = 4;
           UT.Audio.play('hit', 0.2 + 0.8 * k); UT.Audio.play(k > 0.4 ? 'beam' : 'proj');
@@ -259,7 +314,7 @@
         const dir = att.x >= me.x ? 1 : -1;
         me.facing = dir; me.pal && g.fx.vfx(me, 'ring', me.x, me.y - 60, 170, { life: 18 });
         teleporte(me, g, att.x - dir * 52, att.y);
-        g.fx.text('JAMAIS PERDU !', me.x, me.y - 150, '#ffd23f');
+        g.fx.dit(me, 'Jamais perdu !', '#1b6fc4');
         g.fx.vfx(me, 'counter', att.x, att.y - 60, 160 + me.damage * 0.4, { life: 22 });
         me.startMove('counterHit', g);
         me.intangible = 26;
@@ -487,8 +542,8 @@
   const INFO = {
     elsaho: { sspec: 'le ballon rebondit partout', dspec: 'pose un portail, puis refais-la pour t\'y téléporter' },
     nasta: { nspec: 'rebondit et ralentit', sspec: 'surgit dans le dos de l\'ennemi' },
-    banane: { nspec: 'attire l\'ennemi', sspec: 'le croissant revient', dspec: 'contre : surgit dans son dos' },
-    dadil: { nspec: 'te suit et ne te lâche plus', dspec: 'deux ondes partent au sol' },
+    banane: { nspec: 'attire l\'ennemi', sspec: 'garde la touche enfoncée : il file plus loin, plus vite, et sa mousse fait déraper', dspec: 'contre : surgit dans son dos' },
+    dadil: { nspec: 'garde la touche enfoncée : sa chéchia part plus loin, plus vite, et cache les yeux plus longtemps', dspec: 'deux ondes partent au sol' },
     branlyx: { nspec: 'le chiot court après l\'ennemi, puis revient', dspec: 'les pattes avancent au sol' },
     mtn: { nspec: 'les pigeons font demi-tour', dspec: 'quatre pigeons tournent autour de lui' },
     yohan: { nspec: 'garde la touche enfoncée : le tir devient surpuissant', sspec: 'rebondit sur sa cible', dspec: 'contre : plus il perd, plus ça fait mal' },
@@ -531,7 +586,8 @@
         if (t.state === 'dizzy' && ax > 90 && ax < 240 && ay < 60) return 'sspec';
         if (pret(me, 'dspec') && t.grounded && ax > 110 && ax < 430 && r < 0.02 * k) return 'dspec';
         return pret(me, 'nspec') && ax > 170 && r < 0.02 * k ? 'nspec' : null;
-      case 'dadil': return pret(me, 'nspec') && !vivant(me.colere) && ax > 130 && r < 0.03 * k ? 'nspec' : null;
+      case 'dadil': if (!pret(me, 'nspec') || ax < 150 || ay > 90 || r > 0.012 * k) return null; me.petT = ax > 300 && Math.random() < 0.75 ? 70 : Math.random() * 14; return 'nspec';
+      case 'banane': if (!pret(me, 'sspec') || !me.grounded || ax < 150 || ay > 60 || r > 0.012 * k) return null; me.petT = ax > 280 ? 24 + Math.random() * 40 : Math.random() * 24; return 'sspec';
       case 'branlyx': return pret(me, 'nspec') && !vivant(me.chien) && ax > 150 && r < 0.03 * k ? 'nspec' : null;
     }
     return null;

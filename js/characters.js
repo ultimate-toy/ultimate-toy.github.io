@@ -626,7 +626,7 @@
           const dir = att.x >= me.x ? 1 : -1;
           me.facing = dir;
           me.x = att.x - dir * 50;
-          g.fx.text('OBJECTION !', me.x, me.y - 150, me.pal.energy2);
+          g.fx.dit(me, 'Objection !', '#c4202f');
           g.fx.burst(att.x, att.y - 60, me.pal.energy, 2);
           g.fx.vfx(me, 'counter', att.x, att.y - 60, 160, { life: 22 });
           me.startMove('counterHit', g);
@@ -765,7 +765,7 @@
       id: 'banane', name: 'Banane Avion', title: 'ZKN', style: 'dark',
       img: 'assets/Toy/banane avion/banane.webp',
       desc: 'Sous ses airs d\'homme mûr se cache le plus grand gamin de tous les Toys. En public, il adore jouer les mystérieux… mais une fois les regards détournés, il finit toujours par révéler son vrai visage.',
-      specials: { nspec: 'Orbe Sombre', sspec: 'Entaille Violette', uspec: 'Croissant Sombre', dspec: 'Flammes Abyssales' },
+      specials: { nspec: 'Orbe Sombre', sspec: 'L\'Éponge', uspec: 'Croissant Sombre', dspec: 'Flammes Abyssales' },
       bars: { force: 5, vitesse: 2, defense: 4, saut: 2 },
       weight: 116, runSpeed: 520, airSpeed: 440, jumpV: 1050, airJumpV: 950, gravity: 2650, maxFall: 1050, fastFall: 1650,
       airJumps: 1, dmgMul: 1.15, kbMul: 1.05, w: 48, h: 114,
@@ -780,7 +780,7 @@
       id: 'dadil', name: 'Dadil', title: 'Bug Dadil', style: 'kicker',
       img: 'assets/Toy/dadil/dadil-planche-complete.webp',
       desc: 'Le Toy le plus insupportable de tout le Toyverse. On raconte qu\'aucun Toy n\'a jamais réussi à le supporter : mieux vaut tout perdre que de passer une journée à ses côtés.',
-      specials: { nspec: 'Étincelles Violettes', sspec: 'Paume Dorée', uspec: 'Arc Montant', dspec: 'Onde au Sol' },
+      specials: { nspec: 'La Chéchia', sspec: 'Paume Dorée', uspec: 'Arc Montant', dspec: 'Onde au Sol' },
       bars: { force: 3, vitesse: 4, defense: 2, saut: 4 },
       weight: 94, runSpeed: 600, airSpeed: 495, jumpV: 1100, airJumpV: 1010, gravity: 2720, maxFall: 1080, fastFall: 1780,
       airJumps: 1, dmgMul: 0.97, kbMul: 1, w: 44, h: 114,
@@ -1033,7 +1033,7 @@
     yac6_golem: { pv: 95, vit: 30, atk: 110, def: 115, atkSpe: 110, defSpe: 115 } }; // Yac6 en golem de bois (son Toy Mouv, 20 s) : costaud mais très lent
   // Équilibrage fin, mesuré sur des matchs de bots (25/12, après les nouvelles attaques et le saut unique en l'air) : dégâts donnés × eq, dégâts reçus ÷ eq. 1 = neutre. [donnés, reçus] pour régler les deux à part.
   // À refaire si on change les stats ou la vitesse des coups.
-  UT.EQ = { banane: 0.96, yac6: [1.1, 0.93], elsaho: 1.07, ngako: 1.04, mtn: 0.89, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.03, yohan: 1.03, bena: 1, tkn: 0.96 };
+  UT.EQ = { banane: 0.96, yac6: [1.1, 0.93], elsaho: 1.07, ngako: 1.04, mtn: 0.89, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.18, yohan: 1.03, bena: 1, tkn: 0.96 };
   UT.eq = (id, i) => { const e = UT.EQ[id] || 1; return e.length ? e[i] : e; };
   const HP_BASE = 150;
   UT.STAT_KEYS = [['pv', 'PV'], ['vit', 'Vitesse'], ['atk', 'Attaque'], ['def', 'Défense'], ['atkSpe', 'Attaque Spé'], ['defSpe', 'Défense Spé']];

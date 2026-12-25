@@ -174,7 +174,7 @@
       if (!f.infinite) f.stocks--;
       f.x = 0; f.y = -3000; f.vx = 0; f.vy = 0; f.move = null; f.state = 'air';
       if (f.golemT > 0) UT.finGolem(f);
-      f.trailPts = []; f.bugT = 0; f.slowT = 0; f.paraT = 0; f.charmT = 0; f.fimbuT = 0; f.blindT = 0; f.poisonT = 0; f.hasteT = 0; f.statueT = 0; f.rireT = 0; f.toileT = 0;
+      f.trailPts = []; f.bugT = 0; f.slowT = 0; f.paraT = 0; f.charmT = 0; f.fimbuT = 0; f.blindT = 0; f.chapT = 0; f.glisseT = 0; f.poisonT = 0; f.hasteT = 0; f.statueT = 0; f.rireT = 0; f.toileT = 0;
       f.combo = 0;
       if (!f.infinite && f.stocks <= 0) {
         f.out = true;
@@ -504,6 +504,8 @@
       if (UT.Mouv.ready(f)) ctx.drawImage(halo('#ffd23f'), f.x - 130, f.y - 190, 260, 260); // jauge pleine
       ctx.drawImage(halo(f.pcolor), f.x - 95, f.y - 155, 190, 190);
       const o = { x: f.x + ox, y: f.y, facing: f.facing, pose: f.pose, pal: f.pal, vy: f.vy, expr: f.expr, blink: f.blinkT < 8, glow, alpha, sqx, sqy };
+      const coup = f.state === 'attack' && f.move;
+      if (coup && coup.dessous) coup.dessous(ctx, f, this); // ce que le coup dessine derrière lui (éponge, chéchia tenue)
       if (useSpr) {
         const pk = SP.pick(f), fr = SP.get(sid, pk[0], pk[1]);
         let sx = sqx, sy = sqy, dx = 0, dy = 0, lean = 0, pop = 0;
@@ -533,7 +535,7 @@
           if (!em && f._sprFr && f._sprKey && f._sprKey.replace(/\d+$/, '') !== pk[0]) { f._sprPrev = f._sprFr; f._sprPrevT = this.frame; }
           f._sprKey = key; f._sprFr = fr;
         }
-        const so = { x: o.x + dx, y: o.y + dy + (st === 'down' ? 4 : 0) - (f.rireT > 0 ? Math.abs(Math.sin(t * 0.45)) * 9 : 0), facing: f.facing * (em && em.flip || 1), rot: f.pose.rot + (em && em.rot || 0) + (st === 'grabbed' ? f.holdR || 0 : 0) + (f.rireT > 0 ? Math.sin(t * 0.45) * 11 : 0), lean, alpha, sqx: sx, sqy: sy, skin: f.skinId };
+        const so = { x: o.x + dx, y: o.y + dy - (coup && coup.hausse ? coup.hausse(f) : 0) + (st === 'down' ? 4 : 0) - (f.rireT > 0 ? Math.abs(Math.sin(t * 0.45)) * 9 : 0), facing: f.facing * (em && em.flip || 1), rot: f.pose.rot + (em && em.rot || 0) + (st === 'grabbed' ? f.holdR || 0 : 0) + (f.rireT > 0 ? Math.sin(t * 0.45) * 11 : 0), lean, alpha, sqx: sx, sqy: sy, skin: f.skinId };
         if (glow) {
           const gg = ctx.createRadialGradient(f.x + f.facing * 30, f.y - 60, 4, f.x + f.facing * 30, f.y - 60, 80);
           gg.addColorStop(0, f.pal.energy + '66'); gg.addColorStop(1, f.pal.energy + '00');
@@ -541,7 +543,7 @@
         }
         // traînée d'énergie derrière le coup (effet de vitesse)
         if (pop > 0) {
-          const prevPk = SP.moveFrame(f.move, f.moveT, mp.i - 1, sid), pfr = SP.get(sid, prevPk[0], prevPk[1]);
+          const prevPk = SP.moveFrame(f.move, f.moveT, mp.i - 1, sid, f), pfr = SP.get(sid, prevPk[0], prevPk[1]);
           SP.draw(ctx, sid, pfr, Object.assign({}, so, { x: so.x - f.facing * 10, tint: f.pal.energy, alpha: alpha * 0.35 * pop }));
           SP.draw(ctx, sid, fr, Object.assign({}, so, { x: so.x - f.facing * 22 * pop, tint: f.pal.energy2 || f.pal.energy, alpha: alpha * 0.3 * pop }));
         }
@@ -590,7 +592,7 @@
       }
       if (this.cfg.scene || (f.state === 'taunt' && f.stateT > 4)) return; // emote, couloir ou cinématique : pas d'étiquette
       // indicateur joueur
-      const iy = f.y - f.ch.h - 40 + (f.state === 'crouch' ? 25 : 0);
+      const iy = f.y - f.ch.h - 40 + (f.state === 'crouch' ? 25 : 0) - (f.state === 'attack' && f.move && f.move.hausse ? f.move.hausse(f) * 0.8 : 0);
       ctx.fillStyle = f.pcolor; ctx.strokeStyle = UT.Draw.OUT; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(f.x - 10, iy - 12); ctx.lineTo(f.x + 10, iy - 12); ctx.lineTo(f.x, iy); ctx.closePath(); ctx.fill(); ctx.stroke();
       UT.Draw.texte(ctx, f.label, f.x, iy - 18, 18, f.pcolor, { trait: 5, net: 36, pour: 18, bas: true });

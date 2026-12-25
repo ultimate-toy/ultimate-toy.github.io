@@ -924,14 +924,21 @@
   }
   // Aveuglement. Si tous les joueurs de CET écran sont aveuglés : tout devient blanc, sauf un petit rond autour d'eux.
   // Si l'écran est partagé avec quelqu'un qui voit encore : la lumière cache seulement les Toys aveuglés.
-  const blindK = f => Math.min(1, (TZ.blind - f.blindT + 1) / 8, f.blindT / 24);
+  const blindK = f => Math.min(1, ((f.chapT > 0 ? f.chapM || 110 : TZ.blind) - f.blindT + 1) / 8, f.blindT / 24);
   function drawBlind(ctx, g) {
     const bl = g.fighters.filter(f => f.blindT > 0 && !f.out && !(f.respawnT > 0));
     if (!bl.length) return;
     const here = g.fighters.filter(f => f.human && !f.out && f.ctrl && f.ctrl.type !== 'net'), all = here.length > 0 && here.every(f => f.blindT > 0);
-    const eyes = f => { const fr = M.fx('tyzus', 3); if (fr) UT.Sprites.drawVfx(ctx, fr, f.x, f.y - 100 + Math.sin(g.frame * 0.12 + f.id) * 3, 132, { rot: Math.sin(g.frame * 0.08 + f.id) * 0.12, alpha: Math.min(1, f.blindT / 16) }); };
+    // la chéchia de Dadil, enfoncée jusqu'aux yeux
+    const chechia = f => {
+      const S = UT.Sprites, sid = f.sprId || f.charId, fr = S.vfx('dadil', 'chechia-tete'), p = S.chars[sid] && S.pick(f), q = p && S.get(sid, p[0], p[1]); if (!fr) return;
+      const h = q ? Math.min(165, q.ay * S.chars[sid].scale * (q.ds || 1)) : 140, e = Math.min(1, 0.6 + ((f.chapM || 110) - f.blindT) / 14);
+      ctx.save(); ctx.globalAlpha *= Math.min(1, f.blindT / 8); S.drawVfx(ctx, fr, f.x + f.facing * 4 + Math.sin(g.frame * 0.25) * 2, f.y - h * 0.5, 94 * (1.25 - e * 0.25), { bottom: true, rot: Math.sin(g.frame * 0.13) * 0.05 }); ctx.restore();
+    };
+    const eyes = f => { if (f.chapT > 0) return chechia(f); const fr = M.fx('tyzus', 3); if (fr) UT.Sprites.drawVfx(ctx, fr, f.x, f.y - 100 + Math.sin(g.frame * 0.12 + f.id) * 3, 132, { rot: Math.sin(g.frame * 0.08 + f.id) * 0.12, alpha: Math.min(1, f.blindT / 16) }); };
     if (!all) {
       for (const f of bl) {
+        if (f.chapT > 0) { chechia(f); continue; }
         const a = blindK(f), q = ctx.createRadialGradient(f.x, f.centerY, 30, f.x, f.centerY, 135);
         q.addColorStop(0, 'rgba(255,247,214,' + 0.8 * a + ')'); q.addColorStop(0.6, 'rgba(255,240,180,' + 0.6 * a + ')'); q.addColorStop(1, 'rgba(255,232,150,0)');
         ctx.fillStyle = q; ctx.fillRect(f.x - 140, f.centerY - 140, 280, 280); eyes(f);
@@ -941,8 +948,8 @@
     const X = g.cam.x - 4000, Y = g.cam.y - 4000, R = 128;
     ctx.save();
     for (const f of here) { ctx.beginPath(); ctx.rect(X, Y, 8000, 8000); ctx.arc(f.x, f.centerY, R, 0, Math.PI * 2, true); ctx.clip('evenodd'); }
-    ctx.globalAlpha = 0.95 * Math.min(...here.map(blindK)); ctx.fillStyle = '#fff7dc'; ctx.fillRect(X, Y, 8000, 8000);
-    ctx.lineWidth = 16; for (const f of here) { ctx.beginPath(); ctx.arc(f.x, f.centerY, R, 0, 7); ctx.strokeStyle = '#ffc21f'; ctx.stroke(); }
+    ctx.globalAlpha = 0.95 * Math.min(...here.map(blindK)); const noir = here.every(f => f.chapT > 0); ctx.fillStyle = noir ? '#1d1d22' : '#fff7dc'; ctx.fillRect(X, Y, 8000, 8000);
+    ctx.lineWidth = 16; for (const f of here) { ctx.beginPath(); ctx.arc(f.x, f.centerY, R, 0, 7); ctx.strokeStyle = noir ? '#3c3c44' : '#ffc21f'; ctx.stroke(); }
     ctx.restore();
     here.forEach(eyes);
   }
@@ -1473,6 +1480,7 @@
         put();
       }).catch(e => console.warn('Toy Mouv de ' + sid + ' : poses introuvables', e));
       if (D.forme) UT.Sprites.chargeForme(...D.forme); // le golem de Yac6
+      if (UT.Sprites.PLUS[id]) UT.Sprites.chargePlus(id); // poses de son coup chargé
       poses(id, D.pre, D.px);
       if (D.form) { poses(D.form.id, D.form.pre, D.form.px); s.pic = new Image(); s.pic.src = UT.FORMS[D.form.id].splash; }
     },
@@ -1531,6 +1539,7 @@
           const fr = M.fx('nasta', 3);
           if (fr) UT.Sprites.drawVfx(ctx, fr, f.x, f.y - 8, 170, { sy: 0.5, alpha: Math.min(1, f.slowT / 20) });
         }
+        if (f.glisseT > 0 && f.grounded) { const fr = UT.Sprites.vfx('banane', 'flaque'); if (fr) UT.Sprites.drawVfx(ctx, fr, f.x, f.y + 8, 120, { bottom: true, sy: 0.7, alpha: Math.min(1, f.glisseT / 16) }); } // il patine dans la mousse
         if (f.hasteT > 0) track(ctx, f, g);
         // figurine : elle est posée sur son socle
         if (f.statueT > 0) { const fr = M.fx('toyran', 3); if (fr) UT.Sprites.drawVfx(ctx, fr, f.x, f.y + 9, 150); }
