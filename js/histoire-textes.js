@@ -47,7 +47,7 @@ UT.HISTOIRE = [
         ]
       },
       {
-        id: 'p3', titre: 'Erreur Fatale', but: 'Ta jauge est pleine : lance ton Toy Mouv !', tuto: 'mouv', equipes: true, joue: ['elsaho'], vies: 2, jauge: true,
+        id: 'p3', titre: 'Erreur de Dev', but: 'Ta jauge est pleine : lance ton Toy Mouv !', tuto: 'mouv', equipes: true, joue: ['elsaho'], vies: 2, jauge: true,
         contre: [{ c: 'toumi', copie: true, niv: 1 }, { c: 'ngako', copie: true, niv: 1 }],
         avant: [
           ['copie:toumi', 'CIBLE. TROUVÉE.'],
@@ -57,7 +57,7 @@ UT.HISTOIRE = [
           ['elsaho', 'Je me souviens. Ce truc-là, c\'est moi qui l\'ai écrit.', 'choc']
         ],
         apres: [
-          ['elsaho', '« Erreur Fatale ». Comment je peux connaître le code de ce monde ?'],
+          ['elsaho', '« Erreur de Dev ». Comment je peux connaître le code de ce monde ?'],
           ['', 'Personne ne répond. Mais tout en haut de la ville, à Notre-Dame de la Garde, une lumière turquoise vient de s\'allumer.'],
           ['toyran', 'Tiens, tiens. Le premier homme est debout.'],
           ['toyran', 'Laissez-le marcher. Je veux qu\'il voie ce que sa ville est devenue.'],

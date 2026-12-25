@@ -20,11 +20,11 @@
   // hasard stable (même résultat pour la même graine) : les carrés du décor ne dansent pas à chaque image
   const rnd = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 
-  // ---------------- Elsaho : Erreur Fatale ----------------
+  // ---------------- Elsaho : Erreur de Dev ----------------
   // rayon de code géant ; les ennemis touchés ont leurs commandes inversées ; le décor « bugue »
   const EF = { beam: 34, full: 42, end: 98, total: 118, len: 1150, hx: 96, hy: -96 };
   const elsaho = {
-    name: 'Erreur Fatale',
+    name: 'Erreur de Dev',
     desc: 'Rayon de code géant. Les ennemis touchés ont leurs commandes inversées pendant 3 secondes.',
     dir: 'assets/Toy/Elsaho/planches/', pre: 'elsaho',
     // couleurs du nom au lancement : haut et bas des lettres, contour, bande, rayures

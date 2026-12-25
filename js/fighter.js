@@ -61,7 +61,7 @@
       this.place = 0;
       this.stats = { kos: 0, falls: 0, dmgDealt: 0, dmgTaken: 0 };
       this.mouvG = 0; // jauge de Toy Mouv (0 à 100)
-      this.bugT = 0;  // commandes inversées (Erreur Fatale) : images restantes
+      this.bugT = 0;  // commandes inversées (Erreur de Dev) : images restantes
       this.slowT = 0; // ralenti par le lait (Milky Bang) : images restantes
       this.paraT = 0; // parasité (Parasite Mouv) : images restantes
       this.charmT = 0; // charmé (Dog Mouv Ultime) : images restantes

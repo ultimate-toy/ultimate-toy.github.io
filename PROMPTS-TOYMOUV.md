@@ -17,7 +17,7 @@ Commence par **un seul Toy**. On le teste dans le jeu, et on corrige les prompts
 
 | Toy | Toy Mouv | Effet sur l'ennemi | Effet sur le terrain |
 |---|---|---|---|
-| Elsaho | **Erreur Fatale** | Commandes inversées pendant 3 s | Le décor bugue (carrés de pixels) pendant l'attaque |
+| Elsaho | **Erreur de Dev** | Commandes inversées pendant 3 s | Le décor bugue (carrés de pixels) pendant l'attaque |
 | Nasta | **Milky Bang** | Ralentis pendant 4 s | Aucun |
 | Banane Avion | **La Sully Squad** | Attaqué par 6 anciens de Sully (très peu de PV, ils partent au bout de 10 s) | Portail d'ombre ouvert pendant l'invocation |
 | Dadil | **Parasite Mouv** | Sonnés 1 s, puis ralentis avec de petits dégâts réguliers | Tout le terrain devient fou pendant 6 s : il tangue, se déforme et change de couleur |
@@ -43,7 +43,7 @@ Noms et idées validés le 22/12/2026. Les durées et les dégâts se règlent e
 
 ---
 
-## Elsaho : Erreur Fatale
+## Elsaho : Erreur de Dev
 
 Il pirate le Toyverse : un mur d'écrans de code s'ouvre derrière lui et tire un rayon géant.
 
@@ -52,7 +52,7 @@ Il pirate le Toyverse : un mur d'écrans de code s'ouvre derrière lui et tire u
 ```
 Planche de sprites pour "Ultimate Toy", un jeu de combat 2D. Personnage : celui de la planche jointe (c'est le même personnage dessiné plusieurs fois). Garde EXACTEMENT son visage, sa coiffure, ses habits, ses couleurs et surtout ses proportions chibi : grosse tête, petit corps trapu. Ne recopie pas ses poses : dessine les nouvelles poses ci-dessous.
 
-Animation : son attaque ultime "Erreur Fatale", en 6 images qui s'enchaînent.
+Animation : son attaque ultime "Erreur de Dev", en 6 images qui s'enchaînent.
 
 Format : image paysage 1536 x 1024. Grille invisible de 3 colonnes x 2 lignes, soit 6 cases carrées de 512 x 512, lues de gauche à droite, ligne du haut puis ligne du bas.
 
@@ -80,7 +80,7 @@ Fond : transparent (PNG). Si ce n'est pas possible : fond uni magenta pur #FF00F
 **Message 2, les effets.** Joins `assets/Toy/Elsaho/planches/elsaho-fx.webp`. Enregistre sous `elsaho-toymouv-fx.png`.
 
 ```
-Planche d'effets spéciaux pour "Ultimate Toy", un jeu de combat 2D. Ce sont les effets de l'attaque ultime "Erreur Fatale". L'image jointe montre le style à suivre. Ne dessine PAS le personnage : seulement les effets.
+Planche d'effets spéciaux pour "Ultimate Toy", un jeu de combat 2D. Ce sont les effets de l'attaque ultime "Erreur de Dev". L'image jointe montre le style à suivre. Ne dessine PAS le personnage : seulement les effets.
 
 Format : image paysage 1536 x 1024. Grille invisible de 2 colonnes x 2 lignes, soit 4 grandes cases de 768 x 512.
 
