@@ -310,12 +310,12 @@
   }
 
   // ---------------- Dadil : Parasite Mouv ----------------
-  // une onde infecte toute l'arène : le terrain délire 6 s. Les ennemis touchés sont sonnés 1 s,
+  // une onde infecte toute l'arène : le terrain délire 6 s. Les ennemis touchés sont sonnés 1 s, jouent à l'envers 3 s,
   // puis ralentis et grignotés par un parasite. Dadil, lui, n'est pas gêné.
-  const PM = { go: 42, total: 94, life: 360, daze: 60, tick: 72, dmg: 3 };
+  const PM = { go: 42, total: 94, life: 360, daze: 60, inverse: 180, tick: 72, dmg: 2.4 };
   const dadil = {
     name: 'Parasite Mouv',
-    desc: 'Le terrain devient fou pendant 6 secondes. Les ennemis touchés sont sonnés 1 seconde, puis ralentis et grignotés par un parasite.',
+    desc: 'Le terrain devient fou pendant 6 secondes. Les ennemis touchés sont sonnés 1 seconde, puis ralentis et grignotés par un parasite, avec les commandes inversées pendant 3 secondes.',
     dir: 'assets/Toy/dadil/planches/', pre: 'dadil', cutFx: 1,
     col: ['#fff27a', '#ffb800', '#5b12b8', '#2c0a5e', '#7a1fd6'],
     deco(ctx, L, t, fs) { // des parasites sautillent sur les lettres
@@ -333,7 +333,7 @@
       kf: [[0, 'castWind'], [PM.go, 'cast'], [78, 'cast'], [PM.total, 'idle']],
       vel: [{ f: [1, 10], vx: 0, vy: -230 }, { f: [11, 78], vx: 0, vy: 0 }],
       frame: f => f < 12 ? 0 : f < 26 ? 1 : f < PM.go ? 2 : f < 82 ? 3 + (Math.floor(f / 8) % 2) : 5,
-      hits: [H(PM.go, PM.go + 6, 0, -300, 6000, 3000, 8, 0, 0, 0, { fixed: true, away: true, tag: 1, onHit: infect })],
+      hits: [H(PM.go, PM.go + 6, 0, -300, 6000, 3000, 6, 0, 0, 0, { fixed: true, away: true, tag: 1, onHit: infect })],
       onFrame(me, g, f) {
         if (f === 26) UT.Audio.play('special');
         if (f !== PM.go) return;
@@ -348,8 +348,9 @@
   };
   function infect(a, v, g) {
     v.paraT = PM.life; v.paraBy = a; v.dizzyT = PM.daze; v.vx = 0;
+    v.bugT = PM.daze + PM.inverse; // il a d'abord la seconde où il est sonné, puis 3 s de commandes à l'envers
     v.setState('dizzy');
-    g.fx.text('PARASITÉ !', v.x, v.y - 190, '#ffd23f');
+    g.fx.text('PARASITÉ !', v.x, v.y - 232, '#ffd23f'); g.fx.text('COMMANDES INVERSÉES !', v.x, v.y - 190, '#e2a6ff');
   }
   // à chaque image : le parasite grignote ses victimes
   function stepCrazy(g) {
@@ -587,13 +588,13 @@
     proj(ctx, p) {
       if (p.wave !== 2) {
         spikes(ctx, p.x, p.y - 130, 1);
-        bellingham(ctx, p.x, p.y, 500, p.dir, false, p.t);
+        bellingham(ctx, p.x, p.y, 460, p.dir, false, p.t);
       } else {
         const k = clamp(p.t / 6, 0, 1), out = clamp((p.life - p.t) / 10, 0, 1);
         const ex = M.fx('mtn', 2); // l'explosion derrière lui, pour qu'on le voie bien
         ctx.save(); ctx.globalAlpha = out;
-        if (ex) UT.Sprites.drawVfx(ctx, ex, p.x, p.y + 158, 860 * (0.55 + 0.45 * k), { bottom: true });
-        bellingham(ctx, p.x, p.y + 142 - (1 - out) * 90, 620 * (1.16 - 0.16 * k), p.dir, true);
+        if (ex) UT.Sprites.drawVfx(ctx, ex, p.x, p.y - 40, 960 * (0.55 + 0.45 * k));
+        bellingham(ctx, p.x, p.y + 142 - (1 - out) * 90, 500 * (1.16 - 0.16 * k), p.dir, true);
         ctx.restore();
         feathers(ctx, p.x, p.y, p.t / 40, 5, 330, 22);
       }
@@ -1439,7 +1440,15 @@
     if (best) for (const g of best.q[1].S) g.n += best.q[0].S.length; return (D._lig = best ? best.q : [seul]);
   }
   const M = UT.Mouv = {
-    MAX, DEF, stepMinions, stepCrazy, drawFront,
+    MAX, DEF, CUT_T, lettres: id => coulLettres(id, DEF[id]),
+    // un nom en lettres du logo, centré : les lettres tombent une à une (t : images écoulées)
+    mot(ctx, txt, pal, W, H, t, pas) {
+      const LT = UT.Lettres, T = LT.mesure(txt), u = Math.min(H, W / T.w * 100) / 100, L = [];
+      for (const q of T.S) { const k = clamp((t - q.n * pas) / 6, 0, 1); if (k > 0) L.push({ im: LT.lettre(q.c, pal[q.n % pal.length], Math.max(60, Math.round(u * 100 / 20) * 20)), x: (q.x + q.g.w / 2 - T.w / 2) * u, z: (1 + (1 - k) * (1 - k) * 1.8) * u }); }
+      ctx.imageSmoothingQuality = 'high';
+      for (const quoi of ['dos', 'face']) for (const l of L) { ctx.save(); ctx.translate(l.x, 0); ctx.scale(l.z, l.z); ctx.drawImage(l.im[quoi], l.im.x, l.im.y, l.im.L, l.im.H); ctx.restore(); }
+    },
+    stepMinions, stepCrazy, drawFront,
     // un étudiant ennemi est-il à portée ? (pour que les bots se défendent)
     minionNear(f, g) { return g.minions.find(m => m.k >= 0 && m.st !== 2 && foes(g, m.owner, f) && Math.abs(m.x - f.x) < 110 && Math.abs(m.y - f.y) < 90); },
     // en ligne : état compact des étudiants
@@ -1500,13 +1509,16 @@
       if (!(f.buf.mouv > 0) || !M.ready(f) || !FROM.has(f.state) || g.cutT > 0 || g.ending > 0) return false;
       const dx = f.dirX();
       if (dx) f.facing = dx;
-      f.buf.mouv = 0; f.mouvG = 0;
+      M.pars(f, g);
+      g.cutT = CUT_T; g.cutF = f.id; g.cutD = -1;
+      UT.Audio.play('mouv'); UT.Audio.play('voix_' + f.charId); // sa voix, s'il en a une
+      return true;
+    },
+    pars(f, g) {
+      f.buf.mouv = 0; f.mouvG = 0; f.duoP = null; f.duoC = ''; f.duoT = 0; f.duoAtt = 0;
       f.vx = 0; f.vy = 0; f.fastFall = false; f.flipT = 0; f.floatT = 0; f.wallDir = 0;
       f.startMove('mouv', g);
       f.intangible = Math.max(f.intangible, 2);
-      g.cutT = CUT_T; g.cutF = f.id;
-      UT.Audio.play('mouv'); UT.Audio.play('voix_' + f.charId); // sa voix, s'il en a une
-      return true;
     },
     // commandes inversées. Un bot les garde à l'endroit près du vide : sinon il sauterait tout seul
     twist(f, raw, g) {
@@ -1556,7 +1568,7 @@
       }
     },
     drawMinions,
-    drawProj(ctx, p) { const D = DEF[p.vfxId]; return !!(D && D.proj && D.proj(ctx, p)); },
+    drawProj(ctx, p) { if (p.wave >= 8 && UT.Duo.dessine2(p)) return p.wave === 9 || UT.Duo.dessineProj(ctx, p); const D = DEF[p.vfxId]; return !!(D && D.proj && D.proj(ctx, p)); },
     // effet posé dans le décor (explosion à l'impact)
     drawFx(ctx, p, k) {
       const fr = M.fx(p.id, p.i);
@@ -1579,6 +1591,7 @@
     // arrêt sur image au lancement : bande de BD, illustration du Toy et nom de l'attaque
     drawCut(ctx, g, W, H2) {
       if (!(g.cutT > 0)) return;
+      if (g.cutD >= 0) return UT.Duo.drawCut(ctx, g, W, H2);
       const f = g.fighters[g.cutF], D = f && DEF[f.charId];
       if (!D) return;
       const t = CUT_T - g.cutT, e = 1 - Math.pow(1 - clamp(t / 9, 0, 1), 3), out = clamp(g.cutT / 6, 0, 1);
@@ -1631,7 +1644,7 @@
       const b = M._btn || (M._btn = document.querySelector('#touch .tb-mouv'));
       if (!b) return;
       const me = g.fighters.find(f => f.ctrl && f.ctrl.type === 'p1'), on = !!(me && !me.out && M.ready(me));
-      const cut = g.cutT > 0; // boutons effacés pendant l'animation du nom
+      const cut = g.cutT > 0 && !(me && UT.Duo.peut(me, g)); // boutons effacés pendant l'animation du nom
       if (cut !== M._cut) { M._cut = cut; document.getElementById('touch').classList.toggle('mouv-cut', cut); }
       if (on !== M._on) { M._on = on; b.classList.toggle('ready', on); }
       const vu = !!(me && M.has(me) && !g.cfg.scene), k = vu ? Math.round(me.mouvG / MAX * 50) / 50 : 0;

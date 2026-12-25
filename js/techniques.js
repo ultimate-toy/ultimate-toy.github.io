@@ -86,7 +86,7 @@
 
     // Nasta : sa brique rebondit et colle, et il surgit dans ton dos
     nasta(S) {
-      const lent = (a, v, g) => { if (v.slowT !== undefined) v.slowT = Math.max(v.slowT, 80); };
+      const lent = (a, v, g) => { if (v.slowT !== undefined) { v.slowT = Math.max(v.slowT, 80); v.laitF = g.frame + 110; } }; // laitF : couvert de lait (js/pouvoirs.js)
       S.nspec.onFrame = function (me, g, f) {
         if (f === 6) pose(me);
         if (f !== 10) return;

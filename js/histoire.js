@@ -326,6 +326,7 @@
     }
     const cfg = {
       mode: team ? 'teams' : 'ffa', stocks: c.vies || 2, time: 0, stage: c.lieu || s.lieu, kind: 'story', players, night: !!(s.nuit || c.nuit), triste: TRISTES.includes(c.id), chef: CHEFS.includes(c.id),
+      calme: !!(/^p/.test(c.id) || TRISTES.includes(c.id) || c.tuto || c.bosses || c.girouette || c.clash || c.reflets || c.pluie || c.soldats || c.retenir || c.dispute || c.aubin || c.chariots || c.regles || c.perdu || c.renforts || c.transfo || c.doux), // ces combats ont déjà leur propre idée
       story: { si, ci, hero, marche }, back: map, onStart: g => { begin(g, c); if (c.renforts || c.cle || c.pluie || c.chariots || c.aubin) cfg.dessous = ctx => { if (c.aubin) UT.Scenes.aubin(ctx, 0, -70, g._st.aub); if (c.renforts) UT.Scenes.potes.dessine(ctx, g._st.pot); if (c.pluie) UT.Scenes.lait.dessine(ctx, g._st.lait); if (c.cle) for (const f of g.fighters.slice(1, c.cle === 2 ? 3 : 2)) UT.Scenes.cleDos(ctx, f, g._st.tour); if (c.chariots) UT.Scenes.chariot.dessine(ctx, g._st.ch); }; if (cfg.entree) UT.Scenes.arrive(cfg.entree, g); }, tick: g => { if (!UT.Scenes.tick(g)) tick(g, c); }, entree
     };
     if (c.soldats) UT.Soldats.charge(c.soldats);
@@ -354,7 +355,9 @@
     [() => `Approche-toi et frappe 3 fois avec <b>${key('attack')}</b>`, (f, o) => {
       const d = f.stats.dmgDealt; if (d > (o.d || 0)) { o.d = d; o.n = (o.n || 0) + 1; } return o.n >= 3;
     }],
+    [() => `Garde <b>${key('attack')}</b> appuyé, puis lâche : c'est le coup lourd !`, f => f.state === 'attack' && f.move && f.move.id === 'lourd' && f.moveT > f.move.go],
     [() => `Lance une attaque spéciale avec <b>${key('special')}</b>`, f => f.state === 'attack' && f.move && /spec$/.test(f.move.id)],
+    [() => `Frappe avec <b>${key('attack')}</b> et, dès que ça touche, appuie sur <b>${key('special')}</b> : c'est l'enchaînement !`, (f, o) => { const n = f.stats.ench || 0; if (o.e === undefined) o.e = n; return n > o.e; }],
     [() => `Protège-toi en gardant <b>${key('guard')}</b> appuyé`, f => f.state === 'guard']
   ];
   function begin(g, c) {

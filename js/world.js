@@ -665,6 +665,11 @@
   // ---------------- Effets dessinés (planche fx de chaque Toy) ----------------
   // n° d'image dans la planche fx (3×2) : punch / arc / burst = impacts, les autres = effets de spéciaux
   // proj : type de projectile -> [image, taille (× rayon), mouvement]
+  // couleur des bulles de chaque Toy (assez foncée pour se lire sur le blanc)
+  const VOIX = {
+    elsaho: '#1173cf', nasta: '#4b3bd1', banane: '#9a1fe0', dadil: '#b07a00', branlyx: '#d63a86', mtn: '#9e1230', yohan: '#1c3fa8',
+    bena: '#7a4a1e', tyzus: '#0a8f9e', toumi: '#e0182a', yac6: '#d97700', ngako: '#12924a', tkn: '#d1440c', toyran: '#12857a'
+  };
   const VFX = {
     // 0 éclair, 1 étoile d'impact, 2 boule de feu, 3 ballon, 4 fenêtre de code, 5 trait bleu
     elsaho: { punch: 1, arc: 5, burst: 1, shock: 4, rise: 0,
@@ -677,7 +682,7 @@
       proj: { orb: [1, 3.4, 'bob'], wave: [4, 4.4], chien: [1, 3.6, 'galop'] } },
     // 0 jeton V, 1 manette, 2 croissant violet, 3 mangas, 4 touches, 5 pics violets
     tyzus: { punch: 4, arc: 2, burst: 5, shock: 5, rise: 2,
-      proj: { pad: [1, 3.6, 'spin'], coin: [0, 3.4, 'flip'], page: [3, 4, 'spin'] } },
+      proj: { pad: [1, 3.6, 'spin'], coin: [0, 3.4, 'flip'], page: [3, 4, 'spin'], touches: [4, 3.3] } },
     // 0 giclée de lait, 1 brique de lait, 2 croissant violet, 3 étoile violette, 4 vague de lait, 5 volutes
     // Nasta : 0 lait qui éclabousse, 1 brique de lait, 2 croissant violet, 3 étoile violette, 4 vague de lait, 5 volutes du manga
     nasta: { punch: 3, arc: 2, burst: 3, splash: 'lait', rise: 4, manga: 5,
@@ -804,7 +809,7 @@
     }
     // va vers l'ennemi le plus proche : { v: vitesse, k: souplesse }. Un projectile au sol ne suit que de côté.
     poursuit(g) {
-      const c = UT.cible(g, this.owner, this.x, this.y), S = this.suit;
+      const c = this.leurre || UT.cible(g, this.owner, this.x, this.y), S = this.suit; // leurre : un pigeon, pour le chiot
       if (this.pause > 0) { this.pause--; return; } // vient de rebondir sur quelqu'un
       if (!c) return;
       const dx = c.x - this.x, dy = c.cy - this.y, d = Math.hypot(dx, dy) || 1;
@@ -913,6 +918,7 @@
 
     // ce qui se dessine derrière les Toys
     drawFond(ctx) {
+      if (this.type === 'mouv' && this.wave === 9) { UT.Duo.dessineProj(ctx, this); return; } // attaque en duo : les ennemis emportés restent visibles devant
       const V = this.type === 'racines' && VFX[this.vfxId] && VFX[this.vfxId].proj.racines, vf = V && UT.Sprites.vfx(this.vfxId, V[0]);
       if (vf) this.dessineRacines(ctx, vf, this.r * V[1], true);
     }
@@ -1143,6 +1149,7 @@
     text(str, x, y, color, taille) { this.add({ type: 'text', x, y, vx: 0, vy: -60, life: 50, str, color, taille: taille || 34 }); }
     // réplique d'un Toy, dans une bulle de BD qui le suit (une seule à la fois) ; k : taille
     dit(f, str, color, k) {
+      color = VOIX[f.charId] || color;
       this.list = this.list.filter(p => p.type !== 'bulle' || p.f !== f);
       this.list.push({ type: 'bulle', f, x: 0, y: 0, t: 0, life: 54, str, color, k: k || 1 });
     }

@@ -224,7 +224,7 @@
       m._recOn = true;
       try { m.step(); } finally { m._recOn = false; }
       if (m._endSent) return;
-      const snap = { t: 's', f: m.frame, c: m.countdown, tl: m.timeLeft, e: m.ending, fl: m.flash, mc: m.cutT, mf: m.cutF, cz: m.crazyT || undefined, F: m.fighters.map(packF), P: m.projs.map(p => packP(p, m)), N: m.minions.length ? UT.Mouv.packMinions(m) : undefined, E: m._rec.splice(0) };
+      const snap = { t: 's', f: m.frame, c: m.countdown, tl: m.timeLeft, e: m.ending, fl: m.flash, mc: m.cutT, mf: m.cutF, md: m.cutT > 0 && m.cutD >= 0 ? m.cutD : undefined, ar: UT.Arenes.pack(m), ft: m.finT || undefined, fv: m.finT ? [m.finV, m.finA] : undefined, cz: m.crazyT || undefined, F: m.fighters.map(packF), P: m.projs.map(p => packP(p, m)), N: m.minions.length ? UT.Mouv.packMinions(m) : undefined, E: m._rec.splice(0) };
       this.send(snap);
       if (m.over) {
         m._endSent = true;
@@ -294,7 +294,9 @@
       if (s.end) return this.finish(m, s.end);
       m._waitT = 0;
       const n = v => Number.isFinite(v) ? v : 0;
-      m.frame = n(s.f); m.countdown = n(s.c); m.timeLeft = n(s.tl); m.ending = n(s.e); m.flash = nb(s.fl, 0, 12, 0); m.cutT = n(s.mc); m.cutF = m.fighters[s.mf] ? s.mf : 0; m.crazyT = n(s.cz);
+      m.frame = n(s.f); m.countdown = n(s.c); m.timeLeft = n(s.tl); m.ending = n(s.e); m.flash = nb(s.fl, 0, 12, 0); m.cutT = n(s.mc); m.cutF = m.fighters[s.mf] ? s.mf : 0; m.cutD = m.fighters[s.md] ? s.md : -1; m.crazyT = n(s.cz);
+      UT.Arenes.unpack(m, s.ar);
+      m.finT = nb(s.ft, 0, 72, 0); if (Array.isArray(s.fv)) { m.finV = s.fv[0] | 0; m.finA = s.fv[1] | 0; }
       s.F.forEach((a, i) => { if (m.fighters[i]) unpackF(m.fighters[i], a); });
       // projectiles : on garde les mêmes objets d'une image à l'autre (mouvement fluide)
       const old = m._pmap || new Map(), next = new Map();
@@ -348,7 +350,7 @@
 
   // ---------------- Encodage compact de l'état ----------------
   const FK = ['x', 'y', 'vx', 'vy', 'facing', 'state', 'stateT', 'moveT', 'damage', 'stocks', 'out', 'respawnT', 'floatT', 'flashT', 'hitstop', 'invuln', 'intangible',
-    'landT', 'airT', 'runT', 'flipT', 'fastFall', 'dodgeType', 'grounded', 'guardMeter', 'combo', 'comboT', 'trail', 'sprId', 'portraitId', 'transfoT', 'emoteT', 'mouvG', 'bugT', 'slowT', 'paraT', 'charmT', 'fimbuT', 'blindT', 'holdR', 'poisonT', 'hasteT', 'statueT', 'rireT', 'toileT', 'golemT', 'petK', 'chapT', 'chapM', 'glisseT'];
+    'landT', 'airT', 'runT', 'flipT', 'fastFall', 'dodgeType', 'grounded', 'guardMeter', 'combo', 'comboT', 'trail', 'sprId', 'portraitId', 'transfoT', 'emoteT', 'mouvG', 'bugT', 'slowT', 'paraT', 'charmT', 'fimbuT', 'blindT', 'holdR', 'poisonT', 'hasteT', 'statueT', 'rireT', 'toileT', 'golemT', 'petK', 'chapT', 'chapM', 'glisseT', 'pouv'];
   const BOOL = new Set(['out', 'fastFall', 'grounded']), TEXTE = new Set(['state', 'dodgeType']), TOY = new Set(['sprId', 'portraitId']);
   // effets que l'hôte peut rejouer chez les invités, et ceux dont le 4e réglage est une quantité
   const EFFETS = ['add', 'dust', 'spark', 'burst', 'ring', 'vfx', 'splash', 'text', 'dit', 'shock', 'spikes', 'pillar', 'lightning', 'slash', 'emote', 'ko'], DOSE = { dust: 1, spark: 1, burst: 1 };

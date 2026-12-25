@@ -60,6 +60,8 @@
       this.emoteT = 0;
       this.place = 0;
       this.stats = { kos: 0, falls: 0, dmgDealt: 0, dmgTaken: 0 };
+      this.pouv = 0; // petit pouvoir : pigeons de la Volière (Unity)
+      this.marqN = 0; this.marqA = -1; // la marque : coups reçus de suite, et de qui
       this.petK = 0; // charge en cours : pet de Yac6, Power Shot de Manoxlababy
       this.mouvG = 0; // jauge de Toy Mouv (0 à 100)
       this.bugT = 0;  // commandes inversées (Erreur de Dev) : images restantes
@@ -103,9 +105,11 @@
       for (const k of ACTS) pr[k] = h[k] && !this.prev[k];
       this.prev = h;
       this.in = h; this.pr = pr;
+      this.tenu = h.attack ? (this.tenu || 0) + 1 : 0; // depuis quand ATTAQUE est appuyée (coup lourd)
       for (const k of ['attack', 'special', 'jump', 'dodge', 'taunt', 'mouv']) {
-        if (pr[k]) this.buf[k] = 8; else if (this.buf[k] > 0) this.buf[k]--;
+        if (pr[k]) this.buf[k] = k === 'special' && this.hitstop > 0 ? 8 + this.hitstop : 8; else if (this.buf[k] > 0) this.buf[k]--;
       }
+      if (pr.special) this.vise = [this.dirX(), this.dirY()]; // direction visée, pour l'enchaînement
       if (pr.guard) this.buf.dodgeGuard = 8; else if (this.buf.dodgeGuard > 0) this.buf.dodgeGuard--;
       // "haut" = saut (léger délai pour permettre haut + attaque)
       const tap = this.ctrl && this.ctrl.usesTapJump && this.ctrl.usesTapJump();
@@ -156,6 +160,7 @@
       if (this.toileT > 0 && (--this.toileT, this.state !== 'dizzy')) this.toileT = 0;
       if (this.statueT > 0 && (--this.statueT, this.state !== 'dizzy')) this.statueT = 0;
       for (const k in this.cd) if (this.cd[k] > 0) this.cd[k]--;
+      UT.Pouvoirs.pas(this, g);
       if (this.state !== 'guard') this.guardMeter = Math.min(100, this.guardMeter + 0.35);
       if (!this.grounded) this.airT++; else this.airT = 0;
       if (--this.blinkT < 0) this.blinkT = 150 + Math.random() * 150;
@@ -344,6 +349,7 @@
       this.move = m; this.moveT = 0; this.pace = 0;
       this.hitSet = new Set();
       this.buf.attack = 0; this.buf.special = 0;
+      UT.Pouvoirs.lance(this, id, g);
       if (m.cd || m.repos) this.cd[id] = m.cd || m.repos;
       if (m.onStart) m.onStart(this, g);
       if (m.hits.length && !m.isThrow) UT.Audio.play('whiff');
@@ -391,6 +397,7 @@
     // Attaques spéciales : la stat Vitesse accélère (ou ralentit) la préparation et le retour en garde.
     // Le coup lui-même garde son rythme, pour que sa portée et ses effets ne changent pas.
     attackLogic(g) {
+      if (UT.enchaine(this, g) || UT.armeLourd(this, g)) return;
       const m = this.move, n = m && m.kf ? m.kf.length : 0;
       const lourd = this.golemT > 0 && m.id !== 'mouv'; // en golem, tous ses coups sont plus lents, pas seulement ses spéciales
       if (n >= 3 && (lourd || /spec$/.test(m.id))) {
@@ -466,8 +473,10 @@
       const res = [];
       const f = this.moveT;
       for (let i = 0; i < this.move.hits.length; i++) {
-        const h = this.move.hits[i];
+        let h = this.move.hits[i];
         if (f >= h.f[0] && f <= h.f[1]) {
+          if (h.charge) h = UT.chargeCoup(this, h);
+          if (h.grab && this.charId === 'bena') h = Object.assign({}, h, { x: h.x + 18, w: h.w * 1.5 }); // Bras de Lutteur
           const cx = this.x + this.facing * h.x, cy = this.y + h.y;
           const key = (h.tag || i) + (h.every ? ':' + Math.floor((f - h.f[0]) / h.every) : '');
           res.push({ h, key, x: cx - h.w / 2, y: cy - h.h / 2, w: h.w, h2: h.h, cx, cy });

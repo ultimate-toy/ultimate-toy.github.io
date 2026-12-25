@@ -66,8 +66,9 @@
       });
       this.lastCount = 4;
       this.crazyT = 0; // terrain qui délire (Parasite Mouv)
-      this.cutT = 0; this.cutF = 0; // arrêt sur image au lancement d'un Toy Mouv
+      this.cutT = 0; this.cutF = 0; this.cutD = -1; // arrêt sur image au lancement d'un Toy Mouv
       for (const f of this.fighters) UT.Mouv.load(f.charId, f.skinId);
+      UT.Duo.load(this); // images des attaques en duo, si un duo joue ensemble
       if (cfg.net && UT.Net) UT.Net.attach(this); // combat en ligne (hôte ou invité)
       if (cfg.onStart) cfg.onStart(this); // mode Histoire : consignes, jauge pleine…
     }
@@ -84,7 +85,7 @@
       }
       // garde : le bouclier encaisse, il ne renvoie rien (les contres sont des attaques spéciales)
       if (v.state === 'guard' && !h.grab && !h.noGuard) {
-        v.guardMeter -= h.dmg * 2.6;
+        v.guardMeter -= h.dmg * 2.6 * UT.Pouvoirs.garde(v);
         v.vx = dir * (140 + h.dmg * 14);
         v.hitstop = 4; if (a && !isProj) a.hitstop = 4;
         this.fx.spark(px, py, '#bfe9ff', 0.2);
@@ -110,9 +111,10 @@
       const spe = !!(isProj || h.spe || (a && a.move && /spec$/.test(a.move.id)));
       // formStats : stats d'une autre forme (Toyran transformé)
       const sa = a && (a.formStats || (a.ch && a.ch.stats)), sv = v.formStats || (v.ch && v.ch.stats);
-      const dmg = h.dmg * this.mods.dmg * (sa ? UT.atkMul(spe ? sa.atkSpe : sa.atk) : 1) * (sv ? UT.defMul(spe ? sv.defSpe : sv.def) : 1) * (a ? UT.eq(a.charId, 0) : 1) / UT.eq(v.charId, 1);
+      const pouv = UT.Pouvoirs.force(a, v, h, this, isProj);
+      const dmg = h.dmg * pouv * this.mods.dmg * (sa ? UT.atkMul(spe ? sa.atkSpe : sa.atk) : 1) * (sv ? UT.defMul(spe ? sv.defSpe : sv.def) : 1) * (a ? UT.eq(a.charId, 0) : 1) / UT.eq(v.charId, 1);
       const wasStun = v.state === 'hitstun' || v.state === 'tumble' || v.state === 'down';
-      v.damage = Math.min(UT.MAX_HP, v.damage + dmg * UT.MAX_HP / UT.maxHpOf(v));
+      v.damage = Math.min(h.doux ? Math.max(v.damage, UT.MAX_HP - 1) : UT.MAX_HP, v.damage + dmg * UT.MAX_HP / UT.maxHpOf(v));
       let launch = h.fixed ? h.kb : (h.kb + h.kg * v.damage * 1.5) * (100 / v.ch.weight) * this.mods.kb * (v.golemT > 0 ? 0.8 : 1);
       const ang = h.ang * Math.PI / 180;
       v.vx = Math.cos(ang) * dir * launch;
@@ -145,8 +147,21 @@
       // vibration de la manette : forte pour celui qui encaisse, légère pour celui qui frappe
       UT.Input.rumble(v.ctrl, 0.25 + power * 0.75, 0.4 + power * 0.5, 70 + power * 170);
       if (a && a !== v) UT.Input.rumble(a.ctrl, 0.08 + power * 0.3, 0.25, 45 + power * 40);
+      UT.Pouvoirs.touche(a, v, h, this, isProj, px, py, pouv);
       if (h.onHit) h.onHit(a, v, this);
+      if (v.damage >= UT.MAX_HP && !this.finT && this.dernier(v)) { // le coup qui termine le combat : ralenti et zoom
+        v.hitstop = Math.min(v.hitstop, 5); if (a) a.hitstop = Math.min(a.hitstop, 5); v.flashT = 3; // l'image ne reste pas figée : il s'envole au ralenti
+        this.finT = 72; this.finV = v.id; this.finA = a && a !== v ? a.id : -1; this.flash = 6; this.shake(16); UT.Audio.play('beam');
+      }
       return 'hit';
+    }
+
+    // la défaite de ce Toy termine-t-elle le combat ?
+    dernier(v) {
+      if (v.infinite || v.stocks > 1 || this.ending > 0 || this.cfg.scene || this.training) return false;
+      const s = new Set();
+      for (const f of this.fighters) if (f !== v && !f.out) s.add(this.teams ? 't' + f.team : 'f' + f.id);
+      return s.size <= 1;
     }
 
     viewRect() {
@@ -175,12 +190,12 @@
       f.x = 0; f.y = -3000; f.vx = 0; f.vy = 0; f.move = null; f.state = 'air';
       if (f.golemT > 0) UT.finGolem(f);
       f.trailPts = []; f.bugT = 0; f.slowT = 0; f.paraT = 0; f.charmT = 0; f.fimbuT = 0; f.blindT = 0; f.chapT = 0; f.glisseT = 0; f.poisonT = 0; f.hasteT = 0; f.statueT = 0; f.rireT = 0; f.toileT = 0;
-      f.combo = 0;
+      f.combo = 0; f.pouv = 0; f.elanP = 0; f.laitF = 0; f.touV = null; f.marqN = 0;
       if (!f.infinite && f.stocks <= 0) {
         f.out = true;
         this.elim.push(f);
         const alive = this.aliveGroups();
-        if (alive <= 1) { this.ending = 150; this.slow = 70; }
+        if (alive <= 1) { this.ending = 150; this.slow = this.finV !== undefined ? 40 : 70; }
       } else {
         f.respawnT = 80;
       }
@@ -202,7 +217,8 @@
     step() {
       if (this.paused || this.over) return;
       this.frame++;
-      if (this.cutT > 0) { this.cutT--; return; }
+      if (this.cutT > 0) { this.cutT--; UT.Duo.attend(this); return; }
+      if (this.finT > 0) { this.finT--; if (this.finT > 0 && this.finT % 4 !== 0) { if (this.finT % 2) this.fx.update(); if (this.flash > 0) this.flash--; this.shakeAmt *= 0.86; return; } } // le dernier coup : tout va quatre fois moins vite
       if (this.slow > 0) { this.slow--; if (this.slow % 3 !== 0) { this.fx.update(); return; } }
       if (this.countdown > 0) {
         this.countdown--;
@@ -218,10 +234,13 @@
       for (const f of this.fighters) f.update(this);
       this.resolveHits();
       for (const p of this.projs) p.update(this);
+      UT.melange(this); // attaques qui se mélangent
       this.resolveProj();
       UT.Mouv.stepMinions(this);
       if (this.soldats) UT.Soldats.step(this); // Soldats-Clés (mode Histoire)
       UT.Mouv.stepCrazy(this);
+      UT.Duo.step(this);
+      UT.Arenes.step(this); // vague, gabians, ballons…
       this.projs = this.projs.filter(p => !p.dead);
       const b = this.stage.blast;
       for (const f of this.fighters) {
@@ -229,6 +248,7 @@
         if (f.x < b.l || f.x > b.r || f.y > b.b || f.y < b.t) { this.ko(f); continue; }
         // plus de PV : K.O. sur place
         if (f.damage >= UT.MAX_HP) {
+          if (this.finT > 0) continue; // on savoure le dernier coup avant le K.O.
           this.fx.text('K.O. !', f.x, f.y - 150, '#ff3d5a');
           this.ko(f, Math.sign(f.vx) || -f.facing || 1, -0.4);
           continue;
@@ -366,6 +386,11 @@
       // laisse de la place en haut pour l'interface
       const hud = 90 * (this.W / (UT.Screen.w || this.W)) / z;
       let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 - 20 - hud * 0.5;
+      const FV = this.finT > 0 && this.fighters[this.finV];
+      if (FV) { // gros plan sur le dernier coup
+        const FA = this.fighters[this.finA], pres = FA && Math.abs(FA.x - FV.x) < 520;
+        z = this.W / 820; cx = pres ? (FV.x * 2 + FA.x) / 3 : FV.x; cy = FV.y - 80;
+      }
       const vw = this.stage.view;
       if (vw) {
         z = Math.max(z, this.W / (vw.r - vw.l), this.H / (vw.b - vw.t));
@@ -373,7 +398,7 @@
         cx = Math.max(vw.l + hw, Math.min(vw.r - hw, cx));
         cy = Math.max(vw.t + hh, Math.min(vw.b - hh, cy));
       }
-      const s = this.camStep || 1, kz = 1 - Math.pow(0.93, s), kp = 1 - Math.pow(0.91, s);
+      const s = this.camStep || 1, kz = 1 - Math.pow(FV ? 0.8 : 0.93, s), kp = 1 - Math.pow(FV ? 0.76 : 0.91, s);
       this.cam.z += (z - this.cam.z) * kz;
       this.cam.x += (cx - this.cam.x) * kp;
       this.cam.y += (cy - this.cam.y) * kp;
@@ -415,7 +440,7 @@
       if (!this.paused) this.updateCamera();
       const t = this.frame;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (!this._hdAsked) { this._hdAsked = true; UT.wantStageHD && UT.wantStageHD(this.stage.id); } // HD du terrain joué seulement
+      if (!this._hdAsked) { this._hdAsked = true; UT.wantStageHD && UT.wantStageHD(this.stage.id); UT.Arenes.charge(this); } // HD du terrain joué seulement
       this.stage.bg(ctx, W, H, this.cam, t);
       if (this.cfg.night) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(8,14,62,${this.cfg.night === true ? 0.56 : this.cfg.night})`; ctx.fillRect(0, 0, W, H); } // la nuit (mode Histoire)
       const sx = this.shakeAmt ? (Math.random() - 0.5) * this.shakeAmt * 2 : 0;
@@ -427,8 +452,8 @@
       for (const p of this.stage.platforms) if (!p.hidden) UT.drawPlatform(ctx, p, this.stage.style, t);
       // Toy Mouv : décor transformé, puis l'attaque derrière les Toys
       const base = ctx.getTransform();
-      ctx.setTransform(1, 0, 0, 1, 0, 0); UT.Mouv.drawScene(ctx, this, W, H);
-      ctx.setTransform(base); UT.Mouv.drawBack(ctx, this);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); UT.Mouv.drawScene(ctx, this, W, H); UT.Duo.drawScene(ctx, this, W, H);
+      ctx.setTransform(base); UT.Mouv.drawBack(ctx, this); UT.Duo.dessine(ctx, this, 'derriere');
 
       // ombres
       for (const f of this.fighters) {
@@ -453,7 +478,9 @@
         }
       }
 
+      if (this.finT > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(14,8,26,${0.62 * Math.min(1, this.finT / 12, (74 - this.finT) / 6)})`; ctx.fillRect(0, 0, W, H); ctx.setTransform(base); } // le décor s'assombrit pour le dernier coup
       if (this.cfg.dessous) this.cfg.dessous(ctx); // objets d'un couloir (mode Histoire)
+      UT.Arenes.dessine(ctx, this);
       UT.Mouv.drawMinions(ctx, this);
       if (this.soldats) UT.Soldats.dessine(ctx, this);
       // combattants
@@ -462,20 +489,25 @@
       for (const f of order) this.drawFighter(ctx, f, t);
       for (const p of this.projs) p.draw(ctx, t);
       UT.Mouv.drawFront(ctx, this);
+      UT.Duo.dessine(ctx, this, 'devant');
+      UT.Arenes.devant(ctx, this);
       if (this.cfg.dessus) this.cfg.dessus(ctx);
       if (this.stage.fg) {
         ctx.setTransform(z, 0, 0, z, W / 2 - this.cam.x * z, H / 2 - this.cam.y * z);
         this.stage.fg(ctx);
         ctx.setTransform(z, 0, 0, z, W / 2 - this.cam.x * z + sx * dpr, H / 2 - this.cam.y * z + sy * dpr);
       }
+      if (this.arn) { const T = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); UT.Arenes.voile(ctx, this, W, H); ctx.setTransform(T); }
       this.fx.draw(ctx);
 
       if (UT.Save.data.settings.hitboxes) this.drawDebug(ctx);
 
       // interface
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!this.cfg.scene) this.drawHUD(ctx, W / dpr, H / dpr);
+      if (!this.cfg.scene && !(this.finT > 0)) this.drawHUD(ctx, W / dpr, H / dpr);
+      if (!(this.finT > 0)) UT.Arenes.panneau(ctx, this, W / dpr, H / dpr);
       UT.Mouv.drawCut(ctx, this, W / dpr, H / dpr);
+      UT.Duo.drawInvite(ctx, this, W / dpr, H / dpr);
       UT.Mouv.syncButton(this);
       if (this.flash > 0) {
         ctx.fillStyle = 'rgba(255,255,255,' + (this.flash / 12) + ')';
@@ -484,7 +516,7 @@
     }
 
     drawFighter(ctx, f, t) {
-      if (f.out || f.respawnT > 0 || f.cache) return; // cache : dessiné par une cinématique
+      if (f.out || f.respawnT > 0 || f.cache || UT.Duo.dedans(f)) return; // cache : dessiné par une cinématique
       // sid : jeu de sprites de la forme actuelle (Toyran transformé = toyran_t)
       const SP = UT.Sprites, sid = f.sprId || f.charId, useSpr = SP.ready && SP.chars[sid];
       for (const tp of f.trailPts) {
@@ -492,6 +524,7 @@
         else UT.Draw.fighter(ctx, { x: tp.x, y: tp.y, facing: tp.facing, pose: tp.pose, pal: f.pal, tint: f.pal.energy, alpha: tp.a * 0.7 });
       }
       let ox = 0;
+      if (f.state === 'attack' && f.move && f.move.id === 'lourd' && f.moveT < f.move.go) ox = (Math.random() - 0.5) * Math.min(5, f.petK * 0.1); // il tremble en armant son coup lourd
       if (f.hitstop > 0 && f.flashT > 0) ox = (Math.random() - 0.5) * 8;
       let alpha = 1;
       if (f.invuln > 0 && Math.floor(f.invuln / 4) % 2 === 0) alpha = 0.45;
@@ -505,6 +538,7 @@
       ctx.drawImage(halo(f.pcolor), f.x - 95, f.y - 155, 190, 190);
       const o = { x: f.x + ox, y: f.y, facing: f.facing, pose: f.pose, pal: f.pal, vy: f.vy, expr: f.expr, blink: f.blinkT < 8, glow, alpha, sqx, sqy };
       const coup = f.state === 'attack' && f.move;
+      UT.Pouvoirs.dessous(ctx, f, this);
       if (coup && coup.dessous) coup.dessous(ctx, f, this); // ce que le coup dessine derrière lui (éponge, chéchia tenue)
       if (useSpr) {
         const pk = SP.pick(f), fr = SP.get(sid, pk[0], pk[1]);
@@ -751,7 +785,7 @@
         UT.Draw.texte(ctx, txt, W / 2, H / 2, sz, ['#fff6a8', '#ffb52e', '#ff5a1f'], { trait: 12, ital: true, net: 200, pour: 140 });
       }
       if (this.ending > 0 && this.aliveGroups() <= 1) {
-        UT.Draw.texte(ctx, 'K.O. !', W / 2, H / 2, 100 * s, '#ffd34d', { trait: 12, ital: true, net: 200, pour: 100 });
+        UT.Draw.texte(ctx, 'K.O. !', W / 2, H * (this.finV >= 0 ? 0.3 : 0.5), 100 * s, '#ffd34d', { trait: 12, ital: true, net: 200, pour: 100 });
       } else if (this.ending > 0) {
         UT.Draw.texte(ctx, 'TEMPS !', W / 2, H / 2, 90 * s, '#ffd34d', { trait: 12, ital: true, net: 180, pour: 90 });
       }

@@ -213,7 +213,7 @@
       const info = el('div', 'cs-info');
       info.appendChild(el('div', 'panel', statsHTML(c)));
       info.appendChild(el('div', 'panel movelist', `<h4>Attaques spé</h4>
-        ${c.id === 'nasta' ? '<b>Attaque maintenue :</b> Brique de Lait <small class="tech">il boit, sa jauge de Toy Mouv monte</small><br>' : ''}<b>Spé neutre :</b> ${UT.nomSpe(c, 'nspec')}<br><b>Spé côté :</b> ${UT.nomSpe(c, 'sspec')}<br>
+        ${UT.nomPouvoir(c)}${c.id === 'nasta' ? '<b>Attaque maintenue :</b> Brique de Lait <small class="tech">il boit, sa jauge de Toy Mouv monte</small><br>' : ''}${c.lourd ? `<b>Coup lourd :</b> ${c.lourd} <small class="tech">${c.id === 'nasta' ? 'une direction + attaque maintenue' : 'garde attaque appuyé, puis lâche'}</small><br>` : ''}<b>Spé neutre :</b> ${UT.nomSpe(c, 'nspec')}<br><b>Spé côté :</b> ${UT.nomSpe(c, 'sspec')}<br>
         <b>Spé haut :</b> ${UT.nomSpe(c, 'uspec')}<br><b>Spé bas :</b> ${UT.nomSpe(c, 'dspec')}${mouvLine(cur)}`));
       const sk = el('div', 'panel', '<h4>Skin</h4>');
       const chips = el('div', 'skins');
@@ -483,7 +483,9 @@
   // ligne « Toy Mouv » dans la liste des attaques (seulement pour les Toys qui l'ont)
   function mouvLine(id, full) {
     const D = UT.Mouv.DEF[id];
-    return D ? `<br><b>Toy Mouv :</b> ${D.name}${full ? ' — ' + D.desc : ''}` : '';
+    if (!D) return '';
+    const K = UT.Duo && Object.values(UT.Duo.COMBOS).find(k => k.t.includes(id));
+    return `<br><b>Toy Mouv :</b> ${D.name}${full ? ' — ' + D.desc : ''}${full && K ? `<br><b>Attaque en duo avec ${UT.CHARS[K.t.find(t => t !== id)].name} :</b> ${K.nom}, en lançant ton Toy Mouv pendant le sien <small class="tech">${K.d}</small>` : ''}`;
   }
 
   function trainingPanel(match) {
@@ -966,7 +968,9 @@
     info.appendChild(el('div', 'panel', statsHTML(c)));
     info.appendChild(el('div', 'panel movelist', `<h4>Attaques</h4>
       <b>Attaque classique :</b> au sol, en l'air, à droite / à gauche, haut, bas (glissade en courant + bas)<br>
-      ${c.id === 'nasta' ? '<b>Attaque maintenue :</b> Brique de Lait <small class="tech">il boit, sa jauge de Toy Mouv monte</small><br>' : ''}<b>Spé neutre :</b> ${UT.nomSpe(c, 'nspec')}<br><b>Spé côté :</b> ${UT.nomSpe(c, 'sspec')}<br>
+      <b>Enchaînement :</b> un coup qui touche, puis SPÉ tout de suite<br>
+      <b>Marque :</b> trois coups de suite, et le quatrième déclenche son effet<br>
+      ${UT.nomPouvoir(c)}${c.id === 'nasta' ? '<b>Attaque maintenue :</b> Brique de Lait <small class="tech">il boit, sa jauge de Toy Mouv monte</small><br>' : ''}${c.lourd ? `<b>Coup lourd :</b> ${c.lourd} <small class="tech">${c.id === 'nasta' ? 'une direction + attaque maintenue' : 'garde attaque appuyé, puis lâche'}</small><br>` : ''}<b>Spé neutre :</b> ${UT.nomSpe(c, 'nspec')}<br><b>Spé côté :</b> ${UT.nomSpe(c, 'sspec')}<br>
       <b>Spé haut :</b> ${UT.nomSpe(c, 'uspec')}<br><b>Spé bas :</b> ${UT.nomSpe(c, 'dspec')}${mouvLine(id, true)}<br>
       <b>Saisie :</b> garde + attaque, puis projection dans une direction`));
     if (owned) info.appendChild(on(el('button', 'btn', 'Essayer en entraînement'), () => {
@@ -1235,6 +1239,7 @@
     slider('Volume général', 'master'); slider('Effets', 'sfx'); slider('Musique', 'music');
     p.appendChild(el('h4', '', 'Jeu'));
     toggle('Tremblement de l\'écran', 'shake');
+    toggle('Arènes vivantes <small>(vague, gabians, ballons…)</small>', 'arenes');
     toggle('Afficher les PV en chiffres', 'showPct');
     toggle('Sauter avec « haut »', 'tapJump');
     toggle('Afficher les hitbox (debug)', 'hitboxes');

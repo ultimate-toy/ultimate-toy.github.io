@@ -1033,7 +1033,7 @@
     yac6_golem: { pv: 95, vit: 30, atk: 110, def: 115, atkSpe: 110, defSpe: 115 } }; // Yac6 en golem de bois (son Toy Mouv, 20 s) : costaud mais très lent
   // Équilibrage fin, mesuré sur des matchs de bots (25/12, après les nouvelles attaques et le saut unique en l'air) : dégâts donnés × eq, dégâts reçus ÷ eq. 1 = neutre. [donnés, reçus] pour régler les deux à part.
   // À refaire si on change les stats ou la vitesse des coups.
-  UT.EQ = { banane: 0.96, yac6: [1.1, 0.93], elsaho: 1.07, ngako: 1.04, mtn: 0.89, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.18, yohan: 1.03, bena: 1, tkn: 0.96 };
+  UT.EQ = { banane: 0.96, yac6: [1.1, 0.93], elsaho: 1.07, ngako: 1.04, mtn: 0.84, tyzus: [1.23, 1.03], branlyx: 1.03, toumi: 1.13, nasta: 1.06, dadil: 1.18, yohan: 1.03, bena: 1, tkn: 0.96 };
   UT.eq = (id, i) => { const e = UT.EQ[id] || 1; return e.length ? e[i] : e; };
   const HP_BASE = 150;
   UT.STAT_KEYS = [['pv', 'PV'], ['vit', 'Vitesse'], ['atk', 'Attaque'], ['def', 'Défense'], ['atkSpe', 'Attaque Spé'], ['defSpe', 'Défense Spé']];

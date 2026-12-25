@@ -249,7 +249,7 @@
     const l = s.T.l || 32, bx = s.x - l, by = s.y - s.T.h, bh = s.T.h;
     for (const f of g.fighters) {
       if (f.team !== 0 || f.out) continue;
-      const mv = f.state === 'attack' && f.move && f.move.id === 'mouv';
+      const mv = f.state === 'attack' && f.move && (f.move.id === 'mouv' || f.move.id === 'duo');
       if (mv && f.moveT > 40 && Math.abs(f.x - s.x) < 620) return touche(s, g, 999, Math.sign(s.x - f.x) || 1, true, f); // un Toy Mouv les balaie tous
       for (const hb of f.activeHits() || []) {
         const cle = 'sd' + s.id + ':' + hb.key;

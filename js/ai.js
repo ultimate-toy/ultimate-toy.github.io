@@ -22,6 +22,8 @@
   };
   const KILL = ['side', 'sspec', 'dspec', 'up'];
 
+  const tm0 = t => t.state === 'attack' && t.move && t.moveT < BotCtrl.activeEnd(t.move); // il est en train d'attaquer
+
   class BotCtrl {
     constructor(level) {
       this.level = Math.max(1, Math.min(5, level || 2));
@@ -72,6 +74,14 @@
       if (off) return this.recover(g, me, main, edgeL, edgeR, midX);
       this.recoverMix = Math.random();
 
+      // -------- Danger de l'arène (vague, gabians, ballons…) : les bons bots réagissent --------
+      if (g.arn) {
+        if (this.arnVu !== g.arn.n) { this.arnVu = g.arn.n; this.arnOk = Math.random() < [0, 0.2, 0.42, 0.65, 0.85, 0.95][this.level]; }
+        const q = this.arnOk && me.state !== 'attack' ? UT.Arenes.conseil(me, g) : null;
+        if (q === 'garde') { this.h.guard = true; return; }
+        if (q) { this.h[q === 'droite' ? 'right' : 'left'] = true; return; }
+      }
+
       // -------- Cible --------
       if (!this.target || this.target.out || this.target.respawnT > 0 || g.frame % 75 === 0) {
         let best = null, bd = 1e9;
@@ -93,8 +103,33 @@
       const tdir = Math.sign(t.x - me.x) || 1;
       const faceT = tdir > 0 ? 'right' : 'left';
 
+      // -------- Coup lourd : il garde ATTAQUE appuyée et lâche au bon moment --------
+      if (this.lourdT > 0) {
+        const L = me.move && me.move.id === 'lourd', pres = adx < 125 && Math.abs(dy) < 90;
+        this.lourdT--;
+        if (!L && (t.state === 'hitstun' || t.state === 'tumble')) { this.lourdT = 0; return; } // le petit coup a suffi : l'autre s'envole
+        if (me.state === 'attack' && me.move && (L ? me.moveT < me.move.go : /^(jab|ftilt)/.test(me.move.id))) {
+          if (L && tm0(t) && adx < 170 && !pres && Math.random() < this.defense * 0.3) { this.lourdT = 0; this.tap('dodge'); return; } // il annule : l'autre attaque
+          if (!(L && me.petK > 9 && (pres && t.canBeHit() && Math.random() < 0.2 + 0.12 * this.level || adx > 230))) { this.h.attack = true; return; }
+        }
+        if (this.lourdT < this.lourdD - 4) this.lourdT = 0; else { this.h.attack = true; return; }
+      }
+      if (me.grounded && ['idle', 'run', 'crouch'].includes(me.state) && !(me.golemT > 0) && Math.abs(dy) < 60 && adx > 80 && adx < 140 && Math.random() < 0.03 * this.level
+        && (t.state === 'down' || t.state === 'dizzy' || t.state === 'land' || t.move && t.moveT > BotCtrl.activeEnd(t.move) + 1 && t.move.total - t.moveT > 14)) {
+        this.h[faceT] = true; this.tap('attack'); if (this.h.attack) this.lourdT = this.lourdD = 110; return;
+      }
+
+      // -------- Enchaînement : son coup a porté, il lance une spéciale aussitôt --------
+      if (UT.peutEnchainer(me) && me.touN !== this.enchVu && t === me.touV) {
+        this.enchVu = me.touN;
+        if (this.level >= 3 && Math.random() < this.combo * 0.4) {
+          const k = !me.grounded || dy < -70 ? 'uspec' : me.cd.nspec > 0 || Math.random() < 0.65 ? 'sspec' : 'nspec';
+          if (k === 'uspec' ? !me.usedUpB && dy < -30 && me.x > edgeL + 60 && me.x < edgeR - 60 : true) { me.botEnch = true; if (k === 'uspec') this.h.up = true; else if (k === 'sspec') this.h[faceT] = true; this.tap('special'); return; }
+        }
+      }
+
       // -------- Toy Mouv : jauge pleine et cible bien placée --------
-      if (UT.Mouv.ready(me) && t.canBeHit() && UT.Mouv.DEF[me.charId].ai(me, dx, dy) && Math.random() < 0.02 + 0.02 * this.level) {
+      if (UT.Mouv.ready(me) && !UT.Duo.patiente(me, g) && t.canBeHit() && UT.Mouv.DEF[me.charId].ai(me, dx, dy) && Math.random() < 0.02 + 0.02 * this.level) {
         this.h[faceT] = true; this.tap('mouv'); return;
       }
 

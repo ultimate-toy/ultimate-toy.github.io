@@ -196,7 +196,7 @@ window.UT = window.UT || {};
       },
       settings: {
         master: 0.8, sfx: 0.9, music: 0.45,
-        shake: true, showPct: false, touch: 'auto', tapJump: true, hitboxes: false,
+        shake: true, arenes: true, showPct: false, touch: 'auto', tapJump: true, hitboxes: false,
         padDead: 0.25, padRumble: true, padRStick: true // manette : zone morte du stick, vibrations, stick droit = attaque
       },
       stats: { matches: 0, wins: 0, kos: 0, damage: 0, tournaments: 0, falls: 0 },

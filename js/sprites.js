@@ -1359,7 +1359,7 @@
   };
   // idem pour les poses du Toy Mouv (planche à part, chargée au début du combat)
   S.prepareMouv = function (id, skin) {
-    prepareAnim(id, skin, 'mouv'); prepareAnim(id, skin, 'charge');
+    prepareAnim(id, skin, 'mouv'); prepareAnim(id, skin, 'charge'); prepareAnim(id, skin, 'duo');
   };
   function prepareAnim(id, skin, quoi) {
     const C = S.chars[id], fx = SKIN_FX[skin], A = C && C.anims[quoi], k = id + ':' + skin + ':' + quoi;
@@ -1429,6 +1429,7 @@
     im.onload = () => { EFFETS[n] = { c: im, w: im.naturalWidth, h: im.naturalHeight }; };
     im.src = 'assets/effets/' + n + '.webp';
   }
+  S.ajouteEffet = (n, c) => { EFFETS[n] = { c, w: c.naturalWidth || c.width, h: c.naturalHeight || c.height }; };
   S.vfx = function (charId, i) {
     if (typeof i === 'string') return EFFETS[i] || null;
     const C = S.chars[charId], A = C && C.anims.vfx;
