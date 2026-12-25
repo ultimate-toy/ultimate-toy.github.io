@@ -194,8 +194,8 @@
     UT.Scenes.charge(lines.filter(l => l[2] && l[2].img).map(l => l[2].img).concat(lines.filter(l => l[2] && l[2].fond).map(l => l[2].fond), lines.filter(l => l[2] && l[2].pose).map(l => l[2].pose)));
     const ligneFilm = lines.find(l => l[2] && l[2].film), video = ligneFilm && UT.Scenes.videoFilm(ligneFilm[2].film); // la vidéo se charge dès le début du dialogue
     let projection = false;
-    const at = [null, null]; // qui occupe chaque place
-    let last = 1, i = -1, full = '', shown = 0, timer = 0, over = false;
+    const at = [null, null], noms = {}; // qui occupe chaque place ; un autre nom, quand on apprend le vrai (nom:)
+    let last = 1, i = -1, full = '', shown = 0, timer = 0, over = false, fige = 0;
     const place = w => {
       let k = at.indexOf(w);
       if (k < 0) {
@@ -215,7 +215,7 @@
     };
     const end = () => { if (over) return; over = true; clearTimeout(timer); if (video && !projection) { video.removeAttribute('src'); video.load(); } done(); };
     const step = () => {
-      if (over || projection) return;
+      if (over || projection || performance.now() < fige) return;
       if (shown < full.length) { shown = full.length; clearTimeout(timer); write(); return; } // 1er appui : tout le texte
       if (++i >= lines.length) return end();
       const L = lines[i], o3 = L[2];
@@ -230,11 +230,14 @@
       if (o3 && o3.fond) { root.classList.remove('img'); bg.style.backgroundImage = `url("assets/histoire/${o3.fond}.webp")`; } // autre décor, avec les Toys devant
       if (pic) { root.classList.toggle('img', !!o3.img); bg.style.backgroundImage = o3.img ? `url("assets/histoire/${o3.img}.webp")` : decor; }
       if (o3 && o3.noir) { root.classList.add('img'); bg.style.background = '#06050a'; }
+      const seul = !!(o3 && o3.seul), rang = i; box.style.visibility = seul ? 'hidden' : ''; bg.style.backgroundPosition = seul ? 'center bottom' : ''; // l'image toute seule, un instant, puis la suite arrive
+      if (seul) fige = performance.now() + 1000;
+      if (seul) setTimeout(() => { if (i === rang && !over && root.isConnected) step(); }, 2800);
       box.className = 'sd-box' + (w ? '' : ' narr');
       if (w) {
         const k = place(w); last = k;
         if (o3 && o3.pose !== undefined) { slots[k].innerHTML = ''; slots[k].appendChild(art(w, '', '', o3.pose)); } // il change d'attitude (null : son dessin habituel)
-        who.textContent = nameOf(w); who.className = 'sd-who' + (k ? ' r' : '') + (COPY.test(w) ? ' copie' : '');
+        if (o3 && o3.nom) noms[w] = o3.nom; who.textContent = noms[w] || nameOf(w); who.className = 'sd-who' + (k ? ' r' : '') + (COPY.test(w) ? ' copie' : '');
         who.style.background = COPY.test(w) ? '' : perso(w).pal.energy;
         slots[k].classList.add('on'); slots[1 - k].classList.remove('on');
       } else { who.textContent = ''; slots.forEach(x => x.classList.remove('on')); }
@@ -369,8 +372,10 @@
     if (c.regles) g._st.mods = Object.assign({}, g.mods);
     const T = g.fighters[g.fighters.length - 1];
     if (c.perdu || c.doux) T.infinite = true; if (c.boss) T.stocks = c.boss; // un boss a plus de vies que nous
+    if (g.fighters[0].charId === 'toyran') g.fighters[0].ch = Object.assign(Object.create(g.fighters[0].ch), { onTick: null }); // son passé : il vient de mettre le masque, il ne se transforme pas encore
     if (c.perdu || c.sansTransfo) T.ch = Object.assign(Object.create(T.ch), { onTick: null }); // il garde sa transformation pour la fin de l'histoire
     if (c.retenir) { g.fighters[1].infinite = true; g._st.cle = 55; g._st.motT = 330; g._st.dit = '<em>Touche-le pour la ralentir !</em>'; }
+    if (c.fragiles) for (const f of g.fighters) if (f.team === 1) f.stocks = 1; // des souvenirs : une seule vie chacun
     if (c.reflets) { g.fighters[1].stocks = 2; for (const f of g.fighters.slice(2)) f.infinite = true; }
   }
   function band(g, html, cls) {
@@ -708,7 +713,7 @@
   UT.Story = {
     map, reward, after, unband, band, touche: key, data, dialogue, play, fight,
     // a-t-on déjà croisé Toyran en face ? (il descend de sa colline au combat c9c)
-    vuToyran() { const d = data(); return d.done.some(id => ['c9c', 'c9d', 'c9e', 'c10c', 'c10d', 'c10e'].includes(id)) || d.steps.includes('ch9') || UT.Save.owns('legends', 'toyran'); },
+    vuToyran() { const d = data(); return d.done.some(id => ['c9c', 'c9d', 'c9e', 'c10c', 'c10d', 'c10m', 'c10e'].includes(id)) || d.steps.includes('ch9') || UT.Save.owns('legends', 'toyran'); },
     progress() { const n = STEPS.filter(s => !s.bientot); return { done: n.filter(stepDone).length, total: STEPS.length }; }
   };
 })();

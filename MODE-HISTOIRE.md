@@ -5,11 +5,11 @@ Ce qui vient de toi : les histoires des Toys, Toyran, ses phrases, les terrains.
 
 ## L'histoire en bref
 
-Toyran, rejeté et humilié dans les rues de Marseille, a libéré la magie toyesque. Il a figé la ville en figurines et la fait combattre dans un tournoi sans fin.
+Toyran s'appelle en vrai **Amir** (on ne l'apprend qu'à la finale). C'est un ancien ami d'Elsaho, mais il ne connaît ni Yac6, ni Unity, ni Manoxlababy, arrivés après lui. Il faisait partie du **Zoo**, la première bande : des tribunaux pour rire, des vocs de pingnouf, des « kaistu », des foots à La Pomme. De nouvelles têtes sont arrivées, il s'est senti remplacé, il est parti, et personne n'a pris de ses nouvelles. Pendant un stage à l'étranger, en Asie, il a entendu parler du **masque d'ivoire** et l'a trouvé. Avec ses pouvoirs, il a pris le Toyverse d'Elsaho, figé la ville en figurines et enfermé les anciens comme les nouveaux, pour recommencer les moments d'avant.
 
 Elsaho se réveille le premier. Il traverse Marseille quartier par quartier, bat les Toys contrôlés par Toyran, casse leur clé et les ramène dans l'équipe.
 
-💡 **Le secret :** c'est Elsaho, développeur, qui a créé le Toyverse. Il voulait un refuge pour ses potes. Toyran était là au début, il l'a appelé à l'aide, et Elsaho n'a pas répondu. Toyran a volé la magie de ce monde pour se venger.
+💡 **Le secret :** c'est Elsaho, développeur, qui a créé le Toyverse. Il voulait un refuge pour ses potes. Le soir de son départ, Toyran lui a écrit « T'es là ? », et Elsaho n'a pas répondu. La première ligne du code du Toyverse s'appelle « PROJET : LE ZOO » : Elsaho l'avait commencé pour que tout le monde se retrouve.
 
 ## Comment ça se joue
 
@@ -82,8 +82,8 @@ Toyran apparaît, bat l'équipe (**combat perdu d'avance**) et révèle qu'Elsah
 > **Pourquoi on va ensuite plus loin :** L'équipe est coupée en deux. Elsaho prend le jeton et monte seul vers Notre-Dame de la Garde.
 
 ### Finale. Un tour de clé (Notre-Dame de la Garde)
-**Adversaire :** Toyran. Le jeton ouvre la porte. Les gardes d'élite, puis les doubles de l'équipe : c'est là que les potes arrivent, tous. Toyran, Toyran transformé, puis un dernier un contre un.
-> **Fin :** Elsaho ne le détruit pas. Il s'excuse et lui tend la main. Marseille se réveille.
+**Adversaire :** Toyran. Le jeton ouvre la porte. Les gardes d'élite, puis les doubles de l'équipe : c'est là que les potes arrivent, tous. Toyran, Toyran transformé, puis **« Le masque d'ivoire »** : on joue Toyran avant qu'il soit Toyran, en Asie (couloir `ivoire`, ne pas bouger quand les lanternes regardent, puis combat contre ses pires souvenirs à La Pomme). Enfin un dernier un contre un.
+> **Fin :** Elsaho et les autres le convainquent : personne ne l'a remplacé, et on peut tout refaire, mais seulement avec des gens qui ont envie d'être là. Il enlève le masque et abandonne ses projets. Marseille se réveille, et le Zoo est rouvert.
 
 **Débloqué à la fin (demande du joueur) :** Toyran devient jouable, avec son arène Notre-Dame de la Garde. On peut toujours le gagner aussi en le battant hors de l'histoire.
 
@@ -171,7 +171,7 @@ C'est un calcul : on ajustera en y jouant.
   - `toyverse` : la première fois qu'on ouvre le mode histoire.
   - `parrot` (52 s) : chapitre 7, fin du couloir `huveaune`. Un perroquet géant attrape Branlyx, répète toutes ses insultes, Branlyx adore son ragebait, ils deviennent amis, et il le dépose au Vélodrome.
   - `elsaho` : chapitre 9, couloir `ecrans`.
-  - `toyran` : finale, juste avant le dernier duel (son passé n'est raconté qu'à la fin).
+  - `toyran` : finale, avant le couloir `ivoire` (le Zoo, son départ, l'Asie). `toyran-monde` : après le combat `c10m` (ce qu'il a fait du Toyverse).
 - Film au milieu d'un couloir : `film: 'nom', filmTard: true`. Film dans un dialogue : une réplique avec `{ film: 'nom' }`. Dans tous les cas, l'histoire continue si la vidéo ne peut pas être lue.
 - Prologue : réveil d'Elsaho, couloir du Sanctuaire de Jade, rencontre avec la copie, puis combat.
 - Dans `histoire-textes.js`, un combat avec `scene: 'nom'` lance la scène à la place du dialogue `avant`.

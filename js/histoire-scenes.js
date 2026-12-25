@@ -474,7 +474,7 @@
     }
     // devant les Toys
     dessus(ctx) {
-      const m = this.me; if (this.def.devant && !this.cine) this.def.devant(ctx, this);
+      const m = this.me; if (this.def.dessine) this.def.dessine(ctx, this); if (this.def.devant && !this.cine) this.def.devant(ctx, this);
       if (!this.cine) for (const p of this.gens) if (p.i >= 0) bulle(ctx, p, this.g);
       if (this.fig > 0) { // le héros est encore une figurine dorée
         const S = UT.Sprites, p = m.poseForce || ['idle', 0];
@@ -2351,10 +2351,10 @@
         ])));
         if (x > 1350 && sol) une('e1', () => c.joue(this.souvenir(c, 1, [
           ['elsaho', 'C\'est… c\'est ma façon d\'écrire.'],
-          ['toyran', 'Le Toyverse. Un refuge, avec le nom de chaque pote dedans. Le mien était tout en haut de la liste.']
+          ['toyran', 'Le Toyverse. Un refuge, avec le nom de chaque pote dedans. J\'ai cherché le mien. Longtemps.']
         ])));
         if (x > 1990 && sol) une('e2', () => c.joue(this.souvenir(c, 2, [
-          ['toyran', 'Un soir, ça n\'allait pas du tout. Dehors, on me crachait dessus. Alors j\'ai écrit à la seule personne qui pouvait m\'ouvrir une porte.'],
+          ['toyran', 'Un soir, ça n\'allait pas du tout. Je venais de perdre le seul endroit où j\'étais bien. Alors j\'ai écrit à quelqu\'un.'],
           ['elsaho', 'Non…']
         ])));
         if (x > 2500 && sol) une('e3', () => c.joue(this.souvenir(c, 3, [
@@ -2471,6 +2471,7 @@
         if (!vu.casse) { c.consigne(`Casse la porte avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1120) { vu.casse = 1; c.consigne(''); } }
         if (x > 1240) une('m1', () => c.pense('elsaho', 'C\'est ici qu\'il fabrique les copies. Il en a fait une de chacun de nous.'));
         if (x > 1840) une('m2', () => c.pense('elsaho', 'Une maquette de Marseille. Air Bel, le Vélodrome, les Caillols… Il a rien oublié.'));
+        if (x > 2140) une('zoo', () => c.pense('elsaho', 'Et là, un tout petit panneau : « LE ZOO ». … Y a plus de zoo, à Marseille.'));
         if (x > 2380) une('m3', () => c.pense('elsaho', 'Il leur a même donné leurs phrases préférées. Il nous écoutait. Tout le temps.'));
         if (x > 3150) une('m4', () => c.pense('toyran', 'Quand personne ne vient, on se fabrique des gens.'));
         if (x > 3420) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
@@ -2498,6 +2499,121 @@
         yield c.dit('elsaho', 'Trois contre un. J\'ai connu mieux.');
         c.vue(0, -200, 1330, 0.8); yield 36;
         yield c.dit('elsaho', 'Si quelqu\'un veut m\'aider… c\'est maintenant.');
+      }
+    },
+    // ---------------- Finale : le passé de Toyran. On le joue, avant le masque : pas de pouvoir, pas d'attaque ----------------
+    // les lanternes : elles dorment (on avance), elles clignotent (attention), elles regardent (on ne bouge plus)
+    ivoire: {
+      id: 'ivoire', film: 'toyran', nuit: true, heros: 'elsaho', depart: 260, toyran: true, images: ['1a', 'salle-masque', '1-lanterne', '1-passerelle', 'caisse', 'masque-ivoire', 'toyran-jeune', 'amir-masque'], passerelle: ['1-passerelle', 0.112, 0.886],
+      decor: { lieu: 'jade', nom: 'Le temple du masque', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 260, bouts: [['1a', 0, 1447], ['1a', 0, 1447], ['1a', 0, 1447], ['salle-masque', 0, 1536]] },
+      caisses: [['1-lanterne', 760, 92, 128], ['caisse', 1120, 112, 112], ['1-lanterne', 1560, 92, 128], ['caisse', 1800, 112, 112], ['1-lanterne', 2230, 92, 128], ['caisse', 2560, 112, 112], ['1-lanterne', 2960, 92, 128], ['caisse', 3330, 112, 112], ['1-lanterne', 3700, 92, 128], ['caisse', 4010, 112, 112], ['1-lanterne', 4360, 92, 128], ['caisse', 4640, 112, 112], ['1-lanterne', 4880, 92, 128]],
+      planches: [[1920, -230, 220], [2680, -230, 200], [4130, -230, 200]],
+      pieces: [[1176, -175], [1980, -290], [2080, -290], [2780, -290], [3386, -175], [4180, -290], [4280, -290], [5060, -50, 1]],
+      reperes: [260, 1960, 3500], // là où on repart quand on est vu
+      veille: [[120, 48, 80], [100, 42, 85], [84, 36, 90]], // par partie : dans le noir, clignotement, regard
+      debut(c) {
+        const me = c.me, b = me.ctrl.get; me.ctrl.get = () => Object.assign({}, b(), { attack: false, special: false, dodge: false, guard: false, taunt: false, mouv: false }); // il ne sait pas se battre
+        me.ch = Object.assign(Object.create(me.ch), { runSpeed: me.ch.runSpeed * 0.7, airSpeed: me.ch.airSpeed * 0.8 }); // il avance à pas de loup
+        me.cache = true; me.facing = 1; c.jeune = 'accroupi'; c.pas = 0; c.r = { etat: 'noir', t: 0, vus: 0, zone: 0 }; c.masque = 1;
+        c.noir(1, 0); c.vue(430, -230, 1300); c.joue(this.ouverture(c));
+      },
+      dessine(ctx, c) {
+        const t = c.g.frame, me = c.me;
+        if (c.masque) { // le masque flotte au-dessus de l'autel, puis il descend jusqu'à lui (c.descend : 0 à 1)
+          const u = c.descend || 0, e = u * u * (3 - 2 * u), x = 6163 + (me.x + 66 - 6163) * e, y = -408 + 314 * e + Math.sin(t * 0.05) * 8 * (1 - e), i = pret('masque-ivoire');
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 6, x, y, 200); g.addColorStop(0, 'rgba(255,214,120,.6)'); g.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = g; ctx.fillRect(x - 200, y - 200, 400, 400); ctx.restore();
+          const k = 1 - 0.35 * e; if (i) ctx.drawImage(i, x - 42 * k, y - 55 * k, 84 * k, 110 * k);
+        }
+        if (!c.jeune) return;
+        // la planche du joueur : 0-3 à pas de loup, 4-7 il court, 8-9 tête nue en l'air, 10 accroupi, 11 il retient son souffle
+        const v = Math.abs(me.vx), bouge = me.grounded && v > 40, geste = ['masque', 'pose', 'porte'].indexOf(c.jeune), neuf = geste < 0, i = pret(neuf ? 'toyran-jeune' : 'amir-masque'); if (!i) return; if (bouge) c.pas += v / 2300;
+        if (me.y > -400) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(me.x, 4 + (me.grounded ? me.y : 0), 40, 8, 0, 0, TAU); ctx.fill(); }
+        const sy = 1 + (bouge || !me.grounded ? 0 : Math.sin(t * 0.06) * 0.008); ctx.save(); ctx.translate(me.x, me.y + 6);
+        if (neuf) {
+          const n = c.jeune === 'accroupi' ? 10 : c.jeune === 'souffle' ? 11 : !me.grounded ? (me.vy < 0 ? 6 : 7) : !bouge ? 0 : (v < 170 ? 0 : 4) + Math.floor(c.pas) % 4, w = i.naturalWidth / 4, h = i.naturalHeight / 3, k = 0.46 * 384 / w, px = w / 384;
+          ctx.scale(me.facing * k, k * sy * (me.state === 'crouch' ? 0.86 : 1)); ctx.drawImage(i, n % 4 * w, (n >> 2) * h, w, h, -[200, 196, 187, 182, 207, 199, 189, 178, 215, 210, 182, 165][n] * px, -h, w, h);
+        } else { const w = i.naturalWidth / 3, h = i.naturalHeight, k = 142 / h; ctx.scale(me.facing * k, k * sy); ctx.drawImage(i, geste * w, 0, w, h, -w / 2, -h, w, h); } // à genoux, il le met, il le porte
+        ctx.restore();
+      },
+      devant(ctx, c) { // la nuit, puis le regard des lanternes
+        c.g.cfg.night = 0.56 * Math.max(0, Math.min(1, (5250 - c.me.x) / 450)); // la salle du masque garde ses couleurs
+        const v = c.g.stage.view, r = c.r, t = c.g.frame, vif = r.etat === 'vu' ? 1 : r.etat === 'alerte' ? (Math.sin(t * 0.9) > 0 ? 0.55 : 0.08) : 0;
+        ctx.fillStyle = `rgba(4,6,22,${0.3 * (1 - vif * 0.7) * c.g.cfg.night / 0.56})`; ctx.fillRect(v.l, v.t, v.r - v.l, v.b - v.t); if (!vif) return;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(20,120,110,${0.2 * vif})`; ctx.fillRect(v.l, v.t, v.r - v.l, v.b - v.t);
+        for (const k of c.caisses) {
+          if (k.n !== '1-lanterne') continue; const x = k.x + k.w / 2, y = -84, g = ctx.createRadialGradient(x, y, 8, x, y, 560); g.addColorStop(0, `rgba(140,255,236,${0.62 * vif})`); g.addColorStop(0.25, `rgba(63,230,210,${0.24 * vif})`); g.addColorStop(1, 'rgba(63,230,210,0)'); ctx.fillStyle = g; ctx.fillRect(x - 560, y - 560, 1120, 1120);
+        }
+        ctx.restore();
+        for (const k of c.caisses) if (k.n === '1-lanterne') for (const d of [-1, 1]) { // deux yeux fâchés, en biais
+          const x = k.x + k.w / 2, y = -56, o = 1 + 9 * vif; ctx.fillStyle = '#eafffb'; ctx.strokeStyle = '#0c5a52'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + d * 4, y + 2); ctx.lineTo(x + d * 21, y - 8); ctx.quadraticCurveTo(x + d * 17, y - 8 + o * 1.5, x + d * 5, y + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      },
+      *ouverture(c) {
+        yield 10; yield* c.film(); c.musique('temple');
+        yield c.dit('', 'Quelque part en Asie. Il y a quelques années.');
+        c.noir(0, 1.2); yield 60;
+        yield c.dit('toyran', 'J\'avais un stage à faire, avec l\'école. Je l\'ai pris à l\'étranger. Le plus loin possible.');
+        yield c.dit('toyran', 'Et là-bas, on m\'a parlé d\'un masque d\'ivoire. C\'est comme ça que l\'idée m\'est venue.');
+        yield c.dit('elsaho', 'Attends… Je le connais, cet endroit ! C\'est le sanctuaire ! C\'est là que je me suis réveillé !');
+        yield c.dit('toyran', 'Non. Toi, tu t\'es réveillé dans ma copie. Ça, c\'est le vrai.');
+        c.vue(540, -200, 1080, 0.5); yield 50; c.jeune = 'souffle'; c.r.etat = 'vu'; c.son('beam'); yield 30;
+        yield c.dit('toyran', 'Les lanternes voient tout ce qui bouge.');
+        c.r.etat = 'noir'; c.vue(430, -220, 1300, 0.7); yield 24; c.jeune = 'marche'; c.son('jump'); if (!c.passe) c.g.fx.dust(c.me.x, 0, 0, 1); yield 20; // il remet sa capuche
+        yield c.dit('toyran', 'Mais moi, ça faisait des années que plus personne ne me voyait. J\'étais prêt.');
+      },
+      marche(c) {
+        const r = c.r, me = c.me, x = me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, diff = { calme: 1.3, normal: 1, tyran: 0.8 }[UT.Story.data().diff] || 1;
+        if (x > 5084) { une('fin', () => { c.consigne(''); r.etat = 'noir'; c.joue(this.prise(c), () => c.termine(false)); }); return; }
+        if (x > 520) une('m1', () => c.pense('toyran', 'Au Zoo, on me reconnaissait à mon rire. Ici, il ne fallait surtout pas rire.'));
+        if (x > 1500) une('m2', () => c.pense('toyran', 'Avancer quand personne ne regarde. Se taire quand on vous voit. J\'avais de l\'entraînement.'));
+        if (x > 2900) une('m3', () => c.pense('elsaho', 'T\'étais tout seul, là-bas ?'));
+        if (x > 3260) une('m4', () => c.pense('toyran', 'Comme partout.'));
+        if (x > 4080) une('m5', () => c.pense('toyran', 'Je regardais mon téléphone tous les soirs. Personne ne demandait où j\'étais.'));
+        r.zone = x > this.reperes[2] ? 2 : x > this.reperes[1] ? 1 : 0; const V = this.veille[r.zone]; r.t++;
+        if (r.etat === 'noir' && r.t > V[0]) { r.etat = 'alerte'; r.t = 0; r.feinte = r.zone === 2 && !r.feinte && Math.random() < 0.4; c.son('count'); }
+        else if (r.etat === 'alerte' && r.t > (V[1] + Math.min(24, r.vus * 4)) * diff) { r.etat = r.feinte ? 'noir' : 'vu'; r.t = r.feinte ? V[0] * 0.4 : 0; if (r.etat === 'vu') c.son('beam'); }
+        else if (r.etat === 'vu' && r.t > V[2]) { r.etat = 'noir'; r.t = 0; r.feinte = false; }
+        c.consigne(r.etat === 'vu' ? '<b>NE BOUGE PLUS !</b>' : r.etat === 'alerte' ? '<i>Attention…</i> Arrête-toi !' : 'Avance dans le noir');
+        if (r.etat === 'vu' && r.t > 14 && (!me.grounded || Math.abs(me.vx) > 60)) c.joue(this.repere(c), () => { });
+      },
+      *repere(c) { // une lanterne l'a vu : retour au dernier repère
+        const r = c.r, me = c.me; r.vus++; c.consigne(''); c.son('parry'); c.secoue(14); c.g.flash = 6; yield 16; c.noir(1, 0.25); yield 20;
+        me.x = me.px = this.reperes[r.zone]; me.y = me.py = 0; me.vx = me.vy = 0; me.facing = 1; me.grounded = true; r.etat = 'noir'; r.t = 0; c.vue(me.x + 110, -215, 1420, 9); yield 8; c.noir(0, 0.3);
+        if (r.vus === 1) { yield 16; yield c.dit('elsaho', 'Elles t\'ont vu ?');
+        yield c.dit('toyran', 'La première fois, oui. J\'ai recommencé. Personne ne m\'attendait.');
+        } else yield 10;
+      },
+      *prise(c) {
+        const me = c.me, g = c.g; c.vue(5560, -330, 1500, 0.5); yield c.vers(5424); me.facing = 1; yield 20;
+        yield c.dit('elsaho', 'Toutes ces clés pendues… Alors ça vient de là.');
+        yield c.dit('toyran', 'Une clé par personne que le masque a gardée. Je ne le savais pas encore.');
+        c.vue(6090, -290, 1240, 0.5); yield c.vers(5930); me.facing = 1; yield 24;
+        yield c.dit('toyran', 'Le masque d\'ivoire. Celui qui le porte fait bouger ce qu\'il veut. Les objets. Les murs. Les gens.');
+        c.son('special'); for (let i = 1; i <= 80; i++) { c.descend = i / 80; yield 1; }
+        c.masque = 0; c.son('special'); c.secoue(6); if (!c.passe) g.fx.burst(me.x + 66, -94, '#ffd98a', 1.2); c.jeune = 'masque'; c.vue(5975, -120, 560, 0.6); yield 60;
+        yield c.dit('', 'Dans ses mains, le masque murmure : « Qu\'est-ce que tu veux ? »');
+        yield c.dit('toyran', 'Je veux juste que ça redevienne comme avant.');
+        yield c.dit('', '« Alors montre-moi ce qui te fait mal. »');
+        c.jeune = 'pose'; c.son('beam'); yield 40;
+        c.jeune = 'porte'; if (!c.passe) c.g.fx.burst(me.x, -100, '#3fe6d2', 1);
+        for (let i = 0; i < 5; i++) { c.son('drum', i % 2); c.secoue(4 + i * 3); yield 20 - i * 3; }
+        c.jeune = ''; const T = c.passeur('toyran', 'toyran_base', me.x, 1); T.anim = ['idle', 0]; c.son('roar'); c.secoue(22); if (!c.passe) { g.flash = 10; g.fx.burst(me.x, -70, '#3fe6d2', 2.2); g.fx.dust(me.x, 0, 0, 2); } c.vue(5950, -200, 1000, 0.8); yield 60;
+        yield c.dit('', 'Et derrière lui, dans le noir, des gens se mettent à rire.');
+        T.dir = -1; c.son('parry'); yield 30; c.noir(1, 0.5); yield 34;
+      }
+    },
+    rires: {
+      id: 'rires', arene: true,
+      debut(c) { c.noir(1, 0); c.vue(-260, -170, 1000); c.joue(this.entree(c)); },
+      *entree(c) {
+        yield 12; c.noir(0, 0.8); yield 46;
+        yield c.dit('toyran', 'La Pomme ? … Non. C\'est le masque. Il fouille dans mes souvenirs.');
+        c.vue(300, -150, 1000, 0.7); yield 46;
+        yield c.dit('copie:branlyx', 'AH. T\'ES ENCORE LÀ, TOI ? HAHAHA.');
+        yield c.dit('copie:tkn', 'ON A COMMENCÉ SANS TOI.');
+        yield c.dit('copie:dadil', 'C\'EST QUI, LUI ? HAHAHA. ESPÈCE DE FION.');
+        c.vue(0, -190, 1300, 0.8); yield 36;
+        yield c.dit('toyran', 'Riez. Allez-y. Riez une dernière fois.');
       }
     },
     // ---------------- Prologue : l'arrivée dans l'arène, juste avant le combat ----------------

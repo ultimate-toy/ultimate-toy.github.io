@@ -416,7 +416,7 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (!this._hdAsked) { this._hdAsked = true; UT.wantStageHD && UT.wantStageHD(this.stage.id); } // HD du terrain joué seulement
       this.stage.bg(ctx, W, H, this.cam, t);
-      if (this.cfg.night) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(8,14,62,0.56)'; ctx.fillRect(0, 0, W, H); } // la nuit (mode Histoire)
+      if (this.cfg.night) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(8,14,62,${this.cfg.night === true ? 0.56 : this.cfg.night})`; ctx.fillRect(0, 0, W, H); } // la nuit (mode Histoire)
       const sx = this.shakeAmt ? (Math.random() - 0.5) * this.shakeAmt * 2 : 0;
       const sy = this.shakeAmt ? (Math.random() - 0.5) * this.shakeAmt * 2 : 0;
       const z = this.cam.z;
