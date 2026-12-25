@@ -749,7 +749,7 @@
     nasta: {
       id: 'nasta', name: 'Nasta', title: 'Sunday Requiem', style: 'kicker',
       img: 'assets/Toy/sunday requiem/nasta-planche-2.webp',
-      desc: 'Nasta, le plus grand détraqué de tout le Toyverse, en toute humilité. Fiché dans le vrai monde pour une liste d\'affaires que personne n\'ose raconter, il s\'est réfugié dans le Toyverse : un monde sans limites, où il peut enfin laisser parler sa folie.',
+      desc: 'Tout le Toyverse l\'appelle « le détraqué ». Dans le vrai monde, ce jeune homme a fait beaucoup d\'erreurs, et personne n\'a cherché à le comprendre, pas même ses amis. Il s\'est réfugié ici pour exprimer son art. Et son art, c\'est le lait.',
       specials: { nspec: 'Jet de Lait', sspec: 'Ruée Violette', uspec: 'Geyser de Lait', dspec: 'Manga Maudit' },
       bars: { force: 2, vitesse: 5, defense: 2, saut: 4 },
       weight: 88, runSpeed: 620, airSpeed: 510, jumpV: 1120, airJumpV: 1030, gravity: 2750, maxFall: 1100, fastFall: 1800,
@@ -869,7 +869,7 @@
     toumi: {
       id: 'toumi', name: 'Toumi', title: 'My Toumi', style: 'kicker',
       img: 'assets/Toy/toumi/toumi.webp',
-      desc: 'Le Toy masqué. On raconte que Toumi change de visage selon ceux qu\'il fréquente : un vrai caméléon… depuis qu\'il n\'est plus le Toy de poche de La Tige.',
+      desc: 'Le Toy masqué. On raconte que Toumi change de visage selon ceux qu\'il fréquente : un vrai caméléon… depuis qu\'il n\'est plus le Toy de poche de La Tige. Lui, il veut juste s\'amuser.',
       specials: { nspec: 'Tir de Toile', sspec: 'Roulade Éclair', uspec: 'Coup de Pied Aérien', dspec: 'Piège de Toile' },
       bars: { force: 3, vitesse: 4, defense: 2, saut: 5 },
       weight: 92, runSpeed: 615, airSpeed: 510, jumpV: 1150, airJumpV: 1050, gravity: 2700, maxFall: 1080, fastFall: 1780,

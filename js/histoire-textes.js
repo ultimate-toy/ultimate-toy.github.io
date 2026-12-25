@@ -37,7 +37,7 @@ UT.HISTOIRE = [
         contre: [{ c: 'branlyx', copie: true, niv: 1 }],
         avant: [
           ['copie:branlyx', 'INTRUS. ÉVEILLÉ. RETOURNE. EN. VITRINE.'],
-          ['elsaho', 'Branlyx ? Non. Le vrai m\'aurait déjà harcelé.'],
+          ['elsaho', 'Branlyx ? Non. Le vrai aurait déjà fait exprès de m\'énerver.'],
           ['copie:branlyx', 'LE MAÎTRE. A TOURNÉ. TA CLÉ. TU DOIS. OBÉIR.'],
           ['elsaho', 'Le maître, hein. Tu lui diras que la clé, je l\'ai enlevée.']
         ],
@@ -266,8 +266,8 @@ UT.HISTOIRE = [
           ['tkn', 'Votre procès a lieu à la Cité Air Bel. Merci de ne pas être en retard.'],
           ['yohan', 'Ah ! LUI, il comprend !'],
           ['tkn', 'En attendant, mes collègues vont vous tenir compagnie. Bonne journée à tous.'],
-          ['copie:branlyx', 'T\'AS VU. MES MESSAGES ? T\'AS VU ? T\'AS VU ?'],
-          ['elsaho', 'Même sa copie harcèle les gens.']
+          ['copie:branlyx', 'T\'ES ÉNERVÉ. LÀ ? ET LÀ ? ET LÀ ?'],
+          ['elsaho', 'Même sa copie, elle fait exprès.']
         ],
         apres: [
           ['yac6', 'Vous avez vu son dossier ? J\'ai lu par-dessus son épaule. C\'est la liste de tous les Toys figés. Avec les adresses.'],
@@ -504,32 +504,15 @@ UT.HISTOIRE = [
   // girouette : l'adversaire n°1 lutte contre sa clé, il change de camp toutes les 11 secondes ; clash : ils s'envoient des piques pendant le combat
   {
     id: 'ch5', num: 'Chapitre 5', titre: 'La bande des Caillols', lieu: 'caillols', libere: ['ngako', 'bena', 'branlyx'], tenue: ['ngako_defile', 'bena_imprevisible', 'branlyx_granddog'],
-    pourquoi: 'Unity avoue : pour mettre la main sur le jeton de Tyzus, Toyran a un espion dans la bande des Caillols. Il faut les prévenir, et vite.',
-    resume: 'Bena fait des rappels, Branlyx parle que de filles, et Ngako essaie de calmer tout ça. Et il y a un espion.',
+    pourquoi: 'Unity avoue : pour mettre la main sur le jeton de Tyzus, Toyran a un espion dans la bande des Caillols. En route, premier arrêt au Stade de la Pomme : Ngako y court depuis trois jours.',
+    resume: 'Bena fait des rappels, Branlyx fait exprès de l\'énerver, et Ngako essaie de calmer tout ça. Et il y a un espion.',
     combats: [
-      {
-        id: 'c5a', titre: 'Bienvenue aux Caillols', but: 'Bats les deux copies avec Unity.', equipes: true, allie: true, joue: ['elsaho', 'mtn'], vies: 2,
-        contre: [{ c: 'ngako', copie: true, niv: 2 }, { c: 'bena', copie: true, niv: 2 }],
-        scene: 'caillols', entree: 'place',
-        apres: [
-          ['toumi', 'Ah ouais, là, vous m\'avez HYPÉ ! Vous êtes trop forts ! Heureusement que je suis avec vous !'],
-          ['mtn', 'T\'étais caché derrière un arbre, Toumi.'],
-          ['toumi', 'Je surveillais l\'arbre.'],
-          ['toumi', 'Vous faites ça tous les jours, vous ? Vous battre, vous chambrer, tout ça ? … La chance.'],
-          ['elsaho', 'Ils sont où, les vrais ?'],
-          ['toumi', 'Ngako est au Stade de la Pomme. Il court depuis trois jours. Il s\'arrête pas.'],
-          ['toumi', 'Et sinon, le jeton de Tyzus… il est bien rangé ?'],
-          ['tyzus', 'Pourquoi tu demandes ça ?'],
-          ['toumi', 'Pour rien ! Je suis juste hypé par ton jeton. … Par l\'amitié. Je voulais dire l\'amitié.'],
-          ['yac6', 'Hmm. Je trouve ça louche. Mais j\'ai faim, aussi.']
-        ]
-      },
       {
         id: 'c5b', titre: 'Plus rien ne l\'arrête', but: 'Bats Ngako pour casser sa clé.', joue: ['elsaho'], vies: 2,
         contre: [{ c: 'ngako', niv: 3 }], cle: true, scene: 'course', lieu: 'pomme', images: ['5f'], fond: '5f',
         apres: [
           ['', 'La clé de Ngako se brise net.', 'choc'],
-          ['ngako', '… Attends. Y a de la poussière sur ma veste ?'],
+          ['ngako', 'Je m\'arrête… JE M\'ARRÊTE ! … Attends. Y a de la poussière sur ma veste ?'],
           ['elsaho', 'Ngako ! T\'es libre !'],
           ['ngako', 'Trois jours que je cours. TROIS JOURS. Avec la MÊME tenue.'],
           ['elsaho', 'C\'est ça qui te choque ?'],
@@ -537,7 +520,26 @@ UT.HISTOIRE = [
           ['elsaho', 'Il y a un espion dans ta bande. T\'as une idée ?'],
           ['ngako', 'Non. Mais Bena et Branlyx, ils sont ensemble, là-bas. Et ça, c\'est pas bon.'],
           ['elsaho', 'Pourquoi ?'],
-          ['ngako', 'Bena, il fait des rappels. Branlyx, il parle que de filles. Voilà.']
+          ['ngako', 'Bena, il fait des rappels. Branlyx, il fait EXPRÈS de l\'énerver avec ses histoires de filles. Voilà.'],
+          ['ngako', 'On y va. Mais en MARCHANT.']
+        ]
+      },
+      {
+        id: 'c5a', titre: 'Bienvenue aux Caillols', but: 'Bats les deux copies avec Unity.', equipes: true, allie: true, joue: ['elsaho', 'mtn'], vies: 2,
+        contre: [{ c: 'ngako', copie: true, niv: 2 }, { c: 'bena', copie: true, niv: 2 }],
+        scene: 'caillols', entree: 'place',
+        apres: [
+          ['ngako', 'C\'était MOI, ça ? Avec le col comme ça ? Et personne lui a rien dit ?!'],
+          ['toumi', 'Ah ouais, là, vous m\'avez HYPÉ ! Vous êtes trop forts ! Heureusement que je suis avec vous !'],
+          ['mtn', 'T\'étais caché derrière un arbre, Toumi.'],
+          ['toumi', 'Je surveillais l\'arbre.'],
+          ['toumi', 'Vous faites ça tous les jours, vous ? Vous battre, vous chambrer, tout ça ? … La chance.'],
+          ['elsaho', 'Ils sont où, les vrais ?'],
+          ['toumi', 'Bena, il est juste là-bas. Il fait un rappel à un arrêt de tram. Au POTEAU.'],
+          ['toumi', 'Et sinon, le jeton de Tyzus… il est bien rangé ?'],
+          ['tyzus', 'Pourquoi tu demandes ça ?'],
+          ['toumi', 'Pour rien ! Je suis juste hypé par ton jeton. … Par l\'amitié. Je voulais dire l\'amitié.'],
+          ['yac6', 'Hmm. Je trouve ça louche. Mais j\'ai faim, aussi.']
         ]
       },
       {
@@ -559,9 +561,9 @@ UT.HISTOIRE = [
           ['elsaho', 'WOW ! T\'as lutté contre la clé ? Personne arrive à faire ça !'],
           ['bena', 'Faut de la patience, frère.'],
           ['elsaho', 'Y a un espion dans votre bande. Tu sais qui c\'est ?'],
-          ['bena', 'Non. Mais Branlyx m\'a envoyé 214 messages ce matin.'],
-          ['elsaho', 'Et ça parle de l\'espion ?'],
-          ['bena', 'Ça parle de FILLES. J\'ai arrêté au troisième.'],
+          ['bena', 'Non. Demande à Branlyx, il a toujours un truc à dire. Depuis mardi, il fait exprès de m\'énerver.'],
+          ['elsaho', 'Et il a parlé d\'un espion ?'],
+          ['bena', 'Il a parlé de FILLES. J\'ai arrêté d\'écouter à la troisième.'],
           ['ngako', 'Bon, on va le chercher. Mais tu restes calme, hein, Bena ?'],
           ['bena', 'Je suis TOUJOURS calme.']
         ]
@@ -588,15 +590,15 @@ UT.HISTOIRE = [
           ['bena', 'Il est bien, ton bonnet, frère. … Pour l\'hiver.'],
           ['ngako', 'Il veut pas lâcher, ça !'],
           ['elsaho', 'BENA. … Bon. Toyran a un espion chez vous. Vous savez qui c\'est ?'],
-          ['branlyx', 'Bah oui, je vous l\'ai écrit ! Message 87 !'],
-          ['bena', 'J\'ai arrêté au troisième, je t\'ai dit.'],
-          ['branlyx', 'Vous lisez PAS mes messages ?!', 'choc'],
+          ['branlyx', 'Bah oui, je vous l\'ai DIT ! Mardi !'],
+          ['bena', 'Tu dis que des trucs pour nous énerver, frère.'],
+          ['branlyx', 'Oui, mais pas CELUI-LÀ !', 'choc'],
           ['copie:tyzus', 'INTRUS REPÉRÉS. TOUTES LES UNITÉS.'],
           ['elsaho', 'Tu nous diras ça après. Ils arrivent !']
         ]
       },
       {
-        id: 'c5e', titre: 'Le message 87', but: 'Choisis ton Toy et défends la place.', equipes: true, allie: true, joue: ['ngako', 'bena'], vies: 2, jauge: true,
+        id: 'c5e', titre: 'Il l\'avait dit', but: 'Choisis ton Toy et défends la place.', equipes: true, allie: true, joue: ['ngako', 'bena'], vies: 2, jauge: true,
         contre: [{ c: 'tyzus', copie: true, niv: 2 }, { c: 'mtn', copie: true, niv: 2 }],
         avant: [
           ['toumi', 'Tyzus ! Tu vas pas te battre avec le jeton dans les mains ! Passe, je le garde.'],
@@ -609,14 +611,16 @@ UT.HISTOIRE = [
           ['ngako', 'Terminé. Et pas une tache.'],
           ['tyzus', 'Toumi ! C\'est bon, tu peux me le rendre !'],
           ['tyzus', '… Toumi ?'],
-          ['branlyx', 'Message 87 : « Les gars, Toumi a une clé dans le dos. »'],
+          ['branlyx', 'Mardi, j\'ai dit : « Toumi, il a une clé dans le dos. » Et vous : « Arrête tes blagues, Branlyx. »'],
           ['elsaho', 'TOUMI !', { img: '5d3' }],
-          ['toumi', 'Désolé, les gars ! Il m\'a promis un truc, je peux pas vous expliquer !', { img: '5d3' }],
+          ['toumi', 'Désolé, les gars ! Il m\'a promis un truc de FOU ! Attrapez-moi si vous pouvez !', { img: '5d3' }],
           ['', 'Sur le mur, son ombre porte une énorme clé.', { img: '5d3' }],
           ['tyzus', 'MON JETON !', { img: null }],
           ['elsaho', 'Et voilà, c\'était sûr. Il avait dit qu\'il avait mal au dos.'],
           ['yac6', 'Et moi, j\'avais dit que c\'était louche. Personne m\'écoute.'],
-          ['branlyx', 'Il est parti vers La Valentine. Je lui ai envoyé 12 messages. Il a mis « vu », ce fucking dog.'],
+          ['branlyx', 'Il est parti vers La Valentine, ce fucking dog. Je vous aurais bien emmenés, mais ma fucking car est au mécano.'],
+          ['elsaho', 'Depuis quand ?'],
+          ['branlyx', 'Depuis que je l\'ai.'],
           ['ngako', 'Il m\'a pris pour un figurant, dans MON quartier. On y va.'],
           ['', 'PROOOOUT.', 'prout'],
           ['bena', 'C\'est Elsaho.'],
@@ -632,20 +636,20 @@ UT.HISTOIRE = [
   {
     id: 'ch6', num: 'Chapitre 6', titre: 'Le masque', lieu: 'valentine', libere: 'toumi', tenue: 'toumi_sansmasque',
     pourquoi: 'Toumi a volé le jeton et s\'est enfui vers La Valentine. Sans jeton, pas de porte. Sans porte, pas de Toyran.',
-    resume: 'Un centre commercial désert, des vitrines pleines de masques, et un ami qui ment depuis le début.',
+    resume: 'Un centre commercial désert, des vitrines pleines de masques, et un pote qui croit que c\'est un jeu.',
     combats: [
       {
         id: 'c6a', titre: 'Fermeture exceptionnelle', but: 'Bats les deux copies avec Ngako.', equipes: true, allie: true, joue: ['elsaho', 'ngako'], vies: 2,
         contre: [{ c: 'toumi', copie: true, niv: 2 }, { c: 'branlyx', copie: true, niv: 2 }],
         scene: 'galerie', entree: 'verriere',
         apres: [
-          ['ngako', 'Une copie de Branlyx. Au moins, celle-là, elle envoie pas de messages.'],
+          ['ngako', 'Une copie de Branlyx. Au moins, celle-là, elle s\'arrête quand on la tape.'],
           ['branlyx', 'Je suis juste derrière toi, fucking dog.'],
           ['ngako', '… Je sais.'],
           ['tyzus', 'On perd du temps ! Mon jeton est tout seul, dans le noir, avec un VOLEUR !'],
           ['elsaho', 'C\'est Toumi, Tyzus. C\'est notre pote.'],
           ['tyzus', 'Un pote, ça se barre pas avec ton jeton.'],
-          ['bena', 'Il est parti par la galerie des masques. Vite. … Branlyx, LÂCHE ce téléphone.']
+          ['bena', 'Il est parti par la galerie des masques. Vite. … Branlyx, arrête de SIFFLER.']
         ]
       },
       {
@@ -653,7 +657,7 @@ UT.HISTOIRE = [
         contre: [{ c: 'toumi', copie: true, niv: 2 }, { c: 'toumi', copie: true, niv: 1 }], scene: 'masques',
         apres: [
           ['tyzus', 'Et de deux. Il en reste combien, des Toumi ?'],
-          ['toumi', 'Laissez-moi tranquille ! S\'il vous plaît !'],
+          ['toumi', 'Raté ! Je suis même pas là ! Allez, je vous laisse dix secondes d\'avance !'],
           ['elsaho', 'Là-haut ! Sur la nacelle !'],
           ['ngako', 'Il veut pas lâcher, ça ! Il se balance, avec sa toile, et moi, je dois courir. ENCORE.']
         ]
@@ -665,17 +669,19 @@ UT.HISTOIRE = [
           ['', 'La clé se brise. Un masque blanc tombe de sa veste et se fend en deux.', 'choc'],
           ['toumi', 'C\'est bon, c\'est bon… j\'arrête. Tiens, Ty. Ton jeton. J\'ai même pas mis de traces de doigts.', { img: '6d2' }],
           ['elsaho', 'Mais qu\'est-ce qui t\'a pris, Toumi ?', { img: '6d2' }],
-          ['toumi', 'C\'est Toyran. Il m\'a dit que si je lui passais le jeton, j\'aurais des amis.', { img: '6d2' }],
+          ['toumi', 'C\'est Toyran. Il m\'a dit : « Passe-moi le jeton, et t\'auras plein d\'amis pour t\'amuser. »', { img: '6d2' }],
           ['tyzus', 'Attends. T\'as pris MON jeton… pour ça ?', { img: '6d2' }],
           ['toumi', 'Mais je m\'en fous, moi, du jeton ! Je sais même pas à quoi il sert ! J\'ai voulu m\'acheter un kebab avec, ça marche pas !', { img: '6d2' }],
-          ['toumi', 'Vous étiez là, tous ensemble, à vous chambrer toute la journée. Moi, je voulais juste être dedans. Vivre l\'aventure avec vous.', { img: '6d2' }],
-          ['ngako', 'Mais fallait le dire, frère !', { img: '6d2' }],
-          ['toumi', 'J\'ai dit que j\'avais mal au dos.', { img: '6d2' }],
-          ['elsaho', '… C\'était ÇA, le message ?', { img: '6d2' }],
-          ['toumi', 'Bah… oui. Je savais pas comment le dire.', { img: '6d2' }],
-          ['ngako', 'On t\'a couru après dans tout le centre commercial. J\'ai SUÉ, Toumi. Dans CETTE veste. Tu crois que je fais ça pour tout le monde ?', { img: '6d2' }],
-          ['elsaho', 'Et là, depuis ce matin, on fait quoi, à ton avis ? T\'es déjà dedans, frère.', { img: '6d2' }],
-          ['toumi', 'Même après le coup du jeton ? De TON jeton, Ty ?', { img: '6d2' }],
+          ['toumi', 'Moi, je veux juste m\'AMUSER ! Vous, vous partez à l\'aventure, vous vous chambrez toute la journée… et moi, je surveille un ARBRE !', { img: null }],
+          ['ngako', 'Mais fallait le dire, frère !'],
+          ['toumi', 'J\'ai dit que j\'avais mal au dos.'],
+          ['elsaho', '… C\'était ÇA, le message ?'],
+          ['toumi', 'Bah oui ! C\'était un indice !'],
+          ['ngako', 'On t\'a couru après dans tout le centre commercial. J\'ai SUÉ, Toumi. Dans CETTE veste. Tu crois que je fais ça pour tout le monde ?'],
+          ['toumi', 'Avoue, la poursuite, c\'était trop bien.'],
+          ['ngako', '… La nacelle, ouais. Un peu.'],
+          ['elsaho', 'Et là, depuis ce matin, on fait quoi, à ton avis ? T\'es déjà dedans, frère.'],
+          ['toumi', 'Même après le coup du jeton ? De TON jeton, Ty ?'],
           ['tyzus', 'Arrête avec « ton jeton ». Ce jeton, c\'est le nôtre.', { img: null }],
           ['tyzus', '… Mais c\'est moi qui le porte.'],
           ['elsaho', 'Et le masque rouge ? Tu l\'enlèves aussi ?'],
@@ -708,7 +714,7 @@ UT.HISTOIRE = [
           ['toumi', 'C\'est Nasta. Je l\'ai croisé en route. Il a pris toute l\'énergie, pour le grand tournoi du Vélodrome.'],
           ['toumi', 'Il riait. Mais bizarrement.'],
           ['ngako', 'Bizarrement comment ?'],
-          ['toumi', 'Trop fort. Comme quand t\'as pas envie qu\'on te demande si ça va. Moi, je faisais pareil.'],
+          ['toumi', 'Moi, quand je rigole, c\'est que je m\'amuse. Lui, il s\'amusait pas du tout.'],
           ['elsaho', '… On y va. Maintenant.']
         ]
       }
@@ -720,8 +726,8 @@ UT.HISTOIRE = [
   // retenir : on ne bat pas Nasta, on le retient. Sa clé tourne toute seule, chaque coup la fait revenir en arrière
   {
     id: 'ch7', num: 'Chapitre 7', titre: 'Le détraqué', lieu: 'velodrome', libere: 'nasta', tenue: 'nasta_evade',
-    pourquoi: 'Le jeton est récupéré, mais il est vide : Nasta a pris toute son énergie pour le grand tournoi du Vélodrome. Tout le monde dit que Nasta est fou. Personne lui a jamais demandé pourquoi il rigole.',
-    resume: 'Tout le monde le prend pour un détraqué. Et s\'il voulait juste qu\'on rigole avec lui ?',
+    pourquoi: 'Le jeton est récupéré, mais il est vide : Nasta a pris toute son énergie pour le grand tournoi du Vélodrome. Tout le monde dit que Nasta est fou. Personne lui a jamais demandé ce qu\'il avait dans la tête. Même pas ses potes.',
+    resume: 'Il a fait des erreurs, et tout le monde l\'a rangé dans la case « détraqué ». Même ses potes.',
     combats: [
       {
         id: 'c7a', titre: 'Le grand tournoi', but: 'Tout le monde contre tout le monde : reste le dernier debout !', melee: true, joue: ['elsaho', 'toumi'], vies: 3,
@@ -733,7 +739,7 @@ UT.HISTOIRE = [
           ['copie:tyzus', 'VOIR AVEC. L\'ORGANISATEUR. IL EST AUX VESTIAIRES. IL RIT.'],
           ['toumi', 'Elsaho… Vas-y doucement avec lui, d\'accord ?'],
           ['elsaho', 'Pourquoi ?'],
-          ['toumi', 'Parce que moi aussi, je disais que ça allait.']
+          ['toumi', 'Un tournoi, normalement, je suis hypé. Là, j\'ai pas du tout envie de rigoler.']
         ]
       },
       {
@@ -744,18 +750,25 @@ UT.HISTOIRE = [
           ['elsaho', 'Non.'],
           ['nasta', 'Allez ! C\'est drôle ! … C\'est drôle, non ?'],
           ['', 'Le rire s\'arrête. D\'un coup.', 'choc'],
-          ['nasta', 'Tu vois ? Même toi, tu rigoles pas.'],
-          ['elsaho', 'T\'as rempli une piscine de lait, Nasta.'],
-          ['nasta', 'Mais c\'était une BLAGUE ! Moi, à la base, je voulais juste qu\'on rigole !'],
-          ['nasta', 'C\'est toujours pareil. « Oh, Nasta, il est fou. » « Nasta, il fait que des dingueries. » Y en a pas un qui comprend mon humour.'],
-          ['elsaho', '… C\'est pour ça que t\'as suivi Toyran ?'],
+          ['nasta', 'Tu vois ? Même toi, tu rigoles pas.', { pose: 'nasta-doute' }],
+          ['elsaho', 'T\'as rempli une piscine de lait, Nasta. T\'as collé des bancs au plafond.'],
+          ['nasta', 'Et t\'as même pas regardé. T\'as vu un mec qui a pété un câble. Comme tout le monde.'],
+          ['nasta', 'J\'ai des trucs dans la tête, faut que ça sorte. Et des fois, ça sort de travers.'],
+          ['elsaho', '… Des fois, t\'as été loin.'],
+          ['nasta', 'Je SAIS. Tu crois que je dors bien, moi ?'],
+          ['nasta', 'Y a des trucs, si je pouvais revenir en arrière… Bref.'],
+          ['elsaho', 'Pourquoi tu nous as rien dit ?'],
+          ['nasta', 'Je vous l\'ai dit. Vous avez cru que c\'était encore une blague.'],
+          ['elsaho', '…'],
+          ['elsaho', 'C\'est pour ça que t\'as suivi Toyran ?'],
           ['nasta', 'Il m\'a pas traité de fou, lui. Il m\'a dit qu\'à côté de lui, tout ça, ce serait fini.', { film: 'nasta', musique: 'emotion', vu: 'Voilà. Lui, il m\'a pas traité de fou.' }],
-          ['nasta', 'Il allait faire un monde où personne se moque de personne. Où chacun peut être qui il veut vraiment.'],
+          ['nasta', 'Il m\'a donné un stade entier. Il m\'a dit : « Vas-y. Montre ton art. » MON ART, Elsaho. Personne avait jamais appelé ça comme ça.'],
+          ['nasta', 'Et après, il allait faire un monde où personne se moque de personne. Où chacun peut être qui il veut vraiment.'],
           ['elsaho', 'Et il est où, ce monde ? Y a que toi, ici.'],
-          ['nasta', '… Ouais.'],
+          ['nasta', '… Ouais. Un stade entier, et personne est venu voir.'],
           ['nasta', 'Laisse tomber. On peut plus rien faire pour moi. Je suis comme ça. Personne peut me sauver.'],
           ['', 'Il ramasse une clé dorée dans l\'herbe et la pose dans son dos.'],
-          ['nasta', 'Un tour complet, et je redeviens une figurine. Une figurine, au moins, personne dit qu\'elle est folle.'],
+          ['nasta', 'Un tour complet, et je redeviens une figurine. Une figurine, au moins, ça se plante plus.', { pose: 'nasta-cle' }],
           ['elsaho', 'Nasta. Lâche cette clé.'],
           ['nasta', 'Laisse-moi.'],
           ['elsaho', 'Non. Ça, jamais.']
@@ -774,14 +787,18 @@ UT.HISTOIRE = [
           ['elsaho', 'Bah… parce que c\'est toi.', { img: '7d2' }],
           ['tyzus', 'Moi, la piscine de lait, c\'était DEHKA, je te jure ! J\'ai failli sauter dedans.', { img: '7d2' }],
           ['nasta', '… C\'est vrai ?', { img: '7d2' }],
-          ['elsaho', 'Moi, tes blagues, y en a qui mettent mal à l\'aise, je vais pas te mentir. Mais on t\'a tous appelé « le détraqué » sans jamais te demander si ça t\'allait. Désolé, frère.', { img: '7d2' }],
+          ['elsaho', 'Moi, je comprends pas tout ce que tu fais, je vais pas te mentir. Et y a des trucs, fallait pas les faire.', { img: '7d2' }],
+          ['nasta', 'Je sais.', { img: '7d2' }],
+          ['elsaho', 'Mais on t\'a tous appelé « le détraqué », et y en a pas un qui t\'a demandé ce qui se passait. Même pas moi. Désolé, frère.', { img: '7d2' }],
           ['nasta', 'Au début, ça me faisait rire. Après, moins.', { img: '7d2' }],
-          ['nasta', 'Et si demain, ça va pas mieux ?', { img: '7d2' }],
-          ['elsaho', 'Bah demain, on est là aussi. Et si on comprend pas une blague, tu nous l\'expliques.', { img: '7d2' }],
+          ['nasta', 'Et ce que j\'ai fait, ça s\'efface pas.', { img: '7d2' }],
+          ['elsaho', 'Non. Mais t\'es pas obligé de refaire pareil demain.', { img: '7d2' }],
+          ['nasta', 'Et si je me replante ?', { img: '7d2' }],
+          ['elsaho', 'Bah demain, on sera là aussi. Et on te le dira en face. Pas dans ton dos.', { img: '7d2' }],
           ['elsaho', 'Et si ça va pas, t\'appelles. Même à trois heures du mat\'.', { img: '7d2' }],
-          ['nasta', 'Même Branlyx, je peux l\'appeler ?', { img: null }],
-          ['branlyx', 'SURTOUT moi ! Je réponds en deux secondes !'],
-          ['nasta', '… Ha.'],
+          ['nasta', 'Même Branlyx, je peux l\'appeler ?', { img: null, pose: 'nasta-doute' }],
+          ['branlyx', 'SURTOUT moi ! Je viens te chercher direct ! … Enfin, à pied. Ma fucking car est au mécano.'],
+          ['nasta', '… Ha.', { pose: null }],
           ['nasta', 'Je promets rien, hein. Mais je viens avec vous.'],
           ['elsaho', 'Ça me va.'],
           ['copie:mtn', 'TOURNOI. NON TERMINÉ. FIGURINE. À RÉCUPÉRER.'],
@@ -793,13 +810,20 @@ UT.HISTOIRE = [
         contre: [{ c: 'mtn', copie: true, niv: 3 }, { c: 'ngako', copie: true, niv: 2 }], soldats: ['G', 'H', 'C'],
         apres: [
           ['elsaho', 'Ça va ?'],
-          ['nasta', 'Bof. Mais mieux que tout à l\'heure.'],
+          ['nasta', 'Bof. Mais mieux que tout à l\'heure.', { pose: 'nasta-doute' }],
+          ['elsaho', 'Au fait… les bancs au plafond. Ça veut dire quoi ?'],
+          ['nasta', '… Tu veux vraiment savoir ?'],
+          ['elsaho', 'Bah oui.'],
+          ['nasta', 'C\'est pour ceux qui savent jamais où s\'asseoir.'],
+          ['elsaho', '… Ah ouais.'],
+          ['tyzus', 'Mais fallait le DIRE, frère ! C\'est trop bien !'],
+          ['nasta', 'Personne avait demandé.'],
           ['tyzus', 'Et l\'énergie de notre jeton, du coup ?'],
           ['nasta', 'Ah. Ça. Je devais la donner à Toyran. … Je l\'ai échangée.'],
           ['tyzus', 'Contre QUOI ?'],
           ['nasta', 'Une brique de lait.'],
           ['tyzus', 'UNE ?! C\'est dehka, là, hein ? … Hein ?', 'choc'],
-          ['nasta', 'Elle était très bonne. La perf.'],
+          ['nasta', 'Elle était très bonne. La perf.', { pose: null }],
           ['', 'Tout le monde éclate de rire. Nasta aussi. Et pour une fois, personne ne rit de lui. Ils rient avec lui.'],
           ['', 'PROOOOUT.', 'prout'],
           ['yac6', 'C\'est Elsaho.'],
@@ -1005,8 +1029,8 @@ UT.HISTOIRE = [
         apres: [
           ['mtn', 'T\'as retenu tes coups.'],
           ['elsaho', 'Les tiens, je les méritais.'],
-          ['branlyx', 'Moi, je t\'ai envoyé quatre mille messages. T\'as jamais répondu. Je croyais que c\'était parce que je suis lourd.'],
-          ['branlyx', 'Mais lui, il en avait envoyé UN.'],
+          ['branlyx', 'Moi, je t\'énerve tous les jours. Exprès, pour rigoler. Et à chaque fois, tu me réponds.'],
+          ['branlyx', 'Lui, il t\'a écrit UNE fois.'],
           ['elsaho', 'Je sais.'],
           ['dadil', 'J\'ai même pas envie de crier. C\'est dire.'],
           ['tkn', 'Objection ! L\'accusé a avoué tout seul. Ça compte.'],
@@ -1043,7 +1067,7 @@ UT.HISTOIRE = [
           ['tyzus', 'Tant mieux. Il croit qu\'il est tout seul.'],
           ['nasta', 'Je sais ce que ça fait, de croire ça. Faut aller chercher les autres. Tous.'],
           ['tyzus', 'Même Branlyx ?'],
-          ['nasta', 'SURTOUT Branlyx. S\'il leur écrit à tous en même temps, ils craquent en dix minutes.'],
+          ['nasta', 'SURTOUT Branlyx. S\'il va les énerver un par un, ils craquent en dix minutes.'],
           ['', 'Tout en haut de la ville, à Notre-Dame de la Garde, une lumière turquoise attend.'],
           ['elsaho', 'J\'arrive. Avec beaucoup de retard. Mais j\'arrive.']
         ]
@@ -1081,19 +1105,21 @@ UT.HISTOIRE = [
         apres: [
           ['elsaho', 'Vous étiez partis. Je vous ai menti, et vous êtes revenus.'],
           ['mtn', 'Tu m\'as dit un jour qu\'un roi peut se tromper. Un créateur aussi.'],
-          ['branlyx', 'J\'ai écrit six cents messages à tout le monde. Ils ont craqué en huit minutes.'],
+          ['branlyx', 'Je suis allé les énerver un par un. Ils ont craqué en huit minutes.'],
           ['nasta', 'J\'avais dit dix.'],
           ['mtn', 'Euh… C\'est quoi, ce pigeon géant ?', { img: '10-parrot' }],
           ['branlyx', 'Eh, parle bien de lui ! C\'est Parrot. Mon fucking parrot.', { img: '10-parrot' }],
           ['', 'KRAAAA !', { img: '10-parrot' }],
           ['elsaho', 'WOW ! Le perroquet géant… c\'était VRAI ?!', { img: '10-parrot' }],
-          ['branlyx', 'Je vous l\'ai écrit DIX FOIS ! Au début, je l\'insultais. Lui, il me répondait. Et à force, on est devenus potes.', { img: '10-parrot' }],
+          ['branlyx', 'Je vous l\'ai dit DIX FOIS ! Je l\'insultais, et lui, il répétait TOUT. Il m\'a rendu FOU. J\'ai dit : toi, j\'aime bien ton ragebait, t\'es bon.', { img: '10-parrot' }],
           ['branlyx', 'Franchement, je sais pas qui je préfère, entre mon fucking parrot et Gabriella.', { img: '10-parrot' }],
           ['nasta', 'Elle le sait, Gabriella ?', { img: '10-parrot' }],
-          ['branlyx', 'Je lui ai écrit. Elle a mis « vu ».', { img: '10-parrot' }],
-          ['', 'Kraa.', { img: '10-parrot' }],
-          ['branlyx', 'Tu vois ? Lui, au moins, il répond.', { img: '10-parrot' }],
-          ['dadil', 'ON EST VENUS POUR QUE ÇA S\'ARRÊTE, ESPÈCE DE FION ! … Le téléphone. Pas toi.', { img: null }],
+          ['branlyx', 'Je lui ai dit. Elle m\'a raccroché au nez.', { img: '10-parrot' }],
+          ['', 'AU NEZ ! KRAA !', { img: '10-parrot' }],
+          ['branlyx', 'Tu vois ? Il est trop bon.', { img: '10-parrot' }],
+          ['elsaho', 'Et ta voiture ?', { img: '10-parrot' }],
+          ['branlyx', 'Toujours au mécano. Je m\'en fous, maintenant, je VOLE.', { img: '10-parrot' }],
+          ['dadil', 'ON EST VENUS POUR QUE ÇA S\'ARRÊTE, ESPÈCE DE FION ! … C\'est à Branlyx que je parle. Pas à toi.', { img: null }],
           ['yohan', 'Et on est À L\'HEURE. Que quelqu\'un le note.'],
           ['tkn', 'C\'est noté.'],
           ['aubin', 'Moi, je ne me bats pas. Mais j\'ai apporté de l\'eau.'],

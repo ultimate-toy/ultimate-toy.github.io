@@ -26,12 +26,12 @@
   const nameOf = who => COPY.test(who) ? (/^[AEIOU]/i.test(UT.CHARS[who.slice(6)].name) ? 'Copie d\'' : 'Copie de ') + UT.CHARS[who.slice(6)].name : perso(who).name;
 
   // illustration d'un Toy ou de sa copie (mêmes images, couleurs éteintes)
-  function art(who, cls, tenue) {
+  function art(who, cls, tenue, pose) { // pose : un autre dessin du Toy, dans assets/histoire
     const id = who.replace(COPY, ''), cv = el('canvas', 'st-art ' + (cls || ''));
     const pnj = UT.PNJ[id], skin = pnj ? '' : tenue || (COPY.test(who) ? 'copie_' + id : UT.Save.skinFor(id).id);
     let tries = 0;
     const draw = () => {
-      const pic = pnj ? UT.Scenes.pret(pnj.pic) : UT.Assets.toyPic(id, skin);
+      const pic = pose ? UT.Scenes.pret(pose) : pnj ? UT.Scenes.pret(pnj.pic) : UT.Assets.toyPic(id, skin);
       if (!pic) { if (tries++ < 600) requestAnimationFrame(draw); return; }
       cv.width = pic.width; cv.height = pic.height;
       cv.getContext('2d').drawImage(pic, 0, 0);
@@ -191,7 +191,7 @@
     root.appendChild(skip);
     document.getElementById('ui').appendChild(root);
 
-    UT.Scenes.charge(lines.filter(l => l[2] && l[2].img).map(l => l[2].img).concat(lines.filter(l => l[2] && l[2].fond).map(l => l[2].fond)));
+    UT.Scenes.charge(lines.filter(l => l[2] && l[2].img).map(l => l[2].img).concat(lines.filter(l => l[2] && l[2].fond).map(l => l[2].fond), lines.filter(l => l[2] && l[2].pose).map(l => l[2].pose)));
     const ligneFilm = lines.find(l => l[2] && l[2].film), video = ligneFilm && UT.Scenes.videoFilm(ligneFilm[2].film); // la vidéo se charge dès le début du dialogue
     let projection = false;
     const at = [null, null]; // qui occupe chaque place
@@ -226,13 +226,14 @@
       montre(L[0], L[1], o3);
     };
     const montre = (w, t, o3) => {
-      const pic = o3 && o3.img !== undefined, opt = pic || (o3 && (o3.fond || o3.noir)) ? null : o3;
+      const pic = o3 && o3.img !== undefined, opt = pic || (o3 && (o3.fond || o3.noir || o3.pose !== undefined)) ? null : o3;
       if (o3 && o3.fond) { root.classList.remove('img'); bg.style.backgroundImage = `url("assets/histoire/${o3.fond}.webp")`; } // autre décor, avec les Toys devant
       if (pic) { root.classList.toggle('img', !!o3.img); bg.style.backgroundImage = o3.img ? `url("assets/histoire/${o3.img}.webp")` : decor; }
       if (o3 && o3.noir) { root.classList.add('img'); bg.style.background = '#06050a'; }
       box.className = 'sd-box' + (w ? '' : ' narr');
       if (w) {
         const k = place(w); last = k;
+        if (o3 && o3.pose !== undefined) { slots[k].innerHTML = ''; slots[k].appendChild(art(w, '', '', o3.pose)); } // il change d'attitude (null : son dessin habituel)
         who.textContent = nameOf(w); who.className = 'sd-who' + (k ? ' r' : '') + (COPY.test(w) ? ' copie' : '');
         who.style.background = COPY.test(w) ? '' : perso(w).pal.energy;
         slots[k].classList.add('on'); slots[1 - k].classList.remove('on');
@@ -599,8 +600,8 @@
   }
 
   // Bena, Branlyx et Ngako se clashent pendant qu'ils se tapent dessus : une pique toutes les 7 secondes
-  const CLASHS = [['bena', 'Même là, tu cours tout droit !'], ['ngako', 'Touche pas au BONNET !'], ['branlyx', 'Attends, elle m\'a répondu ! … Ah non.'], ['bena', 'Trois jours, le même ensemble ! TROIS JOURS !'],
-    ['ngako', 'Et toi, ton survêt, il a quel âge ?'], ['bena', 'Range ce téléphone et bats-toi, frère !'], ['branlyx', 'T\'es jaloux, fucking dog !'], ['bena', '40 degrés, gros chameau !']];
+  const CLASHS = [['bena', 'Même là, tu cours tout droit !'], ['ngako', 'Touche pas au BONNET !'], ['branlyx', 'Regardez-le, il est tout ROUGE !'], ['bena', 'Trois jours, le même ensemble ! TROIS JOURS !'],
+    ['ngako', 'Et toi, ton survêt, il a quel âge ?'], ['bena', 'Arrête de rigoler et bats-toi, frère !'], ['branlyx', 'T\'es jaloux, fucking dog !'], ['bena', '40 degrés, gros chameau !']];
   function clash(g, S) {
     const n = S.cl = (S.cl || 0) + 1, k = n % 420;
     if (k === 150) { const p = CLASHS[Math.floor(n / 420) % CLASHS.length]; S.off = 1; band(g, `<i>${UT.CHARS[p[0]].name}</i> ${p[1]}`); UT.Audio.play('hover'); }
