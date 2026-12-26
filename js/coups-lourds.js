@@ -57,8 +57,8 @@
     }
   };
 
-  for (const id in L) {
-    const o = L[id], c = C[id]; if (!c) continue;
+  UT.donneLourd = (c, o) => {
+    const id = c.id;
     const lent = 1 / UT.hitSpeed(c.stats.vit), plein = Math.round((o.plein || 45) * lent), fin = GO + 12, total = Math.round(fin + 20 * lent);
     const A = o.anim || 'heavy', I = o.images || [0, o.arme || 1, 2, 3, 4, 5];
     c.lourd = o.nom;
@@ -96,7 +96,8 @@
     };
     if (o.touche) for (const h of o.hits) h.onHit = (a, v, g) => { if (a && v.setState) o.touche(a, v, g, force(a)); };
     if (id === 'bena') c.moves.lourdPrise = Object.assign({ id: 'lourdPrise' }, PRISE, { plein });
-  }
+  };
+  for (const id in L) if (C[id]) UT.donneLourd(C[id], L[id]);
 
   // La touche est restée appuyée pendant un coup rapide au sol : il se transforme en coup lourd
   const TENU = 12;

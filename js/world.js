@@ -668,7 +668,7 @@
   // couleur des bulles de chaque Toy (assez foncée pour se lire sur le blanc)
   const VOIX = {
     elsaho: '#1173cf', nasta: '#4b3bd1', banane: '#9a1fe0', dadil: '#b07a00', branlyx: '#d63a86', mtn: '#9e1230', yohan: '#1c3fa8',
-    bena: '#7a4a1e', tyzus: '#0a8f9e', toumi: '#e0182a', yac6: '#d97700', ngako: '#12924a', tkn: '#d1440c', toyran: '#12857a'
+    bena: '#7a4a1e', tyzus: '#0a8f9e', toumi: '#e0182a', yac6: '#d97700', ngako: '#12924a', tkn: '#d1440c', toyran: '#12857a', amir: '#1c2a55'
   };
   const VFX = {
     // 0 éclair, 1 étoile d'impact, 2 boule de feu, 3 ballon, 4 fenêtre de code, 5 trait bleu

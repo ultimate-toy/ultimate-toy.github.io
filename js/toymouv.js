@@ -1477,7 +1477,8 @@
     load(id, skin) {
       const D = DEF[id];
       if (!D) return;
-      UT.Assets.toyPic(id, skin); // illustration du lancement : préparée d'avance
+      UT.Assets.toyPic(id, skin); if (D.leger) return; // Amir : pas de planche à part
+      // illustration du lancement : préparée d'avance
       if (sheets[id]) return;
       const s = sheets[id] = {};
       // préparées dans un fil à part (js/decoupe.js) : aucune saccade au début du combat

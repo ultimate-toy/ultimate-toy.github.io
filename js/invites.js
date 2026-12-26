@@ -22,7 +22,7 @@
   UT.Invites = {
     // tout ce qu'il faut avant son combat : ses poses, son portrait et sa planche de dialogue
     charge: id => Promise.race([
-      Promise.all([UT.Sprites.chargeForme(id, 'yohan', id), UT.Assets.hd[id] || UT.Assets.loadFace(id, C[id]), UT.Scenes.attend([UT.PNJ[id].pic])]),
+      Promise.all([UT.Sprites.chargeForme(id, 'yohan', id), UT.Assets.hd[id] || UT.Assets.loadFace(id, C[id]), UT.Scenes.attend(UT.PNJ[id] ? [UT.PNJ[id].pic] : [])]),
       new Promise(r => setTimeout(r, 12000)) // connexion très lente : on n'attend pas pour toujours
     ]),
     // un bot qui ne se sert que de ses poings et de ses pieds

@@ -323,7 +323,7 @@ window.UT = window.UT || {};
     },
     skinFor(charId) {
       const id = this.data.equip.skin[charId] || (charId + '_base');
-      return Catalog.skins.find(s => s.id === id) || Catalog.skins.find(s => s.id === charId + '_base');
+      return Catalog.skins.find(s => s.id === id) || Catalog.skins.find(s => s.id === charId + '_base') || { id: charId + '_base', char: charId }; // un invité de l'histoire n'a pas de tenue
     },
     today() {
       const d = new Date();

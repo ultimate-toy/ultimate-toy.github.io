@@ -16,6 +16,7 @@ window.UT = window.UT || {};
 // personnages qui parlent mais ne se battent pas (image dans assets/histoire)
 UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, tiktokeur: { name: 'Le TikTokeur', pic: 'tiktokeur', cadre: [484, 0, 172], pal: { energy: '#d8718c' } }, marchande: { name: 'La Marchande', pic: 'marchande', cadre: [238, 4, 150], pal: { energy: '#6fae62' } }, wattman: { name: 'Le Conducteur', pic: 'wattman', cadre: [236, 2, 140], pal: { energy: '#7f9bd6' } }, skateuse: { name: 'La Skateuse', pic: 'skateuse', cadre: [232, 2, 134], pal: { energy: '#f0b53a' } }, supporter: { name: 'Le Supporter', pic: 'supporter', cadre: [254, 2, 152], pal: { energy: '#7cc0ec' } }, voisine: { name: 'La Voisine', pic: 'voisine', cadre: [250, 2, 146], pal: { energy: '#e58ab0' } }, sey: { name: 'Sey le Crampo', pic: 'sey', cadre: [392, 6, 178], pal: { energy: '#ff6a3d' } }, carbos: { name: 'Les Carbos', pic: 'carbos', cadre: [776, 4, 184], pal: { energy: '#a9b2c4' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } }, aicha: { name: 'Aïcha', pic: 'aicha', cadre: [262, 4, 172], pal: { energy: '#a9c79f' } },
   iduna: { name: 'Femme d\'Iduna', pic: 'iduna', cadre: [44, 4, 152], corps: [8, 8, 227, 316], pal: { energy: '#d8a08a' } },
+  bass: { name: 'Bass', pic: 'bassgo', cadre: [574, 6, 148], corps: [577, 8, 140, 340], pal: { energy: '#8f9be0' } }, go: { name: 'Go', pic: 'bassgo', cadre: [394, 4, 156], corps: [385, 7, 164, 341], pal: { energy: '#f06a9c' } },
   doumbe: { name: 'Cédric Doumbé', pic: 'doumbe', cadre: [40, 8, 130], corps: [8, 8, 194, 309], pal: { energy: '#ffb52e' }, poses: { parle: [218, 8, 209, 314], matelas: [443, 8, 232, 315], peur: [969, 8, 190, 306], bras: [1175, 8, 232, 314] } } }; // cadre : [x, y, taille] de sa tête dans l'image ; corps : la pose montrée dans les dialogues
 UT.HISTOIRE = [
   // ---------------- PROLOGUE ----------------
@@ -688,12 +689,12 @@ UT.HISTOIRE = [
           ['tyzus', 'On perd du temps ! Mon jeton est tout seul, dans le noir, avec un VOLEUR !'],
           ['elsaho', 'C\'est Toumi, Tyzus. C\'est notre pote.'],
           ['tyzus', 'Un pote, ça se barre pas avec ton jeton.'],
-          ['bena', 'Il est parti par la galerie des masques. Vite. … Branlyx, arrête de SIFFLER.']
+          ['bena', 'Il est parti par l\'allée centrale. Vite. … Branlyx, arrête de SIFFLER.']
         ]
       },
       {
         id: 'c6b', titre: 'La galerie des masques', but: 'Tyzus veut son jeton. Bats les deux masques.', equipes: true, joue: ['tyzus'], vies: 3, jauge: true,
-        contre: [{ c: 'toumi', copie: true, niv: 2 }, { c: 'toumi', copie: true, niv: 1 }], scene: 'masques',
+        contre: [{ c: 'toumi', copie: true, niv: 2 }, { c: 'toumi', copie: true, niv: 1 }], scene: ['plateau', 'jeu:bassgo', 'masques'],
         apres: [
           ['tyzus', 'Et de deux. Il en reste combien, des Toumi ?'],
           ['toumi', 'Raté ! Je suis même pas là ! Allez, je vous laisse dix secondes d\'avance !'],
@@ -1217,7 +1218,7 @@ UT.HISTOIRE = [
           ['', 'Elsaho se fige.', 'choc'],
           ['elsaho', 'Qu\'est-ce que t\'as dit ?'],
           ['toyran', '…'],
-          ['elsaho', '« Le Zoo est ouvert. » On disait ça tous les soirs, quand on se retrouvait. Y a que nous qui disions ça.', { img: 'zoo' }],
+          ['elsaho', '« Le Zoo est de retour. » On disait ça tous les soirs, quand on se retrouvait. Y a que nous qui disions ça.', { img: 'zoo' }],
           ['aubin', 'C\'est quoi, le Zoo ?', { img: 'zoo' }],
           ['elsaho', 'La bande. La première. Avant tout ça.', { img: 'zoo' }],
           ['', 'Certains baissent les yeux. Eux aussi, ils viennent de comprendre.', { img: null }],
@@ -1332,7 +1333,7 @@ UT.HISTOIRE = [
           ['elsaho', 'Demain, foot à La Pomme. Et celui qui perd passe au tribunal.', { img: 'amir-mer' }],
           ['tkn', 'Je prends la défense de l\'accusé. Wesh, c\'est une dinguerie, ce dossier !', { img: 'amir-mer' }],
           ['elsaho', 'Alors ? Il est toujours fermé, le Zoo ?', { img: 'amir-mer' }],
-          ['toyran', '… Le Zoo est ouvert.', { img: 'amir-mer' }],
+          ['toyran', '… Le Zoo est de retour.', { img: 'amir-mer' }],
           ['', 'PROOOOUT.', 'prout'],
           ['yac6', 'C\'est Elsaho.'],
           ['toyran', '… Non. Cette fois, c\'était moi.', { pose: 'amir' }],

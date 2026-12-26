@@ -113,10 +113,10 @@
     if (!marcheur) marcheur = { but, pts: [PLACES[but]], d: 0, v: 0, dir: 1 };
     else if (marcheur.but !== but) { const p = trajet(marcheur.but, but); marcheur = { but, pts: p, d: 0, v: Math.max(0.55, longueur(p) / 1100), dir: 1 }; }
     const boutons = STEPS.map((s, i) => {
-      const open = stepOpen(i), p = PLACES[placeDe(i)], b = el('button', 'st-lieu' + (open ? '' : ' lock') + (stepDone(s) ? ' done' : '') + (i === sel ? ' sel' : ''));
+      const open = stepOpen(i), p = PLACES[placeDe(i)], b = el('button', 'st-lieu' + (open ? '' : ' lock') + (stepDone(s) ? ' done' : '') + (s.debloque && st.secret ? ' etoile' : '') + (i === sel ? ' sel' : ''));
       b.dataset.key = 'st' + i; b.setAttribute('aria-label', s.num + ' : ' + (open ? s.titre : 'fermé'));
       b.style.cssText = `left:${p[0] / CARTE.w * 100}%;top:${p[1] / CARTE.h * 100}%;width:${p[2] * 2 / CARTE.w * 100}%`;
-      b.appendChild(el('span', '', stepDone(s) ? '✔' : i === 0 ? 'GO' : i === STEPS.length - 1 ? '★' : s.num.replace('Chapitre ', '')));
+      b.appendChild(el('span', '', s.debloque && st.secret ? '★' : stepDone(s) ? '✔' : i === 0 ? 'GO' : i === STEPS.length - 1 ? '★' : s.num.replace('Chapitre ', '')));
       on(b, () => {
         if (!open) {
           UT.Audio.play('back');
@@ -142,9 +142,17 @@
       else b.disabled = true;
       list.appendChild(b);
     });
+    if (s.combats.some(c => [].concat(c.scene || []).includes('jeu:bassgo') && fightDone(c))) { // on les a rencontrés : on peut rejouer avec eux
+      const b = el('button', 'st-f ok', '<b>★</b><span>Les jeux de Bass &amp; Go</span>'); b.dataset.key = 'sfbg';
+      on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.music('menu'); map(); }; UT.JeuxBassGo.lance({ suite: r, retour: r }); }); list.appendChild(b);
+    }
     if (s.debloque && stepDone(s)) { // l'histoire est finie : on peut revoir le générique
       const b = el('button', 'st-f ok', '<b>★</b><span>Le générique de fin</span>'); b.dataset.key = 'sfgen';
       on(b, () => { UT.Audio.play('select'); generique(() => { UT.Audio.music('menu'); map(); }); }); list.appendChild(b);
+    }
+    if (s.debloque && stepDone(s)) { // la fin secrète, ou ce qu'il reste à faire pour l'ouvrir
+      const [n, t] = UT.FinSecrete.compte(st), ok = n === t, b = el('button', 'st-f secret' + (ok ? st.secret ? ' ok' : ' now' : ' lock'), `<b>${ok ? '★' : '?'}</b><span>${ok ? 'Le masque n\'a pas fini' : `Fin secrète : gagne toute la Finale en Tyran (${n}/${t})`}</span>`);
+      b.dataset.key = 'sfsec'; if (ok) on(b, () => { UT.Audio.play('select'); play(sel, 'secret'); }); else b.disabled = true; list.appendChild(b);
     }
     info.appendChild(list);
     const sk = liste(s.tenue).map(t => UT.Catalog.skins.find(x => x.id === t)).filter(Boolean);
@@ -234,8 +242,10 @@
     };
     const montre = (w, t, o3) => {
       const pic = o3 && o3.img !== undefined, opt = pic || (o3 && (o3.fond || o3.noir || o3.pose !== undefined)) ? null : o3;
+      if (o3 && (o3.fond || pic)) bg.style.background = ''; // après un écran noir, le décor revient
       if (o3 && o3.fond) { root.classList.remove('img'); bg.style.backgroundImage = `url("assets/histoire/${o3.fond}.webp")`; } // autre décor, avec les Toys devant
       if (pic) { root.classList.toggle('img', !!o3.img); bg.style.backgroundImage = o3.img ? `url("assets/histoire/${o3.img}.webp")` : decor; }
+      if (o3 && o3.vide) { at[0] = at[1] = null; slots.forEach(x => { x.innerHTML = ''; }); } // plus personne devant le décor
       if (o3 && o3.noir) { root.classList.add('img'); bg.style.background = '#06050a'; }
       const seul = !!(o3 && o3.seul), rang = i; box.style.visibility = seul ? 'hidden' : ''; bg.style.backgroundPosition = seul ? 'center bottom' : ''; // l'image toute seule, un instant, puis la suite arrive
       if (seul) fige = performance.now() + 1000;
@@ -290,7 +300,7 @@
     // couloir + cinématique avant le combat ; s'il est passé, le combat apprend aussi à bouger et à sauter
     const sn = nuitDe(s, c);
     if (c.scene) { // une scène, ou plusieurs l'une après l'autre
-      const L = [].concat(c.scene), suivante = (i, passee) => i < L.length ? UT.Scenes.lance(L[i], { retour: map, suite: p => suivante(i + 1, p) }) : fight(si, ci, c.joue[0], !passee, !passee && c.entree);
+      const L = [].concat(c.scene), suivante = (i, passee) => i < L.length ? L[i] === 'jeu:bassgo' ? UT.JeuxBassGo.lance({ histoire: true, retour: map, suite: () => suivante(i + 1, false) }) : UT.Scenes.lance(L[i], { retour: map, suite: p => suivante(i + 1, p) }) : fight(si, ci, c.joue[0], !passee, !passee && c.entree);
       return suivante(0);
     }
     dialogue(sn, c.avant, () => c.joue.length > 1 ? choose(s, c, id => fight(si, ci, id)) : fight(si, ci, c.joue[0], false, c.entree), c.fond);
@@ -322,22 +332,25 @@
     const lv = n => Math.max(1, Math.min(5, n + add));
     const team = !!c.equipes, players = [M().humanPlayer(hero, UT.Save.skinFor(hero).id, { team: 0 })];
     for (const a of c.allies || (c.allie ? [c.joue.find(id => id !== hero)] : [])) {
-      players.push(M().botPlayer(3, { char: a, skin: UT.Save.skinFor(a).id, name: UT.CHARS[a].name, team: 0 }));
+      players.push(M().botPlayer(c.nivAllie || 3, { char: a, skin: UT.Save.skinFor(a).id, name: UT.CHARS[a].name, team: 0 }));
     }
     for (const f of c.contre) {
       const p = M().botPlayer(lv(f.niv || 1), {
-        char: f.c, skin: f.copie ? 'copie_' + f.c : f.c + '_base', name: f.copie ? 'Copie' : UT.CHARS[f.c].name, team: 1, emote: 'facile', ko: 'classique'
+        char: f.c, skin: f.copie ? 'copie_' + f.c : f.c + '_base', name: f.nom ? f.nom : f.copie ? 'Copie' : UT.CHARS[f.c].name, team: 1, emote: 'facile', ko: 'classique'
       });
       if (f.mannequin) p.kind = 'dummy';
       players.push(p);
     }
     const cfg = {
-      mode: team ? 'teams' : 'ffa', stocks: c.vies || 2, time: 0, stage: c.lieu || s.lieu, kind: 'story', players, night: !!(s.nuit || c.nuit), triste: TRISTES.includes(c.id), chef: CHEFS.includes(c.id),
-      calme: !!(/^p/.test(c.id) || TRISTES.includes(c.id) || c.tuto || c.bosses || c.girouette || c.clash || c.reflets || c.pluie || c.soldats || c.retenir || c.dispute || c.aubin || c.chariots || c.regles || c.perdu || c.renforts || c.transfo || c.doux), // ces combats ont déjà leur propre idée
-      story: { si, ci, hero, marche }, back: map, onStart: g => { begin(g, c); if (c.renforts || c.cle || c.pluie || c.chariots || c.aubin || c.matelas) cfg.dessous = ctx => { if (c.matelas) UT.Scenes.matelas(ctx, c.matelas, g._st.mat); if (c.aubin) UT.Scenes.aubin(ctx, 0, -70, g._st.aub); if (c.renforts) UT.Scenes.potes.dessine(ctx, g._st.pot); if (c.pluie) UT.Scenes.lait.dessine(ctx, g._st.lait); if (c.cle) for (const f of g.fighters.slice(1, c.cle === 2 ? 3 : 2)) UT.Scenes.cleDos(ctx, f, g._st.tour); if (c.chariots) UT.Scenes.chariot.dessine(ctx, g._st.ch); }; if (cfg.entree) UT.Scenes.arrive(cfg.entree, g); }, tick: g => { if (!UT.Scenes.tick(g)) tick(g, c); }, entree
+      mode: team ? 'teams' : 'ffa', stocks: c.vies || 2, time: 0, stage: c.lieu || s.lieu, kind: 'story', players, night: !!(s.nuit || c.nuit || c.secret), triste: TRISTES.includes(c.id), chef: CHEFS.includes(c.id),
+      calme: !!(/^p/.test(c.id) || TRISTES.includes(c.id) || c.tuto || c.bosses || c.girouette || c.clash || c.reflets || c.pluie || c.soldats || c.retenir || c.dispute || c.aubin || c.chariots || c.regles || c.perdu || c.renforts || c.transfo || c.doux || c.secret), // ces combats ont déjà leur propre idée
+      story: { si, ci, hero, marche, diff: data().diff }, back: map, onStart: g => { begin(g, c); if (c.renforts || c.cle || c.pluie || c.chariots || c.aubin || c.matelas) cfg.dessous = ctx => { if (c.matelas) UT.Scenes.matelas(ctx, c.matelas, g._st.mat); if (c.aubin) UT.Scenes.aubin(ctx, 0, -70, g._st.aub); if (c.renforts) UT.Scenes.potes.dessine(ctx, g._st.pot); if (c.pluie) UT.Scenes.lait.dessine(ctx, g._st.lait); if (c.cle) for (const f of g.fighters.slice(1, c.cle === 2 ? 3 : 2)) UT.Scenes.cleDos(ctx, f, g._st.tour); if (c.chariots) UT.Scenes.chariot.dessine(ctx, g._st.ch); }; if (cfg.entree) UT.Scenes.arrive(cfg.entree, g); }, tick: g => { if (!UT.Scenes.tick(g)) tick(g, c); }, entree
     };
     if (c.soldats) UT.Soldats.charge(c.soldats);
-    if (c.lieu) { // arène faite pour l'histoire : on attend ses images
+    if (c.secret) { // la fin secrète : Amir, puis le Tyran à cornes
+      const moi = ++attente; M().clear(); UT.App.menuBg.mode = 'none';
+      UT.FinSecrete.charge().then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });
+    } else if (c.lieu) { // arène faite pour l'histoire : on attend ses images
       const moi = ++attente; M().clear(); UT.App.menuBg.mode = 'none';
       Promise.all([UT.Scenes.attend(c.images)].concat(c.contre.filter(f => UT.CHARS[f.c].invite).map(f => UT.Invites.charge(f.c)))).then(() => { if (moi === attente && !UT.App.match) UT.App.startMatch(cfg); });
     } else if (c.contre.some(f => f.c === 'toyran')) { // les images de Toyran arrivent en dernier : on les attend
@@ -381,6 +394,7 @@
       }
     }
     if (c.jauge) g.fighters[0].mouvG = UT.Mouv.MAX;
+    if (c.secret) UT.FinSecrete.debut(g, g._st);
     g._st.lait = []; g._st.ch = []; g._st.pot = []; g._st.aub = 0;
     if (c.regles) g._st.mods = Object.assign({}, g.mods);
     const T = g.fighters[g.fighters.length - 1];
@@ -420,6 +434,7 @@
     if (c.tour && g.countdown <= 20) tourDeCle(g, S);
     if (c.doux && g.countdown <= 20) doux(g, S);
     if (c.transfo && g.countdown <= 0 && !S.tr) { S.tr = 1; const T = g.fighters[g.fighters.length - 1]; T._stocks0 = T.stocks + 1; } // il se transforme tout de suite
+    if (c.secret && g.countdown <= 0) UT.FinSecrete.tick(g, S, band, unband);
     if (c.melee && me.out && !g.ending) g.ending = 90; // battu : on n'attend pas la fin du match des autres
     if (c.tuto === 'bases') {
       if (g.countdown > 20) return;
@@ -715,6 +730,11 @@
     const r = { gold: 0, coins: 0, xp: won ? 50 : 15 };
     if (!won) return r;
     cfg.story.last = null;
+    if (c.secret) { // une seule fois : de l'or, un peu de monnaie violette, et l'étoile sur la carte
+      if (!st.secret) { st.secret = true; r.gold = 300; r.coins = 15; }
+      return r;
+    }
+    if (s.debloque && cfg.story.diff === 'tyran') { st.tyran = st.tyran || []; if (!st.tyran.includes(c.id)) st.tyran.push(c.id); } // la Finale entière en Tyran ouvre la fin secrète
     if (!st.done.includes(c.id)) { st.done.push(c.id); r.gold += GOLD_FIGHT; }
     if (!st.steps.includes(s.id) && s.combats.every(fightDone)) {
       st.steps.push(s.id); r.gold += GOLD_STEP; r.coins += COINS_STEP + (s.bonus || 0);
@@ -730,8 +750,10 @@
     if (!won && !c.perdu) return lost(cfg, c);
     const fini = cfg.story.fini; cfg.story.fini = false;
     if (cfg.triste) UT.Audio.music('emotion');
-    dialogue(nuitDe(s, c), c.cachee && data().diff === 'tyran' ? c.apres.concat(c.cachee) : c.apres, () => {
-      if (s.debloque && ci === s.combats.length - 1) return generique(() => fini ? finished(si, r) : (UT.Audio.music('menu'), map())); // la toute fin
+    const secret = s.debloque && UT.FinSecrete.ouverte(data());
+    dialogue(nuitDe(s, c), c.cachee && cfg.story.diff === 'tyran' && !secret ? c.apres.concat(c.cachee) : c.apres, () => {
+      if (c.secret) return gagneSecret(r);
+      if (s.debloque && ci === s.combats.length - 1) return generique(() => fini ? finished(si, r) : secret && !data().secret ? play(si, 'secret') : (UT.Audio.music('menu'), map())); // la toute fin
       if (fini) return finished(si, r);
       if (r.gold) M().toast(`${c.perdu ? 'Tu as tenu bon.' : 'Combat gagné !'} <b>+${r.gold} or</b>`);
       if (ci + 1 < s.combats.length) play(si, ci + 1); else map();
@@ -802,6 +824,15 @@
     box.appendChild(el('p', '', c.but + ' Si c\'est trop dur, tu peux baisser la difficulté sur la carte.'));
     buttons(box, [['Carte', 'ghost', map], ['Réessayer', 'huge', () => fight(cfg.story.si, cfg.story.ci, cfg.story.hero, cfg.story.marche)]]);
   }
+  function gagneSecret(r) {
+    UT.Audio.play('victory'); UT.Audio.music('menu');
+    const { root, box } = card('gagne', 'Fin secrète', 'Le Zoo est de retour'), groupe = el('div', 'se-toys');
+    groupe.appendChild(art('elsaho')); groupe.appendChild(art('toyran', '', '', 'amir-rire')); root.insertBefore(groupe, box);
+    box.appendChild(el('p', 'se-join', 'Tu as vu la vraie fin de l\'histoire.'));
+    box.appendChild(el('p', '', r.gold ? 'Une <b>étoile</b> brille maintenant sur Notre-Dame de la Garde. Presque personne ne l\'a.' : 'Le masque est encore cassé. Pour l\'instant.'));
+    if (r.gold) box.appendChild(el('div', 'se-gain', `<div class="cur"><span class="ico-gold"></span>+${r.gold}</div><div class="cur"><span class="ico-coin"></span>+${r.coins}</div>`));
+    buttons(box, [['Carte', 'huge', map]]);
+  }
   const enListe = t => t.length > 1 ? t.slice(0, -1).join(', ') + ' et ' + t[t.length - 1] : t.join('');
   function finished(si, r) {
     const s = STEPS[si], nx = STEPS[si + 1];
@@ -819,7 +850,8 @@
     box.appendChild(el('div', 'se-gain', `<div class="cur"><span class="ico-gold"></span>+${r.gold}</div>` + (r.coins ? `<div class="cur"><span class="ico-coin"></span>+${r.coins}</div>` : '')));
     const more = nx && !nx.bientot;
     if (nx) box.appendChild(el('div', 'se-suite', `<b>Ensuite : ${UT.STAGES[nx.lieu].name}${more ? '' : ' (bientôt)'}</b><p>${nx.pourquoi}</p>`));
-    buttons(box, more ? [['Carte', 'ghost', map], ['Chapitre suivant', 'huge', () => { sel = si + 1; play(si + 1, 0); }]] : [['Carte', 'huge', map]]);
+    const cache = s.debloque && UT.FinSecrete.ouverte(data()) && !data().secret; if (cache) box.appendChild(el('p', 'se-join', 'Clic. … Tu as entendu ?')); // la fin secrète vient de s'ouvrir
+    buttons(box, cache ? [['Carte', 'ghost', map], ['Écouter', 'huge', () => play(si, 'secret')]] : more ? [['Carte', 'ghost', map], ['Chapitre suivant', 'huge', () => { sel = si + 1; play(si + 1, 0); }]] : [['Carte', 'huge', map]]);
   }
 
   UT.Story = {

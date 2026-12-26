@@ -232,6 +232,8 @@
     sey: { pic: 'sey', k: 0.4, ombre: 58, suite: ['joie', 'parle', 'garde', 'parle', 'colere'], garde: [8, 8, 306, 374, 166, 370], bras: [8, 8, 306, 374, 166, 370], parle: [330, 8, 324, 375, 166, 371], colere: [670, 8, 300, 366, 153, 362], poing: [986, 8, 326, 363, 154, 359], peur: [1328, 8, 309, 367, 173, 363], joie: [1653, 8, 309, 376, 172, 372] },
     // deux bandits de terrasse : cachés tant qu'il y a des soldats, ils ne parlent qu'après
     carbos: { pic: 'carbos', k: 0.45, cache: true, ombre: 86, suite: ['bras', 'garde', 'combat', 'parle', 'garde', 'parle', 'accroupi', 'garde', 'bras'], combat: [8, 8, 362, 324, 189, 320], garde: [386, 8, 364, 343, 184, 339], parle: [766, 8, 377, 339, 189, 335], accroupi: [1159, 8, 363, 290, 192, 286], peur: [1538, 8, 389, 332, 208, 328], bras: [1943, 8, 364, 337, 188, 333] },
+    // Bass & Go, toujours ensemble
+    bassgo: { pic: 'bassgo', k: 0.45, ombre: 100, combat: [8, 8, 362, 323, 189, 319], garde: [386, 8, 330, 340, 178, 336], parle: [732, 8, 370, 338, 186, 334], poing: [1118, 8, 390, 288, 193, 284], peur: [1524, 8, 384, 324, 203, 320], joie: [1924, 8, 379, 333, 193, 329] },
     // les gens de Marseille : bras = tranquille
     marchande: { pic: 'marchande', k: 0.54, suite: ['parle'], bras: [8, 8, 198, 271, 98, 267], garde: [8, 8, 198, 271, 98, 267], parle: [222, 8, 204, 272, 97, 268], peur: [442, 8, 204, 264, 99, 260] },
     wattman: { pic: 'wattman', k: 0.56, suite: ['parle'], bras: [8, 8, 187, 268, 99, 264], garde: [8, 8, 187, 268, 99, 264], parle: [211, 8, 208, 268, 101, 264], peur: [435, 8, 189, 259, 100, 255] },
@@ -2063,6 +2065,40 @@
         yield c.dit('copie:branlyx', 'T\'ES LÀ ? T\'ES LÀ ? T\'ES LÀ ?');
         c.vue(0, -190, 1300, 0.8); yield 36;
         yield c.dit('ngako', 'Même sans âme… il veut pas lâcher, ça !');
+      }
+    },
+    // ---------------- Chapitre 6 : Bass & Go, devant la fontaine (leurs mini-jeux suivent : js/jeux-bassgo.js) ----------------
+    plateau: {
+      id: 'plateau', air: ['petale #b58be0', 'bulle #bff4ff', 'confetti #f06a9c'], gens: [['tiktokeur', 560, -1, 'Eux, ils font des MILLIONS de vues. Moi, j\'ai ma mère.', '>Et elle aime ?', 'Elle regarde en accéléré.']], heros: 'elsaho', depart: 330, images: ['6a', 'bassgo'],
+      decor: Object.assign({ depart: 330, bouts: [['6a', 0, 1536]] }, CENTRE),
+      pieces: [[700, -130], [780, -170], [860, -130]],
+      peint(ctx, c) { star(ctx, c.bg, c.g.frame); },
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(420, -240, 1300); c.bg = { id: 'bassgo', x: 1330, dir: -1, pose: 'combat', t: 10 };
+        c.ngako = c.passeur('ngako', 'ngako_base', 200, 1); c.tyzus = c.passeur('tyzus', 'tyzus_base', 90, 1); c.ngako.anim = c.tyzus.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('tyzus', 'Trois couloirs. TROIS. Et mon jeton est au bout d\'un seul.');
+        yield c.dit('elsaho', 'Attends. Tu les entends, eux ?');
+      },
+      marche(c) { if (c.me.x > 940 && !c.vu.fin) { c.vu.fin = 1; c.joue(this.rencontre(c), () => c.termine(false)); } },
+      *rencontre(c) {
+        const b = c.bg, va = p => { b.pose = p; b.t = 0; };
+        c.vue(1130, -180, 1060, 0.5); yield c.vers(1000); c.me.facing = 1; c.ngako.x = 620; c.tyzus.x = 520; yield* c.court(c.ngako, 870, 24); c.ngako.anim = ['idle', 0]; yield* c.court(c.tyzus, 735, 20); c.tyzus.anim = ['idle', 0];
+        yield c.dit('go', 'T\'as TRICHÉ !');
+        va('poing'); yield c.dit('bass', 'J\'ai pas triché. J\'ai gagné. C\'est pas pareil.');
+        yield c.dit('elsaho', 'Euh… excusez-moi. Vous auriez pas vu passer un gars avec un masque rouge ?');
+        va('parle'); yield c.dit('go', 'Oh, un arbitre ! Tu tombes bien, toi. On est à égalité.');
+        yield c.dit('bass', 'Il nous manque juste un vote. Vote Bass !');
+        va('combat'); yield c.dit('go', 'Non, vote Go !');
+        va('poing'); yield c.dit('bass', 'Vote BASS !');
+        yield c.dit('tyzus', 'Y a un jeton PERDU dans ce magasin, et eux, ils JOUENT ?!');
+        va('parle'); yield c.dit('go', 'Ton gars en rouge, on l\'a vu. On te dit par où il est parti… si tu joues.');
+        va('garde'); yield c.dit('bass', 'Trois petits jeux. Deux minutes.');
+        yield c.dit('ngako', 'Moi, je vote pour le pull rose. C\'est pas facile à porter, le rose.');
+        va('joie'); yield c.dit('elsaho', 'Et voilà, c\'était sûr.'); c.noir(1, 0.4); yield 28;
       }
     },
     // ---------------- Chapitre 6 : la galerie des masques ----------------
