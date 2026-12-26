@@ -222,7 +222,8 @@
       for (const s of UT.Catalog.skins.filter(s => s.char === cur)) {
         const own = UT.Save.owns('skins', s.id);
         const chip = el('span', 'chip' + (s.id === skin.id ? ' sel' : '') + (own ? '' : ' lock'), (own ? '' : '🔒 ') + s.name);
-        if (own) on(chip, () => { S().equip.skin[cur] = s.id; UT.Save.save(); renderDetail(); });
+        if (own && s.story) on(chip, () => toast(PASPRETE));
+        else if (own) on(chip, () => { S().equip.skin[cur] = s.id; UT.Save.save(); renderDetail(); });
         else on(chip, () => toast(s.story ? 'Cette tenue se gagne dans le mode Histoire' : 'Achète ce skin dans le Toy Store'));
         chips.appendChild(chip);
       }
@@ -698,6 +699,7 @@
   // ============================================================
   //  BOUTIQUE ET CASIER : grandes vignettes par rareté, aperçu en grand
   // ============================================================
+  const PASPRETE = 'Tu l\'as bien reçue ! Elle n\'est pas encore jouable, elle arrive bientôt.'; // les tenues gagnées dans l'Histoire
   const RARETE = { commun: 'Commun', rare: 'Rare', epique: 'Épique', leg: 'Légendaire', excl: 'Exclusif', toy: 'Toy' };
   const RAYON = { legends: 'Toy', skins: 'Tenue', emotes: 'Emote', podiums: 'Podium', koEffects: 'Effet KO' };
   const EQUIP = { emotes: 'emote', podiums: 'podium', koEffects: 'ko' };
@@ -722,7 +724,7 @@
     Previews.add(cv, { cos: kind, id: it.id, char: moi, skin: UT.Save.skinFor(moi).id });
     return cv;
   }
-  const prixHTML = (kind, it) => UT.Save.owns(kind, it.id) ? '✔ Possédé' : it.story ? 'Mode Histoire' : `${curIco(it.cur)}${it.price}`;
+  const prixHTML = (kind, it) => UT.Save.owns(kind, it.id) ? it.story ? '✔ Reçue' : '✔ Possédé' : it.story ? 'Mode Histoire' : `${curIco(it.cur)}${it.price}`;
   function vignette(kind, id, fn, cls) {
     const it = objet(kind, id), own = UT.Save.owns(kind, id), r = rarete(kind, it);
     const b = el('button', 'sh-tile r-' + r + (own ? ' own' : '') + (cls ? ' ' + cls : ''));
@@ -796,7 +798,7 @@
       // déjà sélectionné mais pas possédé : un 2e appui ouvre l'achat (ou le mode Histoire)
       if (vu === id && !UT.Save.owns(tab, id)) { mid.querySelector('.lk-bar .btn').click(); return; }
       vu = id;
-      if (UT.Save.owns(tab, id)) { UT.Audio.play('select'); equiper(id); } else UT.Audio.play('hover');
+      if (UT.Save.owns(tab, id) && !objet(tab, id).story) { UT.Audio.play('select'); equiper(id); } else UT.Audio.play('hover');
       marques(); milieu();
     }
     function grille() {
@@ -810,7 +812,7 @@
       grid.querySelectorAll('.sh-tile').forEach(b => {
         const id = b.dataset.key.split(':')[1], own = UT.Save.owns(tab, id);
         b.classList.toggle('sel', id === (vu || eq)); b.classList.toggle('eq', id === eq); b.classList.toggle('lock', !own);
-        b.querySelector('.sh-p').innerHTML = id === eq ? '✔ Équipé' : own ? 'Équiper' : prixHTML(tab, objet(tab, id));
+        b.querySelector('.sh-p').innerHTML = id === eq ? '✔ Équipé' : own && !objet(tab, id).story ? 'Équiper' : prixHTML(tab, objet(tab, id));
       });
     }
     function milieu() {
@@ -820,7 +822,8 @@
       v.appendChild(el('span', 'vt-nom', UT.CHARS[cur].name));
       mid.appendChild(v);
       const bar = el('div', 'lk-bar', `<span class="lk-inf"><span class="rar r-${r}">${RARETE[r]}</span><b>${it.name}</b>${it.desc ? `<small>${it.desc}</small>` : ''}</span>`);
-      if (own) bar.appendChild(el('span', 'lk-ok', '✔ Équipé'));
+      if (own && it.story) bar.appendChild(el('span', 'lk-ok', '✔ Reçue<small>Pas encore jouable, elle arrive bientôt</small>'));
+      else if (own) bar.appendChild(el('span', 'lk-ok', '✔ Équipé'));
       else if (it.story) bar.appendChild(on(el('button', 'btn', 'À gagner dans l\'Histoire'), () => { UT.Audio.play('select'); UT.Story.map(); }));
       else bar.appendChild(on(el('button', 'btn', `Acheter ${curIco(it.cur)} ${it.price}`), () => buyItem(tab, id, it.price, it.cur, it.name, () => { equiper(id); sc.refresh(); grille(); milieu(); reprendre(sc.c, tab + ':' + id); })));
       mid.appendChild(bar);
@@ -868,7 +871,7 @@
         main.appendChild(tete); main.appendChild(g);
         return;
       }
-      if (t === 'story') main.appendChild(el('div', 'sh-tete', '<b>Tenues exclusives</b><span>Elles se gagnent, elles ne s\'achètent pas</span>'));
+      if (t === 'story') main.appendChild(el('div', 'sh-tete', '<b>Tenues exclusives</b><span>Elles se gagnent, elles ne s\'achètent pas. Pas encore jouables, elles arrivent bientôt</span>'));
       const k = t === 'story' ? 'skins' : t, g = el('div', 'sh-grid k-' + k);
       const ids = t === 'legends' ? UT.CHAR_ORDER.filter(id => !UT.Catalog.legends[id].secret) : t === 'story' ? UT.Catalog.skins.filter(x => x.story).map(x => x.id) : vend(t);
       ids.forEach(id => g.appendChild(vignette(k, id, voir(k, id))));
@@ -905,8 +908,8 @@
     const pied = el('div', 'sh-pied');
     const casier = () => { UT.Audio.play('select'); if (kind !== 'legends') { if (kind === 'skins') S().equip.skin[char] = id; else S().equip[EQUIP[kind]] = id; UT.Save.save(); } showLocker(kind === 'legends' ? 'skins' : kind, char); };
     if (own) {
-      pied.appendChild(el('span', 'lk-ok', '✔ Possédé'));
-      if (UT.Save.owns('legends', char)) pied.appendChild(on(el('button', 'btn', kind === 'legends' ? 'Voir au casier' : 'Équiper'), casier));
+      pied.appendChild(el('span', 'lk-ok', it.story ? '✔ Reçue<small>Pas encore jouable, elle arrive bientôt</small>' : '✔ Possédé'));
+      if (!it.story && UT.Save.owns('legends', char)) pied.appendChild(on(el('button', 'btn', kind === 'legends' ? 'Voir au casier' : 'Équiper'), casier));
     } else if (it.story) pied.appendChild(on(el('button', 'btn', 'À gagner dans l\'Histoire'), () => { UT.Audio.play('select'); UT.Story.map(); }));
     else pied.appendChild(on(el('button', 'btn achat', `Acheter ${curIco(it.cur)} ${it.price}`), () => buyItem(kind, id, it.price, it.cur, it.name, () => showItem(kind, id, tab))));
     box.appendChild(pied); w.appendChild(box); sc.c.appendChild(w);

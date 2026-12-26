@@ -630,7 +630,7 @@
         // réglages de la place (hors ligne)
         const ctl = el('div', 'ps-ctl');
         if (!isOnline && i === 0) {
-          const skins = UT.Catalog.skins.filter(s => s.char === sl.c && UT.Save.owns('skins', s.id));
+          const skins = UT.Catalog.skins.filter(s => s.char === sl.c && !s.story && UT.Save.owns('skins', s.id));
           if (skins.length > 1) ctl.appendChild(stepper('skin0', '', skins.map(s => [s.id, s.name]), () => sl.skin, v => {
             S().equip.skin[sl.c] = v; UT.Save.save(); sl.skin = v; renderSlots();
           }));

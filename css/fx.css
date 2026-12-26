@@ -1315,6 +1315,7 @@ html.in-pad .tabkey, html.in-kb .tabkey { display: inline-block; }
 .sh-pied .btn, .lk-bar .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: 1; font-size: 21px; padding: 11px 16px; border-radius: 0; background: var(--gold); box-shadow: 4px 4px 0 #120d1a; }
 .sh-pied .btn:active, .lk-bar .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #120d1a; }
 .lk-ok { font: 400 19px/1 var(--display); text-transform: uppercase; color: #12803f; white-space: nowrap; }
+.lk-ok small { display: block; margin-top: 5px; font: 700 13px/1.2 var(--body, sans-serif); text-transform: none; color: #6b4a12; white-space: normal; }
 
 /* casier */
 .lk { height: 100%; display: flex; gap: 14px; padding-bottom: 12px; }

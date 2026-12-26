@@ -14,7 +14,7 @@
 window.UT = window.UT || {};
 
 // personnages qui parlent mais ne se battent pas (image dans assets/histoire)
-UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, tiktokeur: { name: 'Le TikTokeur', pic: 'tiktokeur', cadre: [484, 0, 172], pal: { energy: '#d8718c' } }, marchande: { name: 'La Marchande', pic: 'marchande', cadre: [238, 4, 150], pal: { energy: '#6fae62' } }, wattman: { name: 'Le Conducteur', pic: 'wattman', cadre: [236, 2, 140], pal: { energy: '#7f9bd6' } }, skateuse: { name: 'La Skateuse', pic: 'skateuse', cadre: [232, 2, 134], pal: { energy: '#f0b53a' } }, supporter: { name: 'Le Supporter', pic: 'supporter', cadre: [254, 2, 152], pal: { energy: '#7cc0ec' } }, voisine: { name: 'La Voisine', pic: 'voisine', cadre: [250, 2, 146], pal: { energy: '#e58ab0' } }, sey: { name: 'Sey le Crampo', pic: 'sey', cadre: [392, 6, 178], pal: { energy: '#ff6a3d' } }, carbos: { name: 'Les Carbos', pic: 'carbos', cadre: [776, 4, 184], pal: { energy: '#a9b2c4' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } }, aicha: { name: 'Aïcha', pic: 'aicha', cadre: [262, 4, 172], pal: { energy: '#a9c79f' } },
+UT.PNJ = { parrot: { name: 'Parrot', pic: 'parrot-chibi', cadre: [1128, 422, 236], pal: { energy: '#5d7f78' } }, aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, tiktokeur: { name: 'Le TikTokeur', pic: 'tiktokeur', cadre: [484, 0, 172], pal: { energy: '#d8718c' } }, marchande: { name: 'La Marchande', pic: 'marchande', cadre: [238, 4, 150], pal: { energy: '#6fae62' } }, wattman: { name: 'Le Conducteur', pic: 'wattman', cadre: [236, 2, 140], pal: { energy: '#7f9bd6' } }, skateuse: { name: 'La Skateuse', pic: 'skateuse', cadre: [232, 2, 134], pal: { energy: '#f0b53a' } }, supporter: { name: 'Le Supporter', pic: 'supporter', cadre: [254, 2, 152], pal: { energy: '#7cc0ec' } }, voisine: { name: 'La Voisine', pic: 'voisine', cadre: [250, 2, 146], pal: { energy: '#e58ab0' } }, sey: { name: 'Sey le Crampo', pic: 'sey', cadre: [392, 6, 178], pal: { energy: '#ff6a3d' } }, carbos: { name: 'Les Carbos', pic: 'carbos', cadre: [776, 4, 184], pal: { energy: '#a9b2c4' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } }, aicha: { name: 'Aïcha', pic: 'aicha', cadre: [262, 4, 172], pal: { energy: '#a9c79f' } },
   iduna: { name: 'Femme d\'Iduna', pic: 'iduna', cadre: [44, 4, 152], corps: [8, 8, 227, 316], pal: { energy: '#d8a08a' } },
   bass: { name: 'Bass', pic: 'bassgo', cadre: [574, 6, 148], corps: [577, 8, 140, 340], pal: { energy: '#8f9be0' } }, go: { name: 'Go', pic: 'bassgo', cadre: [394, 4, 156], corps: [385, 7, 164, 341], pal: { energy: '#f06a9c' } },
   doumbe: { name: 'Cédric Doumbé', pic: 'doumbe', cadre: [40, 8, 130], corps: [8, 8, 194, 309], pal: { energy: '#ffb52e' }, poses: { parle: [218, 8, 209, 314], matelas: [443, 8, 232, 315], peur: [969, 8, 190, 306], bras: [1175, 8, 232, 314] } } }; // cadre : [x, y, taille] de sa tête dans l'image ; corps : la pose montrée dans les dialogues
@@ -1154,7 +1154,7 @@ UT.HISTOIRE = [
       },
       {
         id: 'c10b', titre: 'Tout seul ?', but: 'Trois copies contre toi. Tiens bon !', renforts: true, equipes: true, joue: ['elsaho'], vies: 3,
-        contre: [{ c: 'nasta', copie: true, niv: 2 }, { c: 'tyzus', copie: true, niv: 2 }, { c: 'yac6', copie: true, niv: 1 }], fond: '10b', images: ['parrot-haut', 'parrot-bas', 'parrot-branlyx'],
+        contre: [{ c: 'nasta', copie: true, niv: 2 }, { c: 'tyzus', copie: true, niv: 2 }, { c: 'yac6', copie: true, niv: 1 }], fond: '10b', images: ['parrot-chibi', 'branlyx-vol'],
         scene: 'atelier', entree: 'nef',
         apres: [
           ['elsaho', 'Vous étiez partis. Je vous ai menti, et vous êtes revenus.'],
@@ -1163,13 +1163,13 @@ UT.HISTOIRE = [
           ['nasta', 'J\'avais dit dix.'],
           ['mtn', 'Euh… C\'est quoi, ce pigeon géant ?', { img: '10-parrot' }],
           ['branlyx', 'Eh, parle bien de lui ! C\'est Parrot. Mon fucking parrot.', { img: '10-parrot' }],
-          ['', 'KRAAAA !', { img: '10-parrot' }],
+          ['parrot', 'KRAAAA !', { img: '10-parrot-2' }],
           ['elsaho', 'WOW ! Le perroquet géant… c\'était VRAI ?!', { img: '10-parrot' }],
           ['branlyx', 'Je vous l\'ai dit DIX FOIS ! Je l\'insultais, et lui, il répétait TOUT. Il m\'a rendu FOU. J\'ai dit : toi, j\'aime bien ton ragebait, t\'es bon.', { img: '10-parrot' }],
           ['branlyx', 'Franchement, je sais pas qui je préfère, entre mon fucking parrot et Gabriella.', { img: '10-parrot' }],
           ['nasta', 'Elle le sait, Gabriella ?', { img: '10-parrot' }],
           ['branlyx', 'Je lui ai dit. Elle m\'a raccroché au nez.', { img: '10-parrot' }],
-          ['', 'AU NEZ ! KRAA !', { img: '10-parrot' }],
+          ['parrot', 'AU NEZ ! KRAA !', { img: '10-parrot-2' }],
           ['branlyx', 'Tu vois ? Il est trop bon.', { img: '10-parrot' }],
           ['elsaho', 'Et ta voiture ?', { img: '10-parrot' }],
           ['branlyx', 'Toujours au mécano. Je m\'en fous, maintenant, je VOLE.', { img: '10-parrot' }],

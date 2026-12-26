@@ -853,8 +853,8 @@
     if (amis.length) box.appendChild(el('p', 'se-join', `${noms} ${amis.length > 1 ? 'rejoignent' : 'rejoint'} l'équipe&nbsp;!`));
     if (s.debloque) box.appendChild(el('p', '', 'Tu peux maintenant le jouer. Son arène, <b>Notre-Dame de la Garde</b>, rejoint la liste des arènes.'));
     const sk = T;
-    if (sk.length > 1) box.appendChild(el('p', '', `Tenues exclusives gagnées : ${enListe(sk.map(k => `<b>${k.name}</b>`))}. Elles t'attendent dans le Casier dès que tu as le Toy.`));
-    else if (sk.length) box.appendChild(el('p', '', `Tenue exclusive gagnée : <b>${sk[0].name}</b>.` + (UT.Save.owns('legends', sk[0].char) ? ' Mets-la depuis le Casier.' : ` Elle t'attend dans le Casier dès que tu auras ${UT.CHARS[sk[0].char].name}.`)));
+    if (sk.length > 1) box.appendChild(el('p', '', `Tenues exclusives reçues : ${enListe(sk.map(k => `<b>${k.name}</b>`))}. Elles sont à toi, mais pas encore jouables : elles arrivent bientôt.`));
+    else if (sk.length) box.appendChild(el('p', '', `Tenue exclusive reçue : <b>${sk[0].name}</b>. Elle est à toi, mais pas encore jouable : elle arrive bientôt.`));
     box.appendChild(el('div', 'se-gain', `<div class="cur"><span class="ico-gold"></span>+${r.gold}</div>` + (r.coins ? `<div class="cur"><span class="ico-coin"></span>+${r.coins}</div>` : '')));
     const more = nx && !nx.bientot;
     if (nx) box.appendChild(el('div', 'se-suite', `<b>Ensuite : ${UT.STAGES[nx.lieu].name}${more ? '' : ' (bientôt)'}</b><p>${nx.pourquoi}</p>`));

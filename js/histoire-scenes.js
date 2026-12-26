@@ -719,13 +719,14 @@
     }
   };
   // un pote qui traverse l'arène en courant et fonce dans les copies (la finale)
-  // Parrot, le perroquet géant, et Branlyx pendu à sa patte (images du joueur, deux dessins pour les ailes) ; y = hauteur des pieds de Branlyx
-  function parrot(ctx, x, y, dir, pas, e) {
-    const A = pret('parrot-haut'), B = pret('parrot-bas'), b = pret('parrot-branlyx'); if (!A || !B || !b) return;
-    const u = (pas / 24) % 1, bas = u >= 0.5, m = Math.min(1, (u * 2 % 1) * 4), gx = -136 + (bas ? m : 1 - m) * -44, gy = 76 - (bas ? m : 1 - m) * 10;
-    ctx.save(); ctx.translate(x, y - 212 * e + Math.cos(u * TAU) * 9); ctx.scale(dir * e, e); ctx.rotate(-0.05);
-    if (bas) ctx.drawImage(B, -354, -80); else ctx.drawImage(A, -330, -275);
-    ctx.save(); ctx.translate(gx, gy); ctx.rotate(0.16 + Math.sin(pas * 0.12) * 0.1); ctx.drawImage(b, -34, -8); ctx.restore(); ctx.restore(); // devant l'aile, pour qu'on le voie toujours
+  // Parrot, le perroquet géant, et Branlyx pendu à sa patte (planches du joueur) ; y = hauteur des pieds de Branlyx
+  // Parrot : 0 ailes en haut, 1 au milieu, 2 en bas, 3 elles remontent, 4 il crie, 5 il a mal, 6 fier, 7 il parle. Branlyx : 0 à la renverse, 1 et 2 il se débat, 3 le poing levé, 4 il pend, 5 il regarde en bas
+  function parrot(ctx, x, y, dir, pas, e, pose, br) {
+    const A = pret('parrot-chibi'), b = pret('branlyx-vol'); if (!A || !b) return;
+    const n = pose === undefined ? Math.floor(pas / 6) % 4 : pose, m = br === undefined ? 3 : br, k = 1.35, bas = n > 3 ? 44 : 0; // debout, ses pattes sont plus basses
+    ctx.save(); ctx.translate(x, y - 288 * e + Math.cos(pas / 24 * TAU) * 9); ctx.scale(dir * e, e); ctx.rotate(-0.05);
+    ctx.drawImage(A, n % 4 * 356, (n >> 2) * 376, 356, 376, 95 - 209 * k, -81 - 136 * k, 356 * k, 376 * k);
+    ctx.translate(n === 5 ? 16 : -34, 134 + bas); ctx.rotate(0.05 + Math.sin(pas * 0.12) * 0.07); ctx.drawImage(b, m % 3 * 290, (m / 3 | 0) * 250, 290, 250, -110, -64, 290, 250); ctx.restore(); // devant l'aile, pour qu'on le voie toujours
   }
   const COURSE = {
     tick(g, L, a, b) {
@@ -743,7 +744,7 @@
     },
     dessine(ctx, L) {
       for (const o of L) {
-        if (o.id === 'branlyx' && pret('parrot-haut')) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(o.x, 2, 90, 11, 0, 0, TAU); ctx.fill(); parrot(ctx, o.x + o.d * 120, -26, o.d, o.pas, 0.85); continue; }
+        if (o.id === 'branlyx' && pret('parrot-chibi')) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(o.x, 2, 90, 11, 0, 0, TAU); ctx.fill(); parrot(ctx, o.x + o.d * 120, -26, o.d, o.pas, 0.85); continue; }
         const A = UT.Sprites.chars[o.id], n = (A && A.anims && A.anims.run && A.anims.run.length) || 5;
         ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(o.x, 2, 36, 8, 0, 0, TAU); ctx.fill();
         UT.Sprites.draw(ctx, o.id, UT.Sprites.get(o.id, 'run', Math.floor(o.pas / 4) % n), { x: o.x, y: 0, facing: o.d, skin: o.id + '_base' });
@@ -1597,7 +1598,7 @@
     // ---------------- Chapitre 4 : la promenade du port, les pigeons figés ----------------
     port: {
       id: 'port', air: ['plume', 'petale #b58be0', 'petale #f6e27a'], fonds: [['4-transat', 745, 136], ['4-transat', 1690, 136], ['4-statue', 1955, 155]], details: [['objet-diamant', 1903, -46, 25, 0.5]], soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['tiktokeur', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'J\'ai fait un tuto là-dessus.', '>Et il a marché, ton tuto ?', 'Un gabian m\'a mis un pouce. Enfin, une patte.'],
-        ['carbos', 1560, -1, 'On les avait, hein. On te laissait juste commencer.', '>Vous étiez cachés derrière un transat.', 'C\'était TACTIQUE.', 'Nous, on bouge pas d\'ici. C\'est les Terrasses, l\'Alabasta, les Terrasses.', '>Alabasta ? Comme dans Zgeg Piece ?', 'Zgeg Piece, c\'est plus pour nous. Trop cardio !', 'Ici, on peut faire les bandits. Assis.', '>Et Unity, vous le connaissez ?', 'Unity ? Le plus gros carbo des Terrasses. Respect.'],
+        ['carbos', 1560, -1, 'On les avait, hein. On te laissait juste commencer.', '>Vous étiez cachés derrière un transat.', 'C\'était TACTIQUE.', 'Nous, on bouge pas d\'ici. C\'est les Terrasses, l\'Alabasta, les Terrasses.', '>Alabasta ? Comme dans Zgeg Piece ?', 'Zgeg Piece, c\'est plus pour nous. Trop cardio !', 'Et puis à Alabasta, on y a perdu le bouclier CP Company.', '>Le QUOI ?', 'Notre ancien bouclier. On se battait, on l\'avait… et après, on l\'avait plus.', '>… Je dois comprendre quelque chose ?', 'Non. Ici, on peut faire les bandits. Assis.', '>Et Unity, vous le connaissez ?', 'Unity ? Le plus gros carbo des Terrasses. Respect.'],
         ['tk', 2205, -1, 'TK. Ici, c\'est le 2e. C\'est chez moi. Roi ou pas roi.', '>Un masque… T\'es avec Toyran ?', 'Frère, moi, je l\'avais AVANT lui.', 'Ton roi, au bout du quai, il veut que je lui apprenne à piloter.', '>Piloter quoi ?', 'Des pigeons. J\'ai pas posé de questions.']], habitants: [[8, 850, -1], [7, 1330, -1], [5, 2110, 1]], heros: 'elsaho', depart: 360, images: ['4a-suite', '4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette', 'objet-diamant'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
       decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 360, bouts: [['4a', 0, 1536], ['4a-suite', 0, 1536, true]] },
       caisses: [['4-conteneur', 930, 300, 118], ['4-grille', 2290, 320, 288, 3]],
