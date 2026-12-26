@@ -212,7 +212,8 @@ window.UT = window.UT || {};
     connecte: () => !!(C && C.user),
     // mon pseudo, brillant si c'est le compte du créateur (moi : ce joueur est bien celui de cet appareil)
     brille: () => brille,
-    nom: (n, moi) => brille && moi ? `<span class="pseudo-or">${n}</span>` : n,
+    jeton: async () => { await charge(); return C.session ? C.session.getToken() : null; }, // preuve signée pour le serveur des combats
+    nom: (n, moi, or) => or || (brille && moi) ? `<span class="pseudo-or">${n}</span>` : n,
     // au lancement : si l'appareil est lié à un compte (ou si on revient de Google), on récupère la progression
     init() {
       const retour = /__clerk|sso-callback/.test(location.search + location.hash);

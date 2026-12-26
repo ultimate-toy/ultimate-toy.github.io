@@ -54,6 +54,7 @@
           stocks: cfg.stocks || 3, emote: pl.emote, ko: pl.ko, infinite: this.training
         });
         if (ctrl.bind) ctrl.bind(f);
+        f.or = !!pl.or;
         f.human = pl.kind === 'human' || net;
         f.label = f.human ? (pl.tag || 'J' + (i + 1)) : pl.kind === 'dummy' ? 'MANNEQUIN' : 'BOT';
         const s = sp[i % sp.length];
@@ -700,7 +701,7 @@
         ctx.font = `900 ${15 * s}px "Lilita One", "Arial Black", sans-serif`;
         const nom = f.name.slice(0, 12);
         ctx.fillStyle = '#fff';
-        if (UT.Compte.brille() && f.human && f.ctrl.type === 'p1') { // pseudo du créateur : doré, avec un reflet qui passe
+        if (f.or || (UT.Compte.brille() && f.human && f.ctrl.type === 'p1')) { // pseudo du créateur : doré, avec un reflet qui passe
           const l = ctx.measureText(nom).width, r = x + 72 * s + (performance.now() % 2800 / 2800 * 2 - 0.5) * l, g = ctx.createLinearGradient(r - 16 * s, 0, r + 16 * s, 0);
           g.addColorStop(0, '#ffb81f'); g.addColorStop(0.5, '#fffbe0'); g.addColorStop(1, '#ffb81f'); ctx.fillStyle = g;
         }

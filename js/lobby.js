@@ -860,7 +860,7 @@
       if (i >= n / 2) pc.classList.add('flip');
       pan.appendChild(el('div', 'vn', UT.CHARS[p.char].name));
       const vp = pan.appendChild(el('div', 'vp')).appendChild(el('span')); vp.textContent = p.name;
-      if (UT.Compte.brille() && (p.netId ? p.netId === UT.Net.id : p.ctrlType === 'p1')) vp.className = 'pseudo-or';
+      if (p.or || (UT.Compte.brille() && p.ctrlType === 'p1')) vp.className = 'pseudo-or';
       row.appendChild(pan);
     });
     v.appendChild(row);

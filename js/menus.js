@@ -1622,7 +1622,7 @@
       const r = el('div', 'rank', `<div class="pos">${i + 1}</div>`);
       r.style.borderLeftColor = f.pcolor;
       r.appendChild(UT.Assets.portraitCanvas(f.charId, 46));
-      r.appendChild(el('div', 'grow', `<b>${UT.Compte.nom(esc(f.name), f === me)}</b> <small>${UT.CHARS[f.charId].name}</small><br>
+      r.appendChild(el('div', 'grow', `<b>${UT.Compte.nom(esc(f.name), f === me, f.or)}</b> <small>${UT.CHARS[f.charId].name}</small><br>
         <small>KO : ${f.stats.kos} · Chutes : ${f.stats.falls} · Dégâts : ${Math.floor(f.stats.dmgDealt)}</small>`));
       side.appendChild(r);
     });

@@ -26,6 +26,22 @@ const parIp = new Map();  // adresse -> connexions ouvertes
 const essais = new Map(); // adresse -> mauvais codes de salon récents (contre ceux qui essaient tous les codes)
 const adresse = req => process.env.RENDER && (req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
 
+// ---------------- Compte du créateur du jeu : son pseudo brille chez tout le monde ----------------
+// Son jeu envoie un jeton signé par Clerk (le service de comptes) ; la clé publique ci-dessous suffit à le vérifier.
+const PATRON = 'user_3O0oOejvhSjrbpoB2Px4u4f9i95', CLERK = 'https://healthy-gibbon-2098.clerk.accounts.dev';
+const CLE_CLERK = crypto.createPublicKey({ format: 'jwk', key: { kty: 'RSA', e: 'AQAB', n: '9JSPrDFLaq2bD1XZT9kTm4PCHlbDKHXsLd6qdHq-D75jvyMTY0xgX1wrixQchy26sWUT6SmVEgKmvKpdKO6wWg1gMepjZXs1nNtldywhgzNzkKgb5rtHEyAwSjg1tBGEdtEkMOTgzdkxwWopr_aKdNsnL4BP4HOr3oTlb-f96mRt7jWcea1TwDSBoVXn5dhVQNGQSUkr6iPADok8yQ_2dhNWg9pZXMYXrN4dp7MYQwn9ZBGe59AZTci8WO5198Vm1XSN09LwZe93w1h60sWlVOfjZlRTv_ARaIwbSYyMrcdXdxmfUHx_TIRCpVAonLQfDdQahKVCxXUeI_-W9cFtNzn_7v7J1_0yFojtzMtQexmDMU3sLYTx0jaPwf3iTj5ZCUy_OzFB_SrSrEE6GOeqWuys3THJLrOEQzP2A5dcw0HrxwxwVeevtFhCCnn3BbW7FsOL5GvcUUFueGpC6xCl0EgPenqYTGZ3TBkuA_-7eNOHzuC9WgbEl0Dt3mbMzkZJ' } });
+function estPatron(jeton) {
+  if (typeof jeton !== 'string' || jeton.length > 4096) return false;
+  const p = jeton.split('.');
+  if (p.length !== 3) return false;
+  try {
+    const lis = s => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
+    if (lis(p[0]).alg !== 'RS256' || !crypto.verify('RSA-SHA256', Buffer.from(p[0] + '.' + p[1]), CLE_CLERK, Buffer.from(p[2], 'base64url'))) return false;
+    const d = lis(p[1]), t = Date.now() / 1000;
+    return d.sub === PATRON && d.iss === CLERK && d.exp > t - 10 && !(d.nbf > t + 10) && (SITES.includes(d.azp) || !process.env.RENDER);
+  } catch (e) { return false; }
+}
+
 // ---------------- WebSocket (RFC 6455, le strict nécessaire) ----------------
 function encode(str) {
   const data = Buffer.from(str);
@@ -53,6 +69,7 @@ class Client {
     this.room = null;
     this.name = 'Joueur';
     this.char = 'elsaho'; this.skin = 'elsaho_base'; this.emote = ''; this.ko = ''; this.lvl = 1;
+    this.or = false; this.jetons = 0; // pseudo brillant : seulement après vérification du compte
     this.alive = true;
     this.rate = 0; this.rateT = Date.now();
     sock.setNoDelay(true);
@@ -141,7 +158,7 @@ function newCode() {
 function roomState(r) {
   return {
     t: 'room', code: r.code, host: r.host.id, playing: r.playing, cfg: r.cfg,
-    players: r.players.map(p => ({ id: p.id, name: p.name, char: p.char, skin: p.skin, emote: p.emote, ko: p.ko, lvl: p.lvl }))
+    players: r.players.map(p => ({ id: p.id, name: p.name, char: p.char, skin: p.skin, emote: p.emote, ko: p.ko, lvl: p.lvl, or: p.or }))
   };
 }
 function broadcast(r, obj, except, image) {
@@ -159,7 +176,7 @@ function configCombat(r, k) {
   const stage = typeof k.stage === 'string' && TOYS.test(k.stage) ? k.stage : 'jade';
   return {
     mode: c.mode, stocks: c.stocks, time: c.time, stage, experimental: c.exp, kind: 'online', rewardMul: 1.5,
-    players: L.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, team: c.mode === 'teams' ? i % 2 : i, tag: 'J' + (i + 1) }))
+    players: L.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, team: c.mode === 'teams' ? i % 2 : i, tag: 'J' + (i + 1) }))
   };
 }
 function sendRoom(r) {
@@ -213,6 +230,11 @@ function handle(c, m, raw) {
     }
     case 'leave': leaveRoom(c); c.send({ t: 'left' }); break;
     case 'pick': if (r && !r.playing) { setProfile(c, m); sendRoom(r); } break;
+    case 'compte':
+      if (c.or || ++c.jetons > 5 || !estPatron(m.jeton)) return;
+      c.or = true;
+      if (r && !r.playing) sendRoom(r);
+      break;
     case 'cfg': {
       if (!r || r.host !== c || r.playing || !m.cfg) return;
       const k = m.cfg;

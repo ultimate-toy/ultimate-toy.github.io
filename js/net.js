@@ -29,7 +29,8 @@
     const char = a(UT.CHARS, p.char) ? p.char : 'elsaho';
     return {
       char, skin: UT.Catalog.skins.some(s => s.id === p.skin && s.char === char) ? p.skin : char + '_base',
-      name: UT.Save.cleanName(p.name) || 'Joueur', emote: connu('emotes', p.emote), ko: connu('koEffects', p.ko), lvl: Math.round(nb(p.lvl, 1, 999, 1))
+      name: UT.Save.cleanName(p.name) || 'Joueur', emote: connu('emotes', p.emote), ko: connu('koEffects', p.ko), lvl: Math.round(nb(p.lvl, 1, 999, 1)),
+      or: p.or === true // pseudo brillant : c'est le serveur qui le dit, après avoir vérifié le compte
     };
   }
   // la musique de l'hôte voyage avec l'arène (« stade__combat1 ») : le serveur relaie ce texte tel quel, il n'a pas besoin d'être mis à jour
@@ -94,7 +95,7 @@
           ws.onmessage = ev => {
             let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
             if (!m || typeof m !== 'object') return;
-            if (m.t === 'hi') { clearTimeout(to); this.ws = ws; this.id = m.id; this.connecting = null; this.startPing(); resolve(); }
+            if (m.t === 'hi') { clearTimeout(to); this.ws = ws; this.id = m.id; this.connecting = null; this.startPing(); resolve(); if (UT.Compte.brille()) UT.Compte.jeton().then(j => { if (j && this.ws === ws) this.send({ t: 'compte', jeton: j }); }).catch(() => { /* il brillera seulement chez moi */ }); }
             this.recv(m);
           };
           ws.onclose = () => {
@@ -193,7 +194,7 @@
       this.role = role; this.queue = []; this.inputs = {};
       const c = combatSain(cfg);
       c.players = c.players.map(p => {
-        const base = { char: p.char, skin: p.skin, name: p.name, team: p.team, tag: p.tag, emote: p.emote, ko: p.ko };
+        const base = { char: p.char, skin: p.skin, name: p.name, team: p.team, tag: p.tag, emote: p.emote, ko: p.ko, or: p.or };
         return p.netId === this.id ? Object.assign(base, { kind: 'human', ctrlType: 'p1' }) : Object.assign(base, { kind: 'remote', netId: p.netId });
       });
       c.net = role;
@@ -518,7 +519,7 @@
           stg.appendChild(cv);
         }
         card.appendChild(stg);
-        card.appendChild(el('div', 'ps-name', `<b>${UT.CHARS[p.char] ? UT.CHARS[p.char].name : '?'}</b><small><i class="lvb">${p.lvl | 0}</i>${UT.Compte.nom(esc(p.name), p.id === Net.id)}</small>`));
+        card.appendChild(el('div', 'ps-name', `<b>${UT.CHARS[p.char] ? UT.CHARS[p.char].name : '?'}</b><small><i class="lvb">${p.lvl | 0}</i>${UT.Compte.nom(esc(p.name), p.id === Net.id, p.or)}</small>`));
         if (R().cfg.mode === 'teams') card.appendChild(el('div', 'ps-ctl', `<div class="status ready">${i % 2 ? 'Équipe bleue' : 'Équipe rouge'}</div>`));
         slotsEl.appendChild(card);
       }
@@ -623,7 +624,7 @@
       const cfg = {
         mode: c.mode, stocks: c.stocks, time: c.time, stage: joint(stage, c.musique === 'random' ? UT.Audio.tire() : c.musique), experimental: c.exp, kind: 'online', // au hasard : le même morceau pour tous
         rewardMul: 1.5,
-        players: r.players.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, team: teams ? i % 2 : i, tag: 'J' + (i + 1) }))
+        players: r.players.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, team: teams ? i % 2 : i, tag: 'J' + (i + 1) }))
       };
       Net.send({ t: 'start', cfg });
       Net.launch(cfg, 'host');
