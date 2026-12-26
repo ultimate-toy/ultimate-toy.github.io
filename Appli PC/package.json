@@ -1,0 +1,17 @@
+{
+  "name": "ultimate-toy",
+  "productName": "Ultimate Toy",
+  "version": "2.3.0",
+  "private": true,
+  "description": "Ultimate Toy, le jeu de combat",
+  "author": "Elsaho",
+  "main": "principal.js",
+  "scripts": {
+    "start": "electron .",
+    "installateur": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -197,6 +197,14 @@
     return b;
   }
 
+  const LIEN_PC = 'https://github.com/ultimate-toy/ultimate-toy.github.io/releases/latest/download/Ultimate-Toy-Installation.exe';
+  function versionPC() {
+    M().modal('Ultimate Toy sur PC', 'Installe le jeu sur ton ordinateur (Windows) : plein écran, icône sur le bureau, et tu peux jouer sans Internet.<br><br>Le fichier fait environ 400 Mo. Si Windows affiche « éditeur inconnu », clique sur « Informations complémentaires », puis « Exécuter quand même ».<br><br>Ta progression du site reste sur le site : dans le logiciel, tu commences une nouvelle partie.', [
+      { label: 'Plus tard', cls: 'ghost' },
+      { label: 'Télécharger', cls: 'blue', fn: () => { location.href = LIEN_PC; } }
+    ]);
+  }
+
   function hub() {
     // premier lancement : jouer en local (pseudo) ou créer un compte, puis le Toy offert
     if (UT.Save.needsProfile()) return M().showWelcome(hub);
@@ -251,6 +259,8 @@
       ['Tes idées', 'idee', () => UT.Contact.show()],
       ['Réglages', 'gear', () => M().showSettings()]
     ];
+    // le logiciel Windows : proposé sur ordinateur, pas sur téléphone ni dans le logiciel lui-même
+    if (/Windows NT/.test(navigator.userAgent) && !/Electron/.test(navigator.userAgent) && !UT.Screen.mobile) dockItems.splice(7, 0, ['Jeu sur PC', 'pc', versionPC]);
     const dock = el('div', 'hdock');
     dockItems.forEach(([lb, ic, fn, dot], i) => {
       const b = el('button', 'hdk', `<span class="face">${svg(ic, 34)}<span class="lb">${lb}</span></span>${dot ? '<i class="dotnew"></i>' : ''}`);

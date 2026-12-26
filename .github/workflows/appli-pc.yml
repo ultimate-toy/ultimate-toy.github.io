@@ -1,0 +1,27 @@
+# Fabrique l'installateur Windows et le met en téléchargement (Releases) quand on envoie une étiquette « appli-v… »
+name: Appli PC
+on:
+  push:
+    tags: ['appli-v*']
+permissions:
+  contents: write
+jobs:
+  installateur:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-fund --no-audit
+        working-directory: Appli PC
+      - run: bash refaire.sh
+        working-directory: Appli PC
+      - name: Mettre en téléchargement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "Appli PC/sortie/Ultimate-Toy-Installation.exe" --latest --title "Ultimate Toy pour Windows" --notes "Télécharge Ultimate-Toy-Installation.exe et ouvre-le. Si Windows affiche « éditeur inconnu » : Informations complémentaires, puis Exécuter quand même. Le jeu se met ensuite à jour tout seul."
