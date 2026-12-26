@@ -336,6 +336,7 @@
       });
       this.menuBg.pose = UT.Draw.clonePose(UT.POSES.idle);
       if (UT.Lobby) UT.Lobby.title(); else UT.Menu.showMain();
+      UT.Compte.init(); // joueur déjà connecté : sa progression arrive du compte
       this.acc = 0; this.last = performance.now();
       requestAnimationFrame(t => this.loop(t));
       // évite le zoom / menu contextuel sur mobile

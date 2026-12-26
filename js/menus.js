@@ -615,7 +615,7 @@
   }
 
   // ---------------- Premier lancement : jouer en local ou créer un compte ----------------
-  // Pas encore de serveur : « Créer un compte » est visible mais arrive bientôt.
+  // Les comptes : js/compte.js
   function showWelcome(done) {
     UT.App.menuBg.mode = 'dim';
     const sc = screen('Bienvenue', null);
@@ -624,8 +624,8 @@
     const opts = el('div', 'welcome-opts');
     const local = el('div', 'card welcome-opt', `<h3>Jouer en local</h3><p>Ta progression reste sur cet appareil. Il te faut juste un pseudo.</p>`);
     on(local, () => { UT.Audio.play('select'); askName(); });
-    const acc = el('div', 'card welcome-opt locked', `<span class="tag">Bientôt</span><h3>Créer un compte</h3><p>Retrouve ta progression sur tous tes appareils et joue avec tes amis.</p>`);
-    on(acc, () => { UT.Audio.play('back'); toast('Les comptes arrivent bientôt ! Joue en local en attendant.'); });
+    const acc = el('div', 'card welcome-opt', `<h3>Avec un compte</h3><p>Retrouve ta progression sur tous tes appareils et joue avec tes amis.</p>`);
+    on(acc, () => { UT.Audio.play('select'); UT.Compte.show(() => showWelcome(done)); });
     opts.appendChild(local); opts.appendChild(acc);
     sc.c.appendChild(opts);
 
@@ -1265,6 +1265,9 @@
       S().name = UT.Save.cleanName(ni.value); ni.value = S().name; UT.Save.save();
     });
     nm.appendChild(ni); p.appendChild(nm);
+    const cp = el('div', 'setting', '<span>Compte</span>');
+    cp.appendChild(on(el('button', 'btn blue', UT.Compte.connecte() ? 'Mon compte' : 'Se connecter'), () => UT.Compte.show()));
+    p.appendChild(cp);
     const fs = el('div', 'setting', '<span>Plein écran</span>');
     fs.appendChild(on(el('button', 'btn blue', 'Plein écran'), () => UT.App.fullscreen()));
     p.appendChild(fs);
