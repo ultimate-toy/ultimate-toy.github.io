@@ -441,6 +441,7 @@
     setInputMode(m) {
       if (this.inputMode === m) return;
       this.inputMode = m;
+      if (m === 'kb' || m === 'pad') this.joueAvec = m; // dernier appareil utilisé pour jouer (la souris ne compte pas)
       const h = document.documentElement;
       for (const k of ['mouse', 'touch', 'kb', 'pad']) h.classList.toggle('in-' + k, k === m);
       const I = UT.Input;

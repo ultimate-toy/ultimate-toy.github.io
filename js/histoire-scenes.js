@@ -605,7 +605,7 @@
   }
   // la vidéo est créée tout de suite, dans l'appui du joueur : sans ça, un iPhone refuse de la lancer avec le son
   function videoFilm(n) {
-    const v = document.createElement('video'); v.className = 'sc-film'; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.src = `assets/histoire/${n}.mp4`; return v;
+    const v = document.createElement('video'); v.className = 'sc-film'; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.src = `assets/histoire/${n}.mp4`; if (UT.Audio.sortieId && v.setSinkId) v.setSinkId(UT.Audio.sortieId).catch(() => { }); return v;
   }
   function prepareFilm(n) {
     const v = videoFilm(n), p = v.play(); if (p) p.catch(() => { }); v.pause(); return v;

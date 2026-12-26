@@ -23,7 +23,33 @@ UT.Audio = (function () {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyVolumes(); chargeBruits(); chargeVoix();
+    applyVolumes(); chargeBruits(); chargeVoix(); choisitSortie();
+  }
+
+  // Une manette PS4 / PS5 branchée devient la sortie audio de Windows : le jeu paraît muet.
+  // Si c'est le cas, le son part vers les haut-parleurs (possible dans l'appli PC ; un site n'a pas le droit de lire le nom des sorties).
+  const MANETTE = /dualsense|dualshock|wireless controller/i;
+  let sortieId = '', dansManette = false;
+  async function choisitSortie() {
+    const M = navigator.mediaDevices;
+    if (!ctx || !ctx.setSinkId || !M || !M.enumerateDevices) return;
+    try {
+      const L = (await M.enumerateDevices()).filter(d => d.kind === 'audiooutput'), vrai = L.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications');
+      const def = L.find(d => d.deviceId === 'default');
+      dansManette = !!def && MANETTE.test(def.label);
+      const autre = dansManette && !UT.Save.data.settings.sonManette && vrai.find(d => d.label && !MANETTE.test(d.label));
+      const id = autre ? autre.deviceId : '';
+      if (id !== sortieId) { await ctx.setSinkId(id); sortieId = id; }
+    } catch (e) { console.warn('sortie du son', e); }
+  }
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', choisitSortie);
+  // Un navigateur garde le son coupé tant qu'on n'a ni cliqué ni touché le clavier : la manette ne compte pas, on le dit au joueur.
+  let prevenu = false;
+  function parManette() {
+    resume();
+    if (prevenu || !ctx) return;
+    prevenu = true;
+    setTimeout(() => { if (ctx.state === 'suspended' && !document.hidden) UT.Menu.toast('🔇 Pour avoir le son, <b>clique une fois</b> dans le jeu ou appuie sur une touche du clavier'); }, 900);
   }
 
   const tel = () => !!(UT.Screen && UT.Screen.mobile); // un PC à écran tactile reste un PC
@@ -383,5 +409,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { choisitSortie, parManette, get sortieId() { return sortieId; }, get dansManette() { return dansManette; }, CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();

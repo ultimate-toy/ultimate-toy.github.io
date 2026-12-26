@@ -246,6 +246,7 @@ UT.Input = (function () {
     for (let s = 0; s < order.length; s++) {
       const p = padAt(s);
       if (!p) continue;
+      if (inGame && !s && UT.App.inputMode !== 'pad' && p.buttons.some((b, i) => btn(p, i))) UT.App.setInputMode('pad'); // en combat aussi : les consignes montrent les boutons de la manette
       const [ax, ay] = stick(p.axes[0] || 0, p.axes[1] || 0);
       if (btn(p, 12) || ay < -0.55) now.ArrowUp = 1;
       if (btn(p, 13) || ay > 0.55) now.ArrowDown = 1;
@@ -269,7 +270,7 @@ UT.Input = (function () {
   }
   function emitPad(code) {
     if (keyCapture || padCapture || performance.now() - lastCapture < 300) return; // le bouton qu'on vient d'assigner ne valide pas le menu
-    UT.Audio && UT.Audio.resume && UT.Audio.resume();
+    UT.Audio && UT.Audio.parManette();
     listeners.forEach(fn => fn(code, { pad: true }));
   }
 

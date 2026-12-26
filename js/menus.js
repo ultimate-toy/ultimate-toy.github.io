@@ -1026,6 +1026,7 @@
   let bindTab = 'kb1';
   function bindsPanel() {
     const I = UT.Input;
+    if (UT.App.joueAvec === 'pad' && I.padCount()) bindTab = 'pad'; // on ouvre sur l'appareil du joueur
     I.loadBinds();
     const p = el('div', 'panel binds');
     const ACT = [['up', 'Haut / viser haut'], ['down', 'Bas'], ['left', 'Gauche'], ['right', 'Droite'], ['jump', 'Sauter'], ['attack', 'Attaque classique'], ['special', 'Attaque spé'], ['mouv', 'Toy Mouv (jauge pleine)'], ['dodge', 'Esquive / dash'], ['guard', 'Garde'], ['taunt', 'Emote']];
@@ -1243,6 +1244,7 @@
     };
     p.appendChild(el('h4', '', 'Son'));
     slider('Volume général', 'master'); slider('Effets', 'sfx'); slider('Musique', 'music');
+    if (UT.Audio.dansManette) toggle('Son dans la manette <small>(si ton casque est branché dessus)</small>', 'sonManette', UT.Audio.choisitSortie);
     p.appendChild(el('h4', '', 'Jeu'));
     toggle('Tremblement de l\'écran', 'shake');
     toggle('Arènes vivantes <small>(vague, gabians, ballons…)</small>', 'arenes');
@@ -1489,6 +1491,16 @@
     return ov;
   }
 
+  // rappel des commandes : les vrais réglages du joueur, avec les noms de sa manette (Xbox, PlayStation, Switch) ou de ses touches
+  function commandes() {
+    const I = UT.Input, A = UT.App, pad = A.joueAvec === 'pad' && I.padCount() > 0;
+    if (A.touchOn && !pad && A.inputMode !== 'kb') return 'Joystick à gauche pour <b>bouger</b>, boutons à droite pour <b>sauter</b> et <b>attaquer</b>';
+    const m = I.getMap(pad ? 'pad' : 'kb1'), nom = v => esc(pad ? I.padLabel(v) : I.keyLabel(v));
+    const L = [['jump', 'sauter'], ['attack', 'attaque'], ['special', 'spécial'], ['mouv', 'Toy Mouv'], ['dodge', 'esquive'], ['guard', 'garde'], ['taunt', 'emote']];
+    const bouge = pad ? '<b>Stick gauche</b>' : '<b>' + ['up', 'left', 'down', 'right'].filter(a => m[a].length).map(a => nom(m[a][0])).join(' ') + '</b>';
+    return [bouge + ' bouger'].concat(L.filter(([a]) => m[a].length).map(([a, t]) => m[a].map(v => '<b>' + nom(v) + '</b>').join('/') + ' ' + t), '<b>' + (pad ? esc(I.padLabel(9)) : 'Échap') + '</b> pause').join(' · ');
+  }
+
   // ---------------- Pause ----------------
   function showPause(match) {
     const cfg = match.cfg, stg = UT.STAGES[cfg.stage] || match.stage;
@@ -1528,8 +1540,8 @@
     rs.oninput = () => { st.sfx = +rs.value; UT.Audio.applyVolumes(); UT.Save.save(); };
     add('Son', 'p_sound', () => snd.classList.toggle('hidden'));
     list.appendChild(snd);
-    const keys = el('div', 'pz-keys hidden', '<b>ZQSD</b> bouger · <b>Espace</b> sauter · <b>J</b> attaque · <b>K</b> spécial · <b>L</b> esquive · <b>I</b>/<b>Maj</b> garde · <b>H</b> emote · <b>Échap</b> pause');
-    add('Commandes', 'p_keys', () => keys.classList.toggle('hidden'));
+    const keys = el('div', 'pz-keys hidden');
+    add('Commandes', 'p_keys', () => { keys.innerHTML = commandes(); keys.classList.toggle('hidden'); });
     list.appendChild(keys);
     add(cfg.net ? (cfg.net === 'host' ? 'Quitter (ferme le salon)' : 'Quitter le salon') : cfg.scene ? 'Retour à la carte' : 'Quitter le combat', 'p_quit', b => {
       if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.querySelector('span').textContent = 'Sûr ? Appuie encore'; return; }
