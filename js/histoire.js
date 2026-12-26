@@ -146,6 +146,10 @@
       const b = el('button', 'st-f ok', '<b>★</b><span>Les jeux de Bass &amp; Go</span>'); b.dataset.key = 'sfbg';
       on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.music('menu'); map(); }; UT.JeuxBassGo.lance({ suite: r, retour: r }); }); list.appendChild(b);
     }
+    if (s.combats.some(c => c.scene === 'picasso' && fightDone(c))) { // on peut refaire la course
+      const t = data().picasso, b = el('button', 'st-f ok', `<b>★</b><span>La course en Picasso${t ? ` · ${String(t).replace('.', ',')} s` : ''}</span>`); b.dataset.key = 'sfpic';
+      on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.music('menu'); map(); }; UT.Picasso.lance({ suite: r, retour: r }); }); list.appendChild(b);
+    }
     if (s.debloque && stepDone(s)) { // l'histoire est finie : on peut revoir le générique
       const b = el('button', 'st-f ok', '<b>★</b><span>Le générique de fin</span>'); b.dataset.key = 'sfgen';
       on(b, () => { UT.Audio.play('select'); generique(() => { UT.Audio.music('menu'); map(); }); }); list.appendChild(b);
@@ -298,12 +302,12 @@
   function jouer(si, ci) {
     const s = STEPS[si], c = s.combats[ci];
     // couloir + cinématique avant le combat ; s'il est passé, le combat apprend aussi à bouger et à sauter
-    const sn = nuitDe(s, c);
+    const sn = nuitDe(s, c), parle = () => dialogue(sn, c.avant, () => c.joue.length > 1 ? choose(s, c, id => fight(si, ci, id)) : fight(si, ci, c.joue[0], false, c.entree), c.fond);
     if (c.scene) { // une scène, ou plusieurs l'une après l'autre
-      const L = [].concat(c.scene), suivante = (i, passee) => i < L.length ? L[i] === 'jeu:bassgo' ? UT.JeuxBassGo.lance({ histoire: true, retour: map, suite: () => suivante(i + 1, false) }) : UT.Scenes.lance(L[i], { retour: map, suite: p => suivante(i + 1, p) }) : fight(si, ci, c.joue[0], !passee, !passee && c.entree);
+      const L = [].concat(c.scene), suivante = (i, passee) => i < L.length ? L[i] === 'jeu:bassgo' ? UT.JeuxBassGo.lance({ histoire: true, retour: map, suite: () => suivante(i + 1, false) }) : UT.Scenes.lance(L[i], { retour: map, suite: p => suivante(i + 1, p) }) : c.avant ? parle() : fight(si, ci, c.joue[0], !passee, !passee && c.entree);
       return suivante(0);
     }
-    dialogue(sn, c.avant, () => c.joue.length > 1 ? choose(s, c, id => fight(si, ci, id)) : fight(si, ci, c.joue[0], false, c.entree), c.fond);
+    parle();
   }
   const nuitDe = (s, c) => c.nuit ? Object.assign({}, s, { nuit: true }) : s;
   // choix du Toy (combats où l'équipe a plusieurs Toys)

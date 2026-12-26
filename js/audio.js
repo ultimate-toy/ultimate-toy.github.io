@@ -109,6 +109,10 @@ UT.Audio = (function () {
     },
     select() { tone(660, 0.06, 'square', 0.08); tone(990, 0.08, 'square', 0.06, null, null, ctx ? ctx.currentTime + 0.05 : 0); },
     back() { tone(440, 0.08, 'square', 0.07, 300); },
+    coeur(p) { const t = ctx ? ctx.currentTime : 0, v = 0.3 + 0.35 * p; for (const [d, k] of [[0, 1], [0.15 - 0.04 * p, 0.7]]) { tone(78, 0.16, 'sine', v * k, 40, null, t + d); tone(150, 0.07, 'triangle', v * k * 0.35, 70, null, t + d); } }, // un battement de cœur
+    cloche() { const t = ctx ? ctx.currentTime : 0; for (let i = 0; i < 5; i++) { tone([2093, 2637, 2349, 3136, 2637][i], 0.7, 'sine', 0.1, null, null, t + i * 0.07); tone([2093, 2637, 2349, 3136, 2637][i] * 2.76, 0.25, 'sine', 0.03, null, null, t + i * 0.07); } },
+    alerte() { const t = ctx ? ctx.currentTime : 0; for (const f of [311, 330, 466, 494]) tone(f, 0.55, 'sawtooth', 0.05, f * 1.06, null, t); noise(0.3, 0.12, 3200, null, t, 'bandpass'); }, // la lanterne l'a vu
+    souffle() { noise(0.45, 0.16, 900, null, null, 'bandpass'); }, // il retient son souffle
     hover() { tone(1200, 0.03, 'sine', 0.04); },
     coin() { tone(988, 0.08, 'square', 0.08); tone(1319, 0.2, 'square', 0.08, null, null, ctx ? ctx.currentTime + 0.08 : 0); },
     count() { tone(523, 0.15, 'square', 0.12); },
@@ -207,6 +211,7 @@ UT.Audio = (function () {
   // plus ou moins fort, sans jamais la couper
   function volVoix(v) { if (voixActive) voixActive.g.gain.setTargetAtTime(v, ctx.currentTime, 0.12); }
 
+  function tamise(k, sec) { if (ctx) { musD.gain.cancelScheduledValues(ctx.currentTime); musD.gain.setTargetAtTime(k, ctx.currentTime, sec || 0.2); } } // la musique s'efface (infiltration)
   function play(name, p) {
     if (!ctx) return;
     if (name.startsWith('voix_')) return parle(name.slice(5), p);
@@ -375,5 +380,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { CHOIX, titreDe, tire, init, resume, play, volVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();

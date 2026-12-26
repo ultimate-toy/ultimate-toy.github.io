@@ -399,7 +399,7 @@ UT.HISTOIRE = [
       {
         id: 'c3e', titre: 'Dernière ligne droite', but: 'Choisis ton Toy et vide le toit.', equipes: true, allie: true, joue: ['elsaho', 'yohan'], vies: 3, jauge: true,
         contre: [{ c: 'ngako', copie: true, niv: 3 }, { c: 'dadil', copie: true, niv: 2 }],
-        lieu: '_picasso', images: ['3f', '3-picasso'], fond: '3f', bosses: true,
+        lieu: '_picasso', images: ['3f', '3-picasso'], fond: '3f', bosses: true, scene: 'picasso', // la course contre la camionnette, puis le combat
         avant: [
           ['copie:ngako', 'CONTRÔLE ROUTIER. DESCENDEZ.'],
           ['copie:dadil', 'VOUS ROULEZ COMME DES FIONS.'],

@@ -520,6 +520,7 @@
     camera(g) {
       const v = g.stage.view, c = this.cam, me = this.me;
       if (!this.cine) { c.x = me.x + me.facing * 110; c.y = Math.min(-215, me.y - 130); c.larg = this.def.larg || 1420; c.vite = 1; }
+      if (this.def.fixe) Object.assign(c, this.def.fixe); // la caméra ne bouge pas (la course en Picasso)
       const z = Math.max(g.W / c.larg, g.H / (v.b - v.t)), hw = g.W / 2 / z, hh = g.H / 2 / z;
       const x = clamp(c.x, v.l + hw, v.r - hw), y = clamp(this.cine && !c.haut ? Math.max(c.y, -0.5 * hh) : c.y, v.t + hh, v.b - hh); // en cinématique, les pieds restent au-dessus de la bulle
       const s = this.camOk ? (g.camStep || 1) : 999, k = 1 - Math.pow(1 - 0.075 * c.vite, s);
@@ -534,6 +535,7 @@
       const t = this.g.frame;
       if (this.def.peint) this.def.peint(ctx, this);
       for (const [n, x, w] of this.def.fonds || []) auFond(ctx, x, () => objetFond(ctx, n, x, w));
+      for (const [n, x, y, w, rot] of this.def.details || []) auFond(ctx, x, () => { const i = sombre(n); if (!i) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.drawImage(i, -w / 2, -w * i.height / i.width, w, w * i.height / i.width); ctx.restore(); }); // petit objet posé sur le décor (y = bas)
       for (const [n, x, dir] of this.def.habitants || []) auFond(ctx, x, () => habitant(ctx, n, x, dir));
       for (const f of this.figs) if (f.fond) auFond(ctx, f.x0 || f.x, () => figurine(ctx, f, t)); else figurine(ctx, f, t);
       if (this.air) UT.Suspendu.peint(ctx, this.air, false, this.g);
@@ -597,7 +599,7 @@
   }
 
   function nettoie() {
-    document.body.classList.remove('cine'); if (cur) { cur.finFilm(); UT.Audio.play('voix_'); } // on quitte en plein milieu : la chanson s'arrête aussi
+    document.body.classList.remove('cine'); UT.Audio.tamise(1, 0.1); if (cur) { cur.finFilm(); UT.Audio.play('voix_'); } // on quitte en plein milieu : la chanson s'arrête aussi
     const r = document.getElementById('story-scene'); if (r) r.remove();
     cur = null;
   }
@@ -644,7 +646,7 @@
     await attend(COMMUNS.concat(def.images, (def.gens || []).map(q => GENS[q[0]].pic), (def.habitants || []).map(h => 'habitant-' + h[0]), def.iduna ? ['iduna'] : [])); if (def.soldats) await UT.Soldats.charge(def.soldats.map(s => s[0]).concat((def.vagues || []).map(v => v[1]))); if (def.toyran) await toyran();
     if (moi !== demande || UT.App.match) return;
     nettoie();
-    UT.STAGES._scene = decor(def.decor); // décor provisoire (jamais dans la liste des arènes)
+    UT.STAGES._scene = typeof def.decor === 'function' ? def.decor() : decor(def.decor); // décor provisoire (jamais dans la liste des arènes)
     UT.App.startMatch({
       mode: 'ffa', stocks: 1, time: 0, stage: '_scene', kind: 'story', scene: true, back: o.retour, night: !!def.nuit,
       players: [UT.Menu.humanPlayer(def.heros, UT.Save.skinFor(def.heros).id, { team: 0 })],
@@ -1594,9 +1596,9 @@
     },
     // ---------------- Chapitre 4 : la promenade du port, les pigeons figés ----------------
     port: {
-      id: 'port', air: ['plume', 'petale #b58be0', 'petale #f6e27a'], fonds: [['4-transat', 745, 136], ['4-transat', 1690, 136], ['4-statue', 1955, 155]], soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['tiktokeur', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'J\'ai fait un tuto là-dessus.', '>Et il a marché, ton tuto ?', 'Un gabian m\'a mis un pouce. Enfin, une patte.'],
+      id: 'port', air: ['plume', 'petale #b58be0', 'petale #f6e27a'], fonds: [['4-transat', 745, 136], ['4-transat', 1690, 136], ['4-statue', 1955, 155]], details: [['objet-diamant', 1903, -46, 25, 0.5]], soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['tiktokeur', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'J\'ai fait un tuto là-dessus.', '>Et il a marché, ton tuto ?', 'Un gabian m\'a mis un pouce. Enfin, une patte.'],
         ['carbos', 1560, -1, 'On les avait, hein. On te laissait juste commencer.', '>Vous étiez cachés derrière un transat.', 'C\'était TACTIQUE.', 'Nous, on bouge pas d\'ici. C\'est les Terrasses, l\'Alabasta, les Terrasses.', '>Alabasta ? Comme dans Zgeg Piece ?', 'Zgeg Piece, c\'est plus pour nous. Trop cardio !', 'Ici, on peut faire les bandits. Assis.', '>Et Unity, vous le connaissez ?', 'Unity ? Le plus gros carbo des Terrasses. Respect.'],
-        ['tk', 2205, -1, 'TK. Ici, c\'est le 2e. C\'est chez moi. Roi ou pas roi.', '>Un masque… T\'es avec Toyran ?', 'Frère, moi, je l\'avais AVANT lui.', 'Ton roi, au bout du quai, il veut que je lui apprenne à piloter.', '>Piloter quoi ?', 'Des pigeons. J\'ai pas posé de questions.']], habitants: [[8, 850, -1], [7, 1330, -1], [5, 2110, 1]], heros: 'elsaho', depart: 360, images: ['4a-suite', '4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
+        ['tk', 2205, -1, 'TK. Ici, c\'est le 2e. C\'est chez moi. Roi ou pas roi.', '>Un masque… T\'es avec Toyran ?', 'Frère, moi, je l\'avais AVANT lui.', 'Ton roi, au bout du quai, il veut que je lui apprenne à piloter.', '>Piloter quoi ?', 'Des pigeons. J\'ai pas posé de questions.']], habitants: [[8, 850, -1], [7, 1330, -1], [5, 2110, 1]], heros: 'elsaho', depart: 360, images: ['4a-suite', '4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette', 'objet-diamant'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
       decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 360, bouts: [['4a', 0, 1536], ['4a-suite', 0, 1536, true]] },
       caisses: [['4-conteneur', 930, 300, 118], ['4-grille', 2290, 320, 288, 3]],
       planches: [[1310, -230, 200], [1580, -360, 200]],
@@ -2012,7 +2014,7 @@
     },
     // ---------------- Chapitre 6 : l'entrée du centre commercial ----------------
     galerie: {
-      id: 'galerie', air: ['petale #b58be0', 'bulle #bff4ff', 'ticket #f6f3ea'], fonds: [['v-banc', 872, 194], ['v-cartons', 2090, 184]], soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 700, 1], [1, 1010, -1], [6, 1430, -1]], gens: [['voisine', 530, -1, 'Quoi ? J\'étais juste descendue chercher le pain.', '>En peignoir ? À La Valentine ?', 'J\'ai suivi une dame. Je crois qu\'elle était perdue aussi.'], ['tiktokeur', 2130, -1, 'POV : t\'es au centre commercial et t\'es le SEUL qui bouge !', '>Il est où, ton téléphone ?', 'Plus de batterie depuis mardi. Mais je garde le rythme.']], heros: 'elsaho', depart: 400, images: ['iduna', '6a', 'v-banc', 'v-chariots', 'v-cartons', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
+      id: 'galerie', air: ['petale #b58be0', 'bulle #bff4ff', 'ticket #f6f3ea'], fonds: [['v-banc', 872, 194], ['v-cartons', 2090, 184]], details: [['objet-parfum', 930, -50, 30]], soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 700, 1], [1, 1010, -1], [6, 1430, -1]], gens: [['voisine', 530, -1, 'Quoi ? J\'étais juste descendue chercher le pain.', '>En peignoir ? À La Valentine ?', 'J\'ai suivi une dame. Je crois qu\'elle était perdue aussi.'], ['tiktokeur', 2130, -1, 'POV : t\'es au centre commercial et t\'es le SEUL qui bouge !', '>Il est où, ton téléphone ?', 'Plus de batterie depuis mardi. Mais je garde le rythme.']], heros: 'elsaho', depart: 400, images: ['iduna', '6a', 'objet-parfum', 'v-banc', 'v-chariots', 'v-cartons', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
       decor: Object.assign({ depart: 400, bouts: [['6a', 0, 1536], ['6a', 0, 1536]] }, CENTRE),
       caisses: [['v-chariots', 1110, 214, 112, 0, 230], ['v-barricade', 2350, 316, 220, 3, 340]],
       planches: [[1560, -230, 270, 'v-nacelle', 0.32]],
@@ -3180,48 +3182,80 @@
     // les lanternes : elles dorment (on avance), elles clignotent (attention), elles regardent (on ne bouge plus)
     ivoire: {
       id: 'ivoire', air: ['feuille #46b98a', 'luciole #8ef0e0'], musique: 'infiltration', film: 'toyran', nuit: true, heros: 'elsaho', depart: 260, toyran: true, images: ['1a', '1a-suite', 'salle-masque', '1-lanterne', '1-passerelle', 'caisse', 'masque-ivoire', 'toyran-jeune', 'amir-masque'], passerelle: ['1-passerelle', 0.112, 0.886],
-      decor: { lieu: 'jade', nom: 'Le temple du masque', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 260, bouts: [['1a', 0, 1447], ['1a-suite', 0, 1447], ['1a-suite', 0, 1447], ['salle-masque', 0, 1536]] },
-      caisses: [['1-lanterne', 760, 92, 128], ['1-lanterne', 1560, 92, 128], ['caisse', 1800, 112, 112], ['1-lanterne', 2230, 92, 128], ['1-lanterne', 2960, 92, 128], ['caisse', 3330, 112, 112], ['1-lanterne', 3700, 92, 128], ['1-lanterne', 4360, 92, 128], ['caisse', 4640, 112, 112], ['1-lanterne', 4880, 92, 128]],
-      planches: [[1920, -230, 220], [2680, -230, 200], [4130, -230, 200]],
-      pieces: [[1176, -175], [1980, -290], [2080, -290], [2780, -290], [3386, -175], [4180, -290], [4280, -290], [5060, -50, 1]],
-      reperes: [260, 1960, 3500], // là où on repart quand on est vu
-      veille: [[120, 48, 80], [100, 42, 85], [84, 36, 90]], // par partie : dans le noir, clignotement, regard
+      decor: { lieu: 'jade', nom: 'Le temple du masque', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 260, bouts: [['1a', 0, 1447], ['1a-suite', 0, 1447], ['1a-suite', 0, 1447], ['1a-suite', 0, 1447], ['salle-masque', 0, 1536]] },
+      caisses: [['1-lanterne', 760, 92, 128], ['1-lanterne', 1560, 92, 128], ['caisse', 1800, 112, 112], ['1-lanterne', 2230, 92, 128], ['1-lanterne', 2960, 92, 128], ['caisse', 3330, 112, 112], ['1-lanterne', 3700, 92, 128], ['caisse', 4180, 112, 112], ['1-lanterne', 4560, 92, 128], ['1-lanterne', 5010, 92, 128], ['caisse', 5400, 112, 112], ['1-lanterne', 6024, 92, 128], ['caisse', 6304, 112, 112]],
+      planches: [[1920, -230, 220], [2680, -230, 200], [4720, -230, 200], [5794, -230, 200]],
+      pieces: [[1176, -175], [1980, -290], [2080, -290], [2780, -290], [3386, -175], [4770, -290], [4870, -290], [5844, -290], [5944, -290], [6724, -50, 1]],
+      reperes: [260, 1980, 3620], // là où on repart quand on est vu : le jardin, la cour, la fuite
+      veille: [118, 46, 84], // dans le noir, clignotement, regard
+      haut: -430, large: 138, rondes: [[2500, 2130, 2790, 2.3], [3300, 2720, 3500, 2.8]], cloches: [2470, 3190], // les lanternes volantes [place, d'où à où, vitesse] et les clochettes
       debut(c) {
         const me = c.me, b = me.ctrl.get; me.ctrl.get = () => Object.assign({}, b(), { attack: false, special: false, dodge: false, guard: false, taunt: false, mouv: false }); // il ne sait pas se battre
-        me.ch = Object.assign(Object.create(me.ch), { runSpeed: me.ch.runSpeed * 0.7, airSpeed: me.ch.airSpeed * 0.8 }); // il avance à pas de loup
-        me.cache = true; me.facing = 1; c.jeune = 'accroupi'; c.pas = 0; c.r = { etat: 'noir', t: 0, vus: 0, zone: 0 }; c.masque = 1;
+        c.v0 = [me.ch.runSpeed, me.ch.airSpeed]; me.ch = Object.assign(Object.create(me.ch), { runSpeed: me.ch.runSpeed * 0.62, airSpeed: me.ch.airSpeed * 0.72 }); // il avance à pas de loup
+        me.cache = true; me.facing = 1; c.jeune = 'accroupi'; c.pas = 0; c.r = { etat: 'noir', t: 0, vus: 0, zone: 0, g: 0, alea: 0 }; c.masque = 1;
         c.noir(1, 0); c.vue(430, -230, 1300); c.joue(this.ouverture(c));
       },
       dessine(ctx, c) {
         const t = c.g.frame, me = c.me;
         if (c.masque) { // le masque flotte au-dessus de l'autel, puis il descend jusqu'à lui (c.descend : 0 à 1)
-          const u = c.descend || 0, e = u * u * (3 - 2 * u), x = 6163 + (me.x + 66 - 6163) * e, y = -408 + 314 * e + Math.sin(t * 0.05) * 8 * (1 - e), i = pret('masque-ivoire');
+          const u = c.descend || 0, e = u * u * (3 - 2 * u), x = 7827 + (me.x + 66 - 7827) * e, y = -408 + 314 * e + Math.sin(t * 0.05) * 8 * (1 - e), i = pret('masque-ivoire');
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 6, x, y, 200); g.addColorStop(0, 'rgba(255,214,120,.6)'); g.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = g; ctx.fillRect(x - 200, y - 200, 400, 400); ctx.restore();
           const k = 1 - 0.35 * e; if (i) ctx.drawImage(i, x - 42 * k, y - 55 * k, 84 * k, 110 * k);
         }
-        if (!c.jeune) return;
+        if (!c.jeune) return this.nuit(ctx, c);
         // la planche du joueur : 0-3 à pas de loup, 4-7 il court, 8-9 tête nue en l'air, 10 accroupi, 11 il retient son souffle
-        const v = Math.abs(me.vx), bouge = me.grounded && v > 40, geste = ['masque', 'pose', 'porte'].indexOf(c.jeune), neuf = geste < 0, i = pret(neuf ? 'toyran-jeune' : 'amir-masque'); if (!i) return; if (bouge) c.pas += v / 2300;
+        const v = Math.abs(me.vx), bouge = me.grounded && v > 40, geste = ['masque', 'pose', 'porte'].indexOf(c.jeune), neuf = geste < 0, i = pret(neuf ? 'toyran-jeune' : 'amir-masque'); if (!i) return this.nuit(ctx, c); if (bouge) c.pas += v / 2300;
         if (me.y > -400) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(me.x, 4 + (me.grounded ? me.y : 0), 40, 8, 0, 0, TAU); ctx.fill(); }
         const sy = 1 + (bouge || !me.grounded ? 0 : Math.sin(t * 0.06) * 0.008); ctx.save(); ctx.translate(me.x, me.y + 6);
         if (neuf) {
-          const n = c.jeune === 'accroupi' ? 10 : c.jeune === 'souffle' ? 11 : !me.grounded ? (me.vy < 0 ? 6 : 7) : !bouge ? 0 : (v < 170 ? 0 : 4) + Math.floor(c.pas) % 4, w = i.naturalWidth / 4, h = i.naturalHeight / 3, k = 0.46 * 384 / w, px = w / 384;
-          ctx.scale(me.facing * k, k * sy * (me.state === 'crouch' ? 0.86 : 1)); ctx.drawImage(i, n % 4 * w, (n >> 2) * h, w, h, -[200, 196, 187, 182, 207, 199, 189, 178, 215, 210, 182, 165][n] * px, -h, w, h);
+          const bas = me.state === 'crouch', n = c.jeune === 'accroupi' ? 10 : c.jeune === 'souffle' || bas && c.dg > 0.3 ? 11 : bas ? 10 : !me.grounded ? (me.vy < 0 ? 6 : 7) : !bouge ? 0 : (v < 170 ? 0 : 4) + Math.floor(c.pas) % 4, w = i.naturalWidth / 4, h = i.naturalHeight / 3, k = 0.46 * 384 / w, px = w / 384;
+          ctx.scale(me.facing * k, k * sy); ctx.drawImage(i, n % 4 * w, (n >> 2) * h, w, h, -[200, 196, 187, 182, 207, 199, 189, 178, 215, 210, 182, 165][n] * px, -h, w, h);
         } else { const w = i.naturalWidth / 3, h = i.naturalHeight, k = 142 / h; ctx.scale(me.facing * k, k * sy); ctx.drawImage(i, geste * w, 0, w, h, -w / 2, -h, w, h); } // à genoux, il le met, il le porte
         ctx.restore();
+        this.nuit(ctx, c);
       },
-      devant(ctx, c) { // la nuit, puis le regard des lanternes
-        c.g.cfg.night = 0.56 * Math.max(0, Math.min(1, (5250 - c.me.x) / 450)); // la salle du masque garde ses couleurs
-        const v = c.g.stage.view, r = c.r, t = c.g.frame, vif = r.etat === 'vu' ? 1 : r.etat === 'alerte' ? (Math.sin(t * 0.9) > 0 ? 0.55 : 0.08) : 0;
-        ctx.fillStyle = `rgba(4,6,22,${0.3 * (1 - vif * 0.7) * c.g.cfg.night / 0.56})`; ctx.fillRect(v.l, v.t, v.r - v.l, v.b - v.t); if (!vif) return;
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(20,120,110,${0.2 * vif})`; ctx.fillRect(v.l, v.t, v.r - v.l, v.b - v.t);
-        for (const k of c.caisses) {
-          if (k.n !== '1-lanterne') continue; const x = k.x + k.w / 2, y = -84, g = ctx.createRadialGradient(x, y, 8, x, y, 560); g.addColorStop(0, `rgba(140,255,236,${0.62 * vif})`); g.addColorStop(0.25, `rgba(63,230,210,${0.24 * vif})`); g.addColorStop(1, 'rgba(63,230,210,0)'); ctx.fillStyle = g; ctx.fillRect(x - 560, y - 560, 1120, 1120);
+      // ----- la nuit : l'ombre qui se resserre, les faisceaux, les clochettes, la vague de lumière -----
+      nuit(ctx, c) {
+        const g = c.g, me = c.me, v = g.stage.view, r = c.r, t = g.frame, F = Math.max(0, Math.min(1, (6914 - me.x) / 450)), D = c.dg || 0;
+        g.cfg.night = 0.56 * F; c.bat = Math.max(0, (c.bat || 0) - 0.06);
+        const vif = r.etat === 'vu' ? 1 : r.etat === 'alerte' ? (Math.sin(t * 0.9) > 0 ? 0.55 : 0.08) : 0, plein = () => ctx.fillRect(v.l, v.t, v.r - v.l, v.b - v.t);
+        ctx.save();
+        // les clochettes tendues en travers du chemin
+        if (!c.fuite) for (const s of this.cloches) {
+          const q = c.sonne && c.sonne.x === s ? Math.sin(c.sonne.t * 0.9) * Math.min(6, c.sonne.t * 0.12) : 0; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round';
+          for (const [col, l] of [[INK, 9], ['#8a6a3c', 5]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(s - 44, 6); ctx.lineTo(s - 44, -40); ctx.moveTo(s + 44, 6); ctx.lineTo(s + 44, -40); ctx.stroke(); }
+          for (const [col, l] of [[INK, 5], ['#d84a5a', 2.4]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(s - 44, -36); ctx.quadraticCurveTo(s, -22, s + 44, -36); ctx.stroke(); }
+          for (const d of [-22, 0, 22]) { const y = -29 + Math.abs(d) * -0.14; ctx.save(); ctx.translate(s + d, y); ctx.rotate(q * 0.12); ctx.fillStyle = '#f0b43a'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-7, 14); ctx.quadraticCurveTo(-6, 0, 0, 0); ctx.quadraticCurveTo(6, 0, 7, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 16, 2.6, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore(); }
         }
+        if (c.jeune && F > 0) { // on ne voit bien qu'autour de lui
+          const R = (c.eteint ? 330 : 640 - 200 * D) - 46 * c.bat, k = ctx.createRadialGradient(me.x, me.y - 70, R * 0.28, me.x, me.y - 70, R * 1.25); k.addColorStop(0, 'rgba(3,5,18,0)'); k.addColorStop(1, `rgba(3,5,18,${(c.eteint ? 0.96 : 0.7 + 0.2 * D - 0.35 * vif) * F})`); ctx.fillStyle = k; plein();
+        }
+        const lueur = (x, y, R, a, col) => { const k = ctx.createRadialGradient(x, y, 6, x, y, R); k.addColorStop(0, `rgba(${col},${a})`); k.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = k; ctx.fillRect(x - R, y - R, R * 2, R * 2); };
+        const yeux = (x, y, o, s) => { for (const d of [-1, 1]) { ctx.fillStyle = '#eafffb'; ctx.strokeStyle = '#0c5a52'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(x + d * 4 * s, y + 2 * s); ctx.lineTo(x + d * 21 * s, y - 8 * s); ctx.quadraticCurveTo(x + d * 17 * s, y + (o * 1.5 - 8) * s, x + d * 5 * s, y + 3 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); } };
+        if (vif) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(20,120,110,${0.16 * vif})`; plein(); }
+        for (const k of c.caisses) { // celles du sol : elles regardent toutes en même temps, ou quand la vague les réveille
+          if (k.n !== '1-lanterne') continue; const x = k.x + k.w / 2, e = c.fuite ? (x < c.fuite.x + 160 ? 1 : 0) : vif; if (!e) continue;
+          ctx.globalCompositeOperation = 'lighter'; lueur(x, -84, 480, 0.4 * e, '110,250,230'); ctx.globalCompositeOperation = 'source-over'; yeux(x, -56, 1 + 9 * e, 1);
+        }
+        const im = pret('1-lanterne'), volante = (x, y, mad, s) => { // le haut de la lanterne, détaché de son pied
+          const col = mad ? '110,250,230' : '255,206,110'; ctx.globalCompositeOperation = 'lighter'; lueur(x, y, 190 * s, 0.5, col); ctx.globalCompositeOperation = 'source-over';
+          if (im) { const w = 104 * s, h = w * 0.86; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 0.05 + x * 0.002) * 0.06); ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalWidth * 0.86, -w / 2, -h * 0.66, w, h); ctx.restore(); } if (mad) yeux(x, y + 4 * s, 9, s);
+        };
+        for (const l of c.volantes || []) { // le faisceau s'arrête sur les passerelles : dessous, on est à l'ombre
+          const y = this.haut + Math.sin(t * 0.06 + l.a) * 8; ctx.save(); ctx.beginPath(); ctx.rect(v.l, v.t, v.r - v.l, 6 - v.t); for (const [x, py, w] of this.planches) ctx.rect(x, py, w, 6 - py); ctx.clip('evenodd');
+          ctx.globalCompositeOperation = 'lighter'; const col = l.mad ? '110,250,230' : '255,206,110', k = ctx.createLinearGradient(0, y, 0, 0); k.addColorStop(0, `rgba(${col},.6)`); k.addColorStop(1, `rgba(${col},${l.mad ? 0.34 : 0.22})`); ctx.fillStyle = k;
+          ctx.beginPath(); ctx.moveTo(l.x - 16, y); ctx.lineTo(l.x - this.large, 4); ctx.quadraticCurveTo(l.x, 18, l.x + this.large, 4); ctx.lineTo(l.x + 16, y); ctx.closePath(); ctx.fill(); ctx.restore(); volante(l.x, y, l.mad, 1);
+        }
+        if (c.fuite) { // la vague de lumière, et les trois lanternes qui la mènent
+          const x = c.fuite.x; ctx.globalCompositeOperation = 'lighter'; const k = ctx.createLinearGradient(x - 760, 0, x + 70, 0); k.addColorStop(0, 'rgba(30,150,136,.5)'); k.addColorStop(0.8, 'rgba(110,250,230,.42)'); k.addColorStop(1, 'rgba(110,250,230,0)'); ctx.fillStyle = k; ctx.fillRect(x - 760, v.t, 830, v.b - v.t); ctx.fillStyle = 'rgba(30,150,136,.5)'; if (x - 760 > v.l) ctx.fillRect(v.l, v.t, x - 760 - v.l, v.b - v.t);
+          for (const [d, y, s] of [[-30, -330, 1.15], [-120, -150, 1.4], [-10, -520, 0.95]]) volante(x + d + Math.sin(t * 0.13 + y) * 14, y + Math.sin(t * 0.17 + d) * 18, true, s);
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        if (r.g > 0.03 && c.jeune && !c.cine) { // l'œil qui s'ouvre au-dessus de lui : plein, il est repéré
+          const x = me.x, y = me.y - 178, o = 5 + 15 * r.g; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 32, y); ctx.quadraticCurveTo(x, y - o * 2, x + 32, y); ctx.quadraticCurveTo(x, y + o * 2, x - 32, y); ctx.closePath(); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = r.g > 0.66 ? '#ffb3a8' : '#f3ecd8'; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = r.g > 0.66 ? '#e8283c' : '#12857a'; ctx.beginPath(); ctx.arc(x, y, 5 + 7 * r.g, 0, TAU); ctx.fill(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, 2.5 + 3 * r.g, 0, TAU); ctx.fill(); ctx.restore();
+        }
+        if (c.peur > 0) { const z = g.cam.z, s = g.W / z / 62; ctx.fillStyle = 'rgba(2,4,12,.94)'; plein(); ctx.globalCompositeOperation = 'lighter'; lueur(g.cam.x, g.cam.y, g.W / z * 0.6, 0.35, '110,250,230'); ctx.globalCompositeOperation = 'source-over'; yeux(g.cam.x, g.cam.y, 10 - c.peur * 5, s * (1.15 - c.peur * 0.25)); } // on ne voit plus que ses yeux
         ctx.restore();
-        for (const k of c.caisses) if (k.n === '1-lanterne') for (const d of [-1, 1]) { // deux yeux fâchés, en biais
-          const x = k.x + k.w / 2, y = -56, o = 1 + 9 * vif; ctx.fillStyle = '#eafffb'; ctx.strokeStyle = '#0c5a52'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + d * 4, y + 2); ctx.lineTo(x + d * 21, y - 8); ctx.quadraticCurveTo(x + d * 17, y - 8 + o * 1.5, x + d * 5, y + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
-        }
       },
       *ouverture(c) {
         yield 10; yield* c.film(); c.musique('temple');
@@ -3236,43 +3270,88 @@
         c.r.etat = 'noir'; c.vue(430, -220, 1300, 0.7); yield 24; c.jeune = 'marche'; c.son('jump'); if (!c.passe) c.g.fx.dust(c.me.x, 0, 0, 1); yield 20; // il remet sa capuche
         yield c.dit('toyran', 'Mais moi, ça faisait des années que plus personne ne me voyait. J\'étais prêt.');
       },
-      marche(c) {
-        const r = c.r, me = c.me, x = me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, diff = { calme: 1.3, normal: 1, tyran: 0.8 }[UT.Story.data().diff] || 1;
-        if (x > 5084) { une('fin', () => { c.consigne(''); r.etat = 'noir'; c.joue(this.prise(c), () => c.termine(false)); }); return; }
-        if (x > 520) une('m1', () => c.pense('toyran', 'Au Zoo, on me reconnaissait à mon rire. Ici, il ne fallait surtout pas rire.'));
-        if (x > 1500) une('m2', () => c.pense('toyran', 'Avancer quand personne ne regarde. Se taire quand on vous voit. J\'avais de l\'entraînement.'));
-        if (x > 2900) une('m3', () => c.pense('elsaho', 'T\'étais tout seul, là-bas ?'));
-        if (x > 3260) une('m4', () => c.pense('toyran', 'Comme partout.'));
-        if (x > 4080) une('m5', () => c.pense('toyran', 'Je regardais mon téléphone tous les soirs. Personne ne demandait où j\'étais.'));
-        r.zone = x > this.reperes[2] ? 2 : x > this.reperes[1] ? 1 : 0; const V = this.veille[r.zone]; r.t++;
-        if (r.etat === 'noir' && r.t > V[0]) { r.etat = 'alerte'; r.t = 0; r.feinte = r.zone === 2 && !r.feinte && Math.random() < 0.4; c.son('count'); }
-        else if (r.etat === 'alerte' && r.t > (V[1] + Math.min(24, r.vus * 4)) * diff) { r.etat = r.feinte ? 'noir' : 'vu'; r.t = r.feinte ? V[0] * 0.4 : 0; if (r.etat === 'vu') c.son('beam'); }
-        else if (r.etat === 'vu' && r.t > V[2]) { r.etat = 'noir'; r.t = 0; r.feinte = false; }
-        c.consigne(r.etat === 'vu' ? '<b>NE BOUGE PLUS !</b>' : r.etat === 'alerte' ? '<i>Attention…</i> Arrête-toi !' : 'Avance dans le noir');
-        if (r.etat === 'vu' && r.t > 14 && (!me.grounded || Math.abs(me.vx) > 60)) c.joue(this.repere(c), () => { });
+      cachette(c) { // à l'ombre sous une passerelle, ou baissé contre une caisse ou une lanterne éteinte
+        const me = c.me; if (!me.grounded || me.y < -20) return false;
+        return this.planches.some(([x, , w]) => me.x > x + 6 && me.x < x + w - 6) || (me.state === 'crouch' && c.caisses.some(k => me.x > k.x - 80 && me.x < k.x + k.w + 80));
       },
-      *repere(c) { // une lanterne l'a vu : retour au dernier repère
-        const r = c.r, me = c.me; r.vus++; c.consigne(''); c.son('parry'); c.secoue(14); c.g.flash = 6; yield 16; c.noir(1, 0.25); yield 20;
-        me.x = me.px = this.reperes[r.zone]; me.y = me.py = 0; me.vx = me.vy = 0; me.facing = 1; me.grounded = true; r.etat = 'noir'; r.t = 0; c.vue(me.x + 110, -215, 1420, 9); yield 8; c.noir(0, 0.3);
-        if (r.vus === 1) { yield 16; yield c.dit('elsaho', 'Elles t\'ont vu ?');
-        yield c.dit('toyran', 'La première fois, oui. J\'ai recommencé. Personne ne m\'attendait.');
-        } else yield 10;
+      marche(c) {
+        const g = c.g, r = c.r, me = c.me, x = me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, diff = { calme: 1.35, normal: 1, tyran: 0.78 }[UT.Story.data().diff] || 1, bouge = Math.abs(me.vx) > 60 || !me.grounded;
+        if (x > 6748) { une('fin', () => { c.consigne(''); r.etat = 'noir'; r.g = 0; UT.Audio.tamise(1, 0.8); if (c.fuite) c.fuite.x = 6674; c.joue(this.prise(c), () => c.termine(false)); }); return; }
+        if (x > 1960) une('vol', () => { r.etat = 'noir'; c.consigne(''); c.joue(this.envol(c)); }); if (x > 3600) une('piege', () => { r.etat = 'noir'; r.g = 0; c.consigne(''); c.joue(this.piege(c)); }); if (c.cine) return;
+        let D = 0; const suit = () => { // son cœur : plus le danger est près, plus il bat vite ; la musique s'efface
+          c.dg = (c.dg || 0) + (D - (c.dg || 0)) * 0.08; c.tic = (c.tic || 0) + 1; if (c.dg > 0.14 && c.tic > 66 - 44 * c.dg) { c.tic = 0; c.bat = 1; UT.Audio.play('coeur', c.dg); } if (g.frame % 24 === 0) UT.Audio.tamise(c.fuite ? 1 : 1 - 0.8 * c.dg, 0.3);
+        };
+        if (c.fuite) { // la fuite : la lumière avale tout derrière lui
+          const f = c.fuite, V = me.ch.runSpeed; f.t++; f.x += V / 60 * (x - f.x > 430 ? 1.3 : 0.93 / Math.pow(diff, 0.35) - Math.min(0.15, r.vus * 0.03)) * Math.min(1, f.t / 24); D = 1 - Math.max(0, x - f.x) / 900; suit(); if (g.frame % 9 === 0) g.shake(2 + 3 * D);
+          c.consigne('<b>COURS !</b> Saute par-dessus tout !'); if (x > 4400) une('m6', () => c.pense('elsaho', 'NE TE RETOURNE PAS !')); if (x - f.x < 26) c.joue(this.repere(c)); return;
+        }
+        r.zone = x > this.reperes[1] ? 1 : 0; const ombre = this.cachette(c);
+        if (!r.zone) { // le jardin : elles dorment, elles clignotent, elles regardent
+          if (x > 520) une('m1', () => c.pense('toyran', 'Au Zoo, on me reconnaissait à mon rire. Ici, il ne fallait surtout pas rire.'));
+          if (x > 1500) une('m2', () => c.pense('toyran', 'Avancer quand personne ne regarde. Se taire quand on vous voit. J\'avais de l\'entraînement.'));
+          const V = this.veille; r.t++;
+          if (r.etat === 'noir' && r.t > V[0] + r.alea) { r.etat = 'alerte'; r.t = 0; r.feinte = x > 1000 && !r.feinte && Math.random() < 0.35; c.son('count'); }
+          else if (r.etat === 'alerte' && r.t > (V[1] + Math.min(24, r.vus * 4)) * diff) { r.etat = r.feinte ? 'noir' : 'vu'; r.t = r.feinte ? V[0] * 0.4 : 0; if (r.etat === 'vu') c.son('beam'); }
+          else if (r.etat === 'vu' && r.t > V[2]) { r.etat = 'noir'; r.t = 0; r.feinte = false; r.alea = Math.random() * 70 - 40; }
+          r.g += r.etat === 'vu' && r.t > 12 && bouge ? 1 / 16 : -1 / 60; D = Math.max(r.g, r.etat === 'vu' ? 0.85 : r.etat === 'alerte' ? 0.5 : 0);
+          c.consigne(r.etat === 'vu' ? '<b>NE BOUGE PLUS !</b>' : r.etat === 'alerte' ? '<i>Attention…</i> Arrête-toi !' : 'Avance dans le noir');
+        } else { // la cour : les lanternes volantes font leur ronde
+          if (x > 2440) une('m3', () => c.pense('elsaho', 'T\'étais tout seul, là-bas ?')); if (x > 2700) une('m4', () => c.pense('toyran', 'Comme partout.'));
+          if (x > 3110) une('m5', () => c.pense('toyran', 'Je regardais mon téléphone tous les soirs. Personne ne demandait où j\'étais.'));
+          if (c.sonne && --c.sonne.t <= 0) c.sonne = null;
+          for (const s of this.cloches) if (!c.sonne && me.grounded && me.y > -30 && Math.abs(x - s) < 34) { // ding : la plus proche arrive
+            c.sonne = { x: s, t: 90 }; UT.Audio.play('cloche'); g.shake(5); const l = c.volantes.slice().sort((a, b) => Math.abs(a.x - s) - Math.abs(b.x - s))[0]; l.cible = s; l.cherche = 0; une('ding', () => c.pense('elsaho', 'Mais fais moins de BRUIT !'));
+          }
+          let vue = false, pres = 1e9; const fort = 1 / Math.sqrt(diff);
+          for (const l of c.volantes) {
+            const d = x - l.x, large = this.large * (me.y - 80 - this.haut) / -this.haut, voit = !ombre && (large > 0 && Math.abs(d) < large || Math.hypot(d, me.y - 70 - this.haut) < 130); pres = Math.min(pres, Math.abs(d));
+            if (voit) { vue = true; if (!l.mad) { UT.Audio.play('alerte'); } l.mad = 1; l.cible = null; l.cherche = 80; l.x += clamp(d, -3, 3) * fort; }
+            else if (l.cible !== null) { const q = l.cible - l.x; l.x += clamp(q, -7.5, 7.5); if (Math.abs(q) < 8) { l.cible = null; l.cherche = 120; } }
+            else if (l.cherche > 0) { l.cherche--; l.x += Math.sin(l.cherche * 0.07) * 2.6; } // elle a perdu sa trace : elle fouille
+            else { l.mad = 0; if (l.pause > 0) l.pause--; else { l.x += l.dir * l.v * fort; if (l.x > l.b && l.dir > 0 || l.x < l.a && l.dir < 0) { l.dir = -l.dir; l.pause = 46; } } }
+          }
+          r.g += vue ? (bouge ? 1 / 30 : 1 / 46) * fort : -1 / 110; D = Math.max(vue ? 0.8 : 0, r.g, (1 - pres / 520) * 0.75);
+          if (ombre && pres < 230 && !c.retenu) { c.retenu = 1; UT.Audio.play('souffle'); } if (!ombre || pres > 400) c.retenu = 0;
+          const cl = this.cloches.some(s => s - x > -20 && s - x < 230);
+          c.consigne(vue ? '<b>ELLE TE VOIT !</b> Cache-toi !' : ombre ? 'Caché. <i>Retiens ton souffle…</i>' : cl ? `Saute par-dessus les <b>clochettes</b> (${UT.Story.touche('jump')})` : 'Cache-toi : <b>Bas</b> contre une caisse, ou sous une passerelle');
+        }
+        r.g = clamp(r.g, 0, 1); c.ombre = ombre; suit(); if (r.g >= 1) c.joue(this.repere(c));
+      },
+      *envol(c) { // les premières lanternes décollent
+        const me = c.me; UT.Audio.tamise(0.2, 0.3); c.vue(2360, -270, 1250, 0.6); yield 40; c.son('mouv'); c.secoue(5); c.volantes = this.rondes.map(([x, a, b, v]) => ({ x, a, b, v, dir: -1, pause: 0, cible: null, cherche: 0, mad: 0 })); yield 46;
+        yield c.dit('elsaho', 'Des lanternes qui VOLENT ?!'); yield c.dit('toyran', 'Personne ne m\'avait prévenu non plus.'); yield c.dit('toyran', 'Alors je suis resté dans l\'ombre. C\'est un endroit que je connaissais bien.');
+        c.vue(me.x + 110, -215, 1420, 1); yield 20;
+      },
+      *piege(c) { // tout s'éteint… puis tout se réveille
+        const me = c.me; UT.Audio.tamise(0, 0.05); c.volantes = []; c.eteint = 1; c.dg = 0.3; me.vx = 0; c.jeune = 'souffle'; c.vue(me.x, -150, 900, 0.5); yield 70;
+        UT.Audio.play('coeur', 0.4); c.bat = 1; yield 54; UT.Audio.play('coeur', 0.4); c.bat = 1; yield 40; yield c.dit('toyran', '… C\'est fini ?'); UT.Audio.play('coeur', 0.6); c.bat = 1; yield 46;
+        c.fuite = { x: me.x - 560, t: 0 }; c.eteint = 0; c.son('beam'); c.son('alerte'); c.secoue(22); if (!c.passe) c.g.flash = 6; c.vue(me.x - 120, -230, 1500, 3); me.facing = -1; yield 44; yield c.dit('elsaho', 'COURS !');
+        me.facing = 1; c.jeune = 'marche'; me.ch.runSpeed = c.v0[0]; me.ch.airSpeed = c.v0[1]; UT.Audio.tamise(1, 0.1); UT.Audio.music('poursuite');
+      },
+      *repere(c) { // il s'est fait voir : ses yeux, le noir, et retour au dernier repère
+        const r = c.r, me = c.me, z = c.fuite ? 2 : r.zone; r.vus++; c.consigne(''); c.son('alerte'); c.son('beam'); c.secoue(20); c.g.flash = 4; for (let i = 0; i < 30; i++) { c.peur = Math.max(0.01, 1 - i / 12); yield 1; } c.noir(1, 0.12); yield 14; c.peur = 0;
+        me.x = me.px = this.reperes[z]; me.y = me.py = 0; me.vx = me.vy = 0; me.facing = 1; me.grounded = true; r.etat = 'noir'; r.t = 0; r.g = 0; c.dg = 0; c.sonne = null; if (c.fuite) c.fuite = { x: me.x - 520, t: 0 };
+        if (c.volantes) c.volantes.forEach((l, i) => { l.x = this.rondes[i][0]; l.dir = 1; l.mad = l.cherche = 0; l.pause = 0; l.cible = null; }); c.vue(me.x + 110, -215, 1420, 9); yield 8; c.noir(0, 0.3);
+        if (r.vus === 1) { yield 16; yield c.dit('elsaho', 'Elles t\'ont vu ?'); yield c.dit('toyran', 'La première fois, oui. J\'ai recommencé. Personne ne m\'attendait.'); } else yield 10;
       },
       *prise(c) {
-        const me = c.me, g = c.g; c.vue(5560, -330, 1500, 0.5); yield c.vers(5424); me.facing = 1; yield 20;
+        const me = c.me, g = c.g; c.dg = 0; c.vue(6964, -260, 1400, 0.6); yield c.vers(7088); me.facing = -1; c.musique('temple'); yield 30;
+        yield c.dit('elsaho', 'Elles te suivent plus ?');
+        yield c.dit('toyran', 'Elles ne rentrent jamais dans cette salle. J\'aurais dû me demander pourquoi.');
+        c.fuite = null; c.son('land'); c.vue(7224, -330, 1500, 0.5); me.facing = 1; yield 30;
         yield c.dit('elsaho', 'Toutes ces clés pendues… Alors ça vient de là.');
         yield c.dit('toyran', 'Une clé par personne que le masque a gardée. Je ne le savais pas encore.');
-        c.vue(6090, -290, 1240, 0.5); yield c.vers(5930); me.facing = 1; yield 24;
+        c.vue(7754, -290, 1240, 0.5); yield c.vers(7594); me.facing = 1; yield 24;
         yield c.dit('toyran', 'Le masque d\'ivoire. Celui qui le porte fait bouger ce qu\'il veut. Les objets. Les murs. Les gens.');
         c.son('special'); for (let i = 1; i <= 80; i++) { c.descend = i / 80; yield 1; }
-        c.masque = 0; c.son('special'); c.secoue(6); if (!c.passe) g.fx.burst(me.x + 66, -94, '#ffd98a', 1.2); c.jeune = 'masque'; c.vue(5975, -120, 560, 0.6); yield 60;
+        c.masque = 0; c.son('special'); c.secoue(6); if (!c.passe) g.fx.burst(me.x + 66, -94, '#ffd98a', 1.2); c.jeune = 'masque'; c.vue(7639, -120, 560, 0.6); yield 60;
         yield c.dit('', 'Dans ses mains, le masque murmure : « Qu\'est-ce que tu veux ? »');
         yield c.dit('toyran', 'Je veux juste que ça redevienne comme avant.');
         yield c.dit('', '« Alors montre-moi ce qui te fait mal. »');
         c.jeune = 'pose'; c.son('beam'); yield 40;
         c.jeune = 'porte'; if (!c.passe) c.g.fx.burst(me.x, -100, '#3fe6d2', 1);
         for (let i = 0; i < 5; i++) { c.son('drum', i % 2); c.secoue(4 + i * 3); yield 20 - i * 3; }
-        c.jeune = ''; const T = c.passeur('toyran', 'toyran_base', me.x, 1); T.anim = ['idle', 0]; c.son('roar'); c.secoue(22); if (!c.passe) { g.flash = 10; g.fx.burst(me.x, -70, '#3fe6d2', 2.2); g.fx.dust(me.x, 0, 0, 2); } c.vue(5950, -200, 1000, 0.8); yield 60;
+        c.jeune = ''; const T = c.passeur('toyran', 'toyran_base', me.x, 1); T.anim = ['idle', 0]; c.son('roar'); c.secoue(22); if (!c.passe) { g.flash = 10; g.fx.burst(me.x, -70, '#3fe6d2', 2.2); g.fx.dust(me.x, 0, 0, 2); } c.vue(7614, -200, 1000, 0.8); yield 60;
         yield c.dit('', 'Et derrière lui, dans le noir, des gens se mettent à rire.');
         T.dir = -1; c.son('parry'); yield 30; c.noir(1, 0.5); yield 34;
       }
