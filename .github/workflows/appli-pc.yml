@@ -3,6 +3,7 @@ name: Appli PC
 on:
   push:
     tags: ['appli-v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
