@@ -185,6 +185,18 @@
     const w = 66 * s, h = w * i.naturalHeight / i.naturalWidth * (c < 0.3 ? 1 : c);
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.drawImage(i, -w * 0.5, -h / 2, w, h); ctx.restore();
   }
+  // le fond du trottoir : ce qui n'est pas sur le chemin est dessiné plus haut, plus petit et un peu plus sombre
+  const RECUL = 58, LOIN = 0.84, sombres = {};
+  function auFond(ctx, x, dessine) { ctx.save(); ctx.translate(x, -RECUL); ctx.scale(LOIN, LOIN); ctx.translate(-x, 0); dessine(); ctx.restore(); }
+  function sombre(n) {
+    if (sombres[n]) return sombres[n]; const i = pret(n); if (!i) return null; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+    x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(22,24,52,.2)'; x.fillRect(0, 0, c.width, c.height); return (sombres[n] = c);
+  }
+  function objetFond(ctx, n, x, w) { // [image, milieu, largeur]
+    const i = sombre(n); if (!i) return; const h = w * i.height / i.width;
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, 5, w * 0.52, 8, 0, 0, TAU); ctx.fill(); ctx.drawImage(i, x - w / 2, 7 - h, w, h);
+  }
+
   function figurine(ctx, f, t) {
     const S = UT.Sprites; if (!S.ready || !S.chars[f.id]) return;
     const fr = S.get(f.id, 'idle', 0), o = { x: f.x + (f.trem || 0) * Math.sin(t * 1.7) * 3, y: f.y === undefined ? -39 : f.y, facing: f.dir, skin: 'copie_' + f.id };
@@ -199,7 +211,7 @@
 
   // un habitant de Marseille changé en figurine (1 dame, 2 livreur, 3 papi, 4 enfant, 5 téléphone, 6 serveuse, 7 touriste, 8 pêcheur)
   function habitant(ctx, n, x, dir) {
-    const i = pret('habitant-' + n); if (!i) return; const h = 176, w = h * i.naturalWidth / i.naturalHeight;
+    const i = sombre('habitant-' + n); if (!i) return; const h = 176, w = h * i.width / i.height;
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, 5, 52, 9, 0, 0, TAU); ctx.fill();
     ctx.save(); ctx.translate(x, 9); if (dir < 0) ctx.scale(-1, 1); ctx.drawImage(i, -w / 2, -h, w, h); ctx.restore();
   }
@@ -229,10 +241,11 @@
     // sans clé : un souvenir d'avant Toyran
     pion: { pic: 'pion', k: 0.6, suite: ['parle'], bras: [8, 8, 109, 255, 58, 251], garde: [8, 8, 109, 255, 58, 251], parle: [133, 8, 161, 255, 61, 251], peur: [310, 8, 141, 247, 62, 243] }
   };
+  const BORD = 34; // les gens qui parlent se tiennent au bord du chemin, pas dessus
   function gens(ctx, p, t) {
     const G = GENS[p.id], i = pret(G.pic); if (!i) return; const b = p.i >= 0, c = b ? G[G.suite ? G.suite[p.i % G.suite.length] : 'parle'] : p.danger || !G.suite ? G.peur : G.bras, d = p.danger && !b ? Math.sin(t * 1.5) * 1.6 : 0, s = b ? 1 + Math.sin(t * 0.22) * 0.014 : 1;
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(p.x, 4, G.ombre || 48, 9, 0, 0, TAU); ctx.fill();
-    ctx.save(); ctx.translate(p.x + d, 6); ctx.scale(p.dir * G.k, G.k * s); ctx.drawImage(i, c[0], c[1], c[2], c[3], -c[4], -c[5], c[2], c[3]); ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(p.x, 4 - BORD, G.ombre || 48, 9, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(p.x + d, 6 - BORD); ctx.scale(p.dir * G.k, G.k * s); ctx.drawImage(i, c[0], c[1], c[2], c[3], -c[4], -c[5], c[2], c[3]); ctx.restore();
   }
   // Ibtissam, Hassan ou Soprano (o.id) dans une cinématique : o = { x, dir, pose, t } ; un petit rebond à chaque pose ; o.fige : il ne respire plus
   function star(ctx, o, f) {
@@ -296,7 +309,7 @@
     ctx.font = `900 ${f}px Nunito, "Arial Black", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const L = ['']; for (const m of txt.split(' ')) { const e = L[L.length - 1], q = e ? e + ' ' + m : m; if (e && ctx.measureText(q).width > max) L.push(m); else L[L.length - 1] = q; }
     const w = Math.max(...L.map(l => ctx.measureText(l).width)) + f * 1.5, h = L.length * lh + f * 0.95, vue = g.W / 2 / z - w / 2 - 14;
-    const x = clamp(p.x, g.cam.x - vue, g.cam.x + vue), y = -(p.haut || G.parle[3] * G.k) - 26 - h, k = Math.min(1, p.t / 7);
+    const x = clamp(p.x, g.cam.x - vue, g.cam.x + vue), y = -(p.haut || G.parle[3] * G.k + BORD) - 26 - h, k = Math.min(1, p.t / 7);
     ctx.save(); ctx.translate(p.x, y + h + 18); ctx.scale(k, k); ctx.translate(-p.x, -(y + h + 18)); ctx.lineJoin = 'round';
     ctx.fillStyle = INK; ctx.fillRect(x - w / 2 + 6, y + 6, w, h);
     ctx.fillStyle = '#f3ecd8'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.rect(x - w / 2, y, w, h); ctx.stroke(); ctx.fill();
@@ -314,6 +327,7 @@
       this.vu = {}; this.figs = (def.figurines || []).map(f => Object.assign({}, f)); this.objets = [];
       this.fig = 0; this.debris = [];
       const D = UT.Story.data(); D.or = D.or || [];
+      this.air = def.air && !arene && UT.Suspendu ? UT.Suspendu.cree(def.air, g.stage.long, def.id, def.airVivant) : null; // feuilles, plumes… restées en l'air
       this.gens = (def.gens || []).map(([id, x, dir, ...lignes]) => ({ id, x, dir, lignes, i: -1, t: 0 }));
       this.idu = def.iduna ? { id: 'iduna', x: def.iduna[0], dir: def.iduna[1], pose: 'mega', t: 10 } : null; // la Femme d'Iduna
       this.pieces = (def.pieces || []).map((p, i) => ({ id: def.id + i, x: p[0], y: p[1], coffre: p[2] })).filter(p => !D.or.includes(p.id));
@@ -440,7 +454,7 @@
     passer() { if (this.filmEl) return this.finFilm(); if (this.gen) { this.passe = true; this.efface(); } } // pendant un film : on passe seulement le film
     // ----- à chaque image -----
     tick() {
-      const g = this.g, me = this.me, def = this.def;
+      const g = this.g, me = this.me, def = this.def; if (this.air) UT.Suspendu.pas(this.air, me);
       if (g.frame === 1 && !def.arene && (!this.video || def.filmTard)) UT.Audio.music('rues');
       if (def.musique && !this.lancee && !this.cine && g.frame > 1) { this.lancee = true; UT.Audio.music(def.musique); } // dès qu'on joue, après l'arrivée
       // appuis (clavier, manette, doigts) : on ne garde que le moment où on appuie
@@ -517,8 +531,10 @@
     dessous(ctx) {
       const t = this.g.frame;
       if (this.def.peint) this.def.peint(ctx, this);
-      for (const f of this.figs) figurine(ctx, f, t);
-      for (const [n, x, dir] of this.def.habitants || []) habitant(ctx, n, x, dir);
+      for (const [n, x, w] of this.def.fonds || []) auFond(ctx, x, () => objetFond(ctx, n, x, w));
+      for (const [n, x, dir] of this.def.habitants || []) auFond(ctx, x, () => habitant(ctx, n, x, dir));
+      for (const f of this.figs) if (f.fond) auFond(ctx, f.x0 || f.x, () => figurine(ctx, f, t)); else figurine(ctx, f, t);
+      if (this.air) UT.Suspendu.peint(ctx, this.air, false, this.g);
       if (this.idu) star(ctx, this.idu, t);
       for (const p of this.gens) gens(ctx, p, t);
       for (const [x, y, w, n, haut] of this.def.planches || []) { // passerelle suspendue : on marche à 30 % de sa hauteur
@@ -560,7 +576,7 @@
     }
     // devant les Toys
     dessus(ctx) {
-      const m = this.me; if (this.def.dessine) this.def.dessine(ctx, this); if (this.def.devant && !this.cine) this.def.devant(ctx, this);
+      const m = this.me; if (this.air) UT.Suspendu.peint(ctx, this.air, true, this.g); if (this.def.dessine) this.def.dessine(ctx, this); if (this.def.devant && !this.cine) this.def.devant(ctx, this);
       if (!this.cine) for (const p of this.gens) if (p.i >= 0) bulle(ctx, p, this.g);
       if (this.fig > 0) { // le héros est encore une figurine dorée
         const S = UT.Sprites, p = m.poseForce || ['idle', 0];
@@ -803,7 +819,7 @@
   const SCENES = {
     // ---------------- Chapitre 8 : le quai du Rond-Point du Prado ----------------
     quai: {
-      id: 'quai', gens: [['wattman', 1290, 1, 'Vingt ans de métier, zéro minute de retard. Et là, ma montre s\'arrête.', '>C\'est pas que la vôtre. C\'est toute la ville.', 'Ah. … Donc techniquement, je suis toujours à l\'heure.']], heros: 'elsaho', depart: 1590, images: ['metro-station'], soldats: [['h', 860, 640, 1080]], habitants: [[4, 1010, 1]], larg: 1340,
+      id: 'quai', air: ['ticket #f3d98a', 'papier'], gens: [['wattman', 1290, 1, 'Vingt ans de métier, zéro minute de retard. Et là, ma montre s\'arrête.', '>C\'est pas que la vôtre. C\'est toute la ville.', 'Ah. … Donc techniquement, je suis toujours à l\'heure.']], heros: 'elsaho', depart: 1590, images: ['metro-station'], soldats: [['h', 860, 640, 1080]], habitants: [[4, 1010, 1]], larg: 1340,
       decor: { lieu: 'velodrome', nom: 'Rond-Point du Prado', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.8, depart: 1590, bouts: [['metro-station', 0, 1536]] },
       pieces: [[1150, -70], [QUAI(640), -190], [QUAI(720), -190]],
       debut(c) {
@@ -1008,7 +1024,7 @@
     },
     // ---------------- Prologue : le réveil d'Elsaho, puis le couloir ----------------
     reveil: {
-      id: 'reveil', heros: 'elsaho', depart: 860, images: ['0a', '0b', '0d'], film: 'ouverture',
+      id: 'reveil', air: ['cle #f0b43a', 'luciole #ffd98a', 'feuille #3fae7c'], heros: 'elsaho', depart: 860, images: ['0a', '0b', '0d'], film: 'ouverture',
       // la galerie, puis les étagères de clés (même toit : on passe d'une image à l'autre sans trait), puis la porte ronde
       decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 860, bouts: [['0a', 0, 1536], ['0b', 0, 845], ['0a', 845, 1536], ['0b', 0, 1536]] },
       figurines: [
@@ -1101,10 +1117,10 @@
     },
     // ---------------- Chapitre 1 : les jardins, la nuit ----------------
     jardins: {
-      id: 'jardins', gens: [['voisine', 640, -1, 'Clic, clic, clic ! Y a quelqu\'un qui remonte un truc, là-haut ! Moi, je dors quand ?', '>Vous l\'avez vu ?', 'Non. J\'ai crié « Oh ! ». Ça a cliqué plus fort.']], soldats: [['h', 1640, 1400, 1920], ['g', 1860, 1400, 1930]], heros: 'elsaho', depart: 200, images: ['1a', '1-lanterne', '1-carton', '1-passerelle'], passerelle: ['1-passerelle', 0.112, 0.886],
+      id: 'jardins', air: ['feuille #46b98a', 'luciole #ffd98a', 'petale #f3b7c6'], fonds: [['1-lanterne', 1090, 95], ['1-lanterne', 1960, 95]], gens: [['voisine', 640, -1, 'Clic, clic, clic ! Y a quelqu\'un qui remonte un truc, là-haut ! Moi, je dors quand ?', '>Vous l\'avez vu ?', 'Non. J\'ai crié « Oh ! ». Ça a cliqué plus fort.']], soldats: [['h', 1640, 1400, 1920], ['g', 1860, 1400, 1930]], heros: 'elsaho', depart: 200, images: ['1a', '1-lanterne', '1-carton', '1-passerelle'], passerelle: ['1-passerelle', 0.112, 0.886],
       decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 200, bouts: [['1a', 0, 1447], ['1a', 0, 945]] },
-      figurines: [{ id: 'banane', x: 640, dir: 1 }, { id: 'toumi', x: 800, dir: -1 }],
-      caisses: [['1-lanterne', 1010, 92, 128], ['caisse', 1240, 112, 112], ['1-lanterne', 1960, 92, 128]],
+      figurines: [{ id: 'banane', x: 800, dir: 1, fond: 1 }, { id: 'toumi', x: 960, dir: -1, fond: 1 }],
+      caisses: [['caisse', 1240, 112, 112]],
       planches: [[1420, -190, 210], [1690, -320, 210]],
       pieces: [[1296, -175], [1525, -245], [1795, -375], [2006, -190]],
       debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(300, -230, 1300); c.garde = c.passeur('dadil', 'copie_dadil', 2560, 1); c.garde.anim = ['idle', 0]; c.garde.cle = true; c.joue(this.ouverture(c)); },
@@ -1154,7 +1170,7 @@
     },
     // ---------------- Chapitre 1 : la chambre de Tyzus, dans le temple ----------------
     chambre: {
-      id: 'chambre', heros: 'elsaho', depart: 170, images: ['1a', '1b', '1d', '1d2', '1-barriere', '1-debris', '1-assiettes', '1-carton'], debris: '1-debris',
+      id: 'chambre', air: ['feuille #46b98a', 'luciole #ffd98a'], heros: 'elsaho', depart: 170, images: ['1a', '1b', '1d', '1d2', '1-barriere', '1-debris', '1-assiettes', '1-carton'], debris: '1-debris',
       // le bout des jardins, puis la chambre (même toit, même pilier)
       decor: { lieu: 'jade', nom: 'Sanctuaire de Jade', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 170, bouts: [['1a', 905, 1447], ['1b', 0, 1536]] },
       caisses: [['1-barriere', 600, 270, 316, 3], ['1-carton', 990, 132, 116], ['1-assiettes', 1126, 124, 168]],
@@ -1214,11 +1230,11 @@
     },
     // ---------------- Chapitre 2 : l'Urban, on nous attend pour le foot en salle ----------------
     urban: {
-      id: 'urban', soldats: [['g', 1800, 1580, 2170], ['h', 2050, 1580, 2170]], habitants: [[4, 580, 1]], gens: [['iduna', 455, 1, 'MES SŒURS ! IDUNA VOUS ATTEND !', 'C\'est la terre promise de toutes les femmes !', 'Une sœur, elle laisse JAMAIS tomber une autre sœur !', '… Y a quelqu\'un ?', 'AL\'AYR ROY\'LAN !', '>… Elle est folle, cette femme.'], ['skateuse', 1235, -1, 'Psst ! Y a des soldats, juste derrière. Je leur ai montré mon kickflip.', '>Et alors ?', 'Ils ont pas applaudi.']], heros: 'elsaho', depart: 260, images: ['2a', '2-sac', '2-cage', '2-mur', '2-debris', '2-passerelle', '2d1', 'sey'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
+      id: 'urban', air: ['confetti #ff8a3d', 'ballon', 'confetti #f6f3ea'], fonds: [['2-sac', 806, 122]], soldats: [['g', 1800, 1580, 2170], ['h', 2050, 1580, 2170]], habitants: [[4, 1250, -1]], gens: [['iduna', 455, 1, 'MES SŒURS ! IDUNA VOUS ATTEND !', 'C\'est la terre promise de toutes les femmes !', 'Une sœur, elle laisse JAMAIS tomber une autre sœur !', '… Y a quelqu\'un ?', 'AL\'AYR ROY\'LAN !', '>… Elle est folle, cette femme.'], ['skateuse', 690, -1, 'Psst ! Y a des soldats, un peu plus loin. Je leur ai montré mon kickflip.', '>Et alors ?', 'Ils ont pas applaudi.']], heros: 'elsaho', depart: 260, images: ['2a', '2-sac', '2-cage', '2-mur', '2-debris', '2-passerelle', '2d1', 'sey'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
       decor: { lieu: 'urban', nom: 'Urban Soccer', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, fondu: 0.803, depart: 260, bouts: [['2a', 0, 1436], ['2a', 0, 1536]] },
-      figurines: [{ id: 'bena', x: 940, dir: 1 }, { id: 'nasta', x: 1140, dir: -1 }],
+      figurines: [{ id: 'bena', x: 950, dir: 1, fond: 1 }, { id: 'nasta', x: 1130, dir: -1, fond: 1 }],
       peint(ctx, c) { if (c.sey) star(ctx, c.sey, c.g.frame); },
-      caisses: [['2-sac', 720, 116, 138], ['2-cage', 1330, 214, 146], ['2-mur', 2210, 270, 300, 3]],
+      caisses: [['2-cage', 1330, 214, 146], ['2-mur', 2210, 270, 300, 3]],
       planches: [[1620, -210, 220], [1890, -340, 220]],
       pieces: [[1437, -205], [1680, -265], [1780, -265], [2000, -395], [2590, -50, 1]],
       debut(c) {
@@ -1327,9 +1343,9 @@
     },
     // ---------------- Chapitre 2 : le plateau de débat ----------------
     debat: {
-      id: 'debat', gens: [['skateuse', 370, -1, 'Ça fait une heure qu\'ils s\'engueulent pour un prout. UNE HEURE.', '>Et c\'était qui ?', 'J\'ai rien dit. Mais regarde celui qui accuse le plus fort.'], ['sey', 760, -1, 'Encore toi ! T\'as pas vu passer un ballon ?', '>Pas depuis tout à l\'heure.', 'Un conseil, alors. Enchaîne tes coups : c\'est le QUATRIÈME qui envoie valser.', '>Comment tu sais ça ?', 'J\'ai passé ma vie à taper dans des trucs.']], heros: 'elsaho', depart: 170, images: ['2a', '2b', '2d3', '2-sac', '2-pupitre', '2-mur', '2-debris', '2-passerelle'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
+      id: 'debat', air: ['papier', 'confetti #ff8a3d', 'ballon'], fonds: [['2-sac', 1018, 122]], gens: [['skateuse', 370, -1, 'Ça fait une heure qu\'ils s\'engueulent pour un prout. UNE HEURE.', '>Et c\'était qui ?', 'J\'ai rien dit. Mais regarde celui qui accuse le plus fort.'], ['sey', 1500, -1, 'Encore toi ! T\'as pas vu passer un ballon ?', '>Pas depuis tout à l\'heure.', 'Un conseil, alors. Enchaîne tes coups : c\'est le QUATRIÈME qui envoie valser.', '>Comment tu sais ça ?', 'J\'ai passé ma vie à taper dans des trucs.']], heros: 'elsaho', depart: 170, images: ['2a', '2b', '2d3', '2-sac', '2-pupitre', '2-mur', '2-debris', '2-passerelle'], debris: '2-debris', passerelle: ['2-passerelle', 0.102, 0.9, 0.36, '#9a9da2'],
       decor: { lieu: 'urban', nom: 'Urban Soccer', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, fondu: 0.803, depart: 170, bouts: [['2a', 880, 1436], ['2b', 0, 1536]] },
-      caisses: [['2-mur', 520, 270, 300, 3], ['2-sac', 960, 116, 138], ['2-pupitre', 1860, 104, 118]],
+      caisses: [['2-mur', 520, 270, 300, 3], ['2-pupitre', 1860, 104, 118]],
       planches: [[1130, -250, 220]],
       pieces: [[1018, -195], [1190, -305], [1290, -305]],
       debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(380, -220, 1250); const m = c.manox = c.passeur('yohan', 'yohan_base', 2040, -1); m.anim = ['idle', 0]; m.cle = true; const y = c.yac = c.passeur('yac6', 'yac6_base', 2230, -1); y.anim = ['idle', 0]; c.joue(this.ouverture(c)); },
@@ -1472,9 +1488,9 @@
     },
     // ---------------- Chapitre 3 : la cité Air Bel, le tribunal de Nadir ----------------
     airbel: {
-      id: 'airbel', iduna: [650, -1], soldats: [['c', 1540, 1440, 1580]], habitants: [[2, 520, 1], [1, 1225, -1], [4, 2065, -1]], gens: [['voisine', 1945, -1, 'Enfin quelqu\'un de debout ! Dis à l\'avocat, là-haut, de plaider moins fort !', '>Il plaide quoi ?', 'Que c\'est pas lui. Personne lui a rien demandé.'], ['tiktokeur', 945, -1, 'Salut la team ! On est en LIVE à Air-Bel ! … Zéro vue. Encore.', '>Normal. Ils sont tous figés, tes abonnés.', 'Non non. C\'est l\'algorithme.']], heros: 'elsaho', depart: 330, images: ['3a', '3b', '3-banc', '3-palettes', '3-dossiers', '3-barrage', '3-debris', '3-plateau', '3d1'], debris: '3-debris', passerelle: ['3-plateau', 0.19, 0.807, 0.785, '#c9992f'],
+      id: 'airbel', air: ['feuille #e8b23c', 'papier', 'feuille #d98a35'], fonds: [['3-dossiers', 1345, 118]], iduna: [650, -1], soldats: [['c', 1540, 1440, 1580]], habitants: [[2, 500, 1], [1, 1240, -1], [4, 2140, -1]], gens: [['voisine', 1945, -1, 'Enfin quelqu\'un de debout ! Dis à l\'avocat, là-haut, de plaider moins fort !', '>Il plaide quoi ?', 'Que c\'est pas lui. Personne lui a rien demandé.'], ['tiktokeur', 850, -1, 'Salut la team ! On est en LIVE à Air-Bel ! … Zéro vue. Encore.', '>Normal. Ils sont tous figés, tes abonnés.', 'Non non. C\'est l\'algorithme.']], heros: 'elsaho', depart: 330, images: ['3a', '3b', '3-banc', '3-palettes', '3-dossiers', '3-barrage', '3-debris', '3-plateau', '3d1'], debris: '3-debris', passerelle: ['3-plateau', 0.19, 0.807, 0.785, '#c9992f'],
       decor: { lieu: 'cite', nom: 'La Cité Air Bel', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 330, bouts: [['3a', 0, 1455], ['3b', 0, 1536]] },
-      caisses: [['3-banc', 700, 196, 70], ['3-palettes', 1000, 150, 102], ['3-dossiers', 1290, 112, 80], ['3-barrage', 1610, 250, 244, 3]],
+      caisses: [['3-palettes', 1000, 150, 102], ['3-barrage', 1610, 250, 244, 3]],
       planches: [[1130, -215, 170], [1380, -350, 170]],
       pieces: [[798, -125], [1075, -160], [1215, -275], [1430, -410], [1500, -410], [1990, -50, 1]],
       debut(c) {
@@ -1576,11 +1592,11 @@
     },
     // ---------------- Chapitre 4 : la promenade du port, les pigeons figés ----------------
     port: {
-      id: 'port', soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['tiktokeur', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'J\'ai fait un tuto là-dessus.', '>Et il a marché, ton tuto ?', 'Un gabian m\'a mis un pouce. Enfin, une patte.'],
+      id: 'port', air: ['plume', 'petale #b58be0', 'petale #f6e27a'], fonds: [['4-transat', 745, 136], ['4-transat', 1690, 136], ['4-statue', 1955, 155]], soldats: [['v', 1090, 840, 1250], ['g', 1520, 1270, 1850], ['c', 1800, 1270, 1850], ['v', 2150, 2040, 2280]], gens: [['tiktokeur', 595, -1, 'Quand il crie, tu bouges. Quand il a le bec planté, tu tapes !', 'J\'ai fait un tuto là-dessus.', '>Et il a marché, ton tuto ?', 'Un gabian m\'a mis un pouce. Enfin, une patte.'],
         ['carbos', 1560, -1, 'On les avait, hein. On te laissait juste commencer.', '>Vous étiez cachés derrière un transat.', 'C\'était TACTIQUE.', 'Nous, on bouge pas d\'ici. C\'est les Terrasses, l\'Alabasta, les Terrasses.', '>Alabasta ? Comme dans Zgeg Piece ?', 'Zgeg Piece, c\'est plus pour nous. Trop cardio !', 'Ici, on peut faire les bandits. Assis.', '>Et Unity, vous le connaissez ?', 'Unity ? Le plus gros carbo des Terrasses. Respect.'],
-        ['tk', 2205, -1, 'TK. Ici, c\'est le 2e. C\'est chez moi. Roi ou pas roi.', '>Un masque… T\'es avec Toyran ?', 'Frère, moi, je l\'avais AVANT lui.', 'Ton roi, au bout du quai, il veut que je lui apprenne à piloter.', '>Piloter quoi ?', 'Des pigeons. J\'ai pas posé de questions.']], habitants: [[8, 860, -1], [7, 1275, -1], [5, 2085, 1]], heros: 'elsaho', depart: 360, images: ['4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
-      decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 360, bouts: [['4a', 0, 1461], ['4a', 0, 1536]] },
-      caisses: [['4-transat', 660, 132, 54], ['4-conteneur', 930, 300, 118], ['4-statue', 1880, 150, 186], ['4-grille', 2290, 320, 288, 3]],
+        ['tk', 2205, -1, 'TK. Ici, c\'est le 2e. C\'est chez moi. Roi ou pas roi.', '>Un masque… T\'es avec Toyran ?', 'Frère, moi, je l\'avais AVANT lui.', 'Ton roi, au bout du quai, il veut que je lui apprenne à piloter.', '>Piloter quoi ?', 'Des pigeons. J\'ai pas posé de questions.']], habitants: [[8, 850, -1], [7, 1330, -1], [5, 2110, 1]], heros: 'elsaho', depart: 360, images: ['4a-suite', '4a', '4g', '4-conteneur', '4-statue', '4-transat', '4-grille', '4-debris', '4-palette'], debris: '4-debris', passerelle: ['4-palette', 0.4986, 0.4986, 0.8, '#8d8a86'],
+      decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 360, bouts: [['4a', 0, 1536], ['4a-suite', 0, 1536, true]] },
+      caisses: [['4-conteneur', 930, 300, 118], ['4-grille', 2290, 320, 288, 3]],
       planches: [[1310, -230, 200], [1580, -360, 200]],
       pieces: [[1020, -175], [1140, -175], [1370, -285], [1450, -285], [1640, -415], [1720, -415], [1955, -245], [2662, -50, 1]],
       debut(c) {
@@ -1667,7 +1683,7 @@
     },
     // ---------------- Chapitre 4 : la salle du trône ----------------
     trone: {
-      id: 'trone', gens: [['supporter', 360, -1, 'J\'essaie d\'écouter le match. Et l\'autre, là-bas, il fait un discours à ses pigeons.', '>Il dit quoi ?', 'Qu\'il est le roi. À Marseille, des rois, on en a un par terrasse.']], heros: 'elsaho', depart: 170, images: ['4a', '4b', '4d1', '4-grille', '4-debris', '4-statue', '4-transat'], debris: '4-debris',
+      id: 'trone', air: ['plume', 'petale #b58be0', 'petale #f6e27a'], gens: [['supporter', 360, -1, 'J\'essaie d\'écouter le match. Et l\'autre, là-bas, il fait un discours à ses pigeons.', '>Il dit quoi ?', 'Qu\'il est le roi. À Marseille, des rois, on en a un par terrasse.']], heros: 'elsaho', depart: 170, images: ['4a', '4b', '4d1', '4-grille', '4-debris', '4-statue', '4-transat'], debris: '4-debris',
       decor: { lieu: 'port', nom: 'Terrasse du Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 170, bouts: [['4a', 800, 1461], ['4b', 0, 1536]] },
       caisses: [['4-grille', 560, 320, 288, 3], ['4-statue', 1010, 150, 186]],
       pieces: [[1085, -250], [940, -60], [1260, -60]],
@@ -1714,53 +1730,76 @@
         c.vue(100, -190, 1300, 0.8); yield 36;
       }
     },
-    // ---------------- Chapitre 5 : l'arrivée aux Caillols ----------------
-    caillols: {
-      id: 'caillols', gens: [['wattman', 930, -1, 'Tiens, le petit du métro ! Mon tram, il est planté là, à William Booth.', '>C\'est loin, Les Caillols ?', 'C\'est juste après, le terminus. À pied, t\'y es avant moi. Ça me fait mal de le dire.'], ['skateuse', 515, -1, 'T\'as vu la descente ? Je l\'ai faite EN ENTIER !', '>Sans tomber ?', 'J\'ai dit en entier. J\'ai pas dit debout.']], soldats: [['h', 1580, 1370, 1910], ['g', 1860, 1370, 1910], ['v', 2220, 2150, 2320]], habitants: [[3, 630, 1], [1, 2235, -1]], heros: 'elsaho', depart: 400, images: ['tram-booth', 'caillols-tram', 'c-trottinettes', 'c-bobine', 'c-beton', 'c-rails', 'c-poubelles', 'c-echafaudage', '5-barriere', '5-debris'], debris: '5-debris',
-      decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.915, fondu: 0.6, depart: 400, bouts: [['tram-booth', 0, 1466], ['caillols-tram', 0, 1536]] },
-      caisses: [['c-poubelles', 70, 148, 104], ['c-trottinettes', 710, 170, 68, 0, 200], ['c-bobine', 1000, 142, 126, 0, 150], ['c-beton', 1156, 180, 100, 0, 196], ['c-rails', 1945, 185, 90, 0, 210], ['5-barriere', 2330, 340, 212, 3]],
-      planches: [[1470, -210, 300, 'c-echafaudage', 0.35]],
-      pieces: [[795, -130], [1071, -190], [1246, -165], [1530, -275], [1620, -275], [1710, -275], [2038, -150], [2230, -190], [2760, -50, 1]],
+    // ---------------- Chapitre 5 : l'arrêt William Booth, puis Les Caillols (deux lieux, deux images) ----------------
+    booth: {
+      id: 'booth', air: ['platane #a9c14a', 'platane #d9a83c', 'ticket #f3d98a'], fonds: [['c-poubelles', 144, 152], ['c-trottinettes', 760, 200]], gens: [['skateuse', 515, -1, 'T\'as vu la descente ? Je l\'ai faite EN ENTIER !', '>Sans tomber ?', 'J\'ai dit en entier. J\'ai pas dit debout.'], ['wattman', 1270, -1, 'Tiens, le petit du métro ! Mon tram, il est planté là, à William Booth.', '>C\'est loin, Les Caillols ?', 'C\'est juste après, le terminus. À pied, t\'y es avant moi. Ça me fait mal de le dire.']], soldats: [['h', 1400, 1330, 1560]], habitants: [[3, 660, 1]], heros: 'elsaho', depart: 400, images: ['tram-booth', 'c-trottinettes', 'c-bobine', 'c-poubelles'],
+      decor: { lieu: 'caillols', nom: 'William Booth', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.915, depart: 400, bouts: [['tram-booth', 0, 1536]] },
+      caisses: [['c-bobine', 1000, 142, 126, 0, 150]],
+      pieces: [[795, -130], [1071, -190], [1246, -165], [1480, -130]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.unity = c.passeur('mtn', 'mtn_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 150, 1); c.unity.anim = c.yac.anim = ['idle', 0];
-        c.toumi = c.passeur('toumi', 'toumi_base', 3230, -1); c.toumi.anim = ['idle', 0];
         c.joue(this.ouverture(c));
       },
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
         yield c.dit('elsaho', 'Arrêt William Booth. Un de plus, et c\'est Les Caillols. Même le tram est figé.');
         yield c.dit('yac6', 'Il a toujours été comme ça, mon gars. C\'est pas Toyran, c\'est la ligne.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } };
+        if (x > 560) une('papi', () => c.pense('elsaho', 'Tenez bon, monsieur. Je reviens vous réveiller.'));
+        if (x > 940) une('abri', () => c.pense('elsaho', 'Prochain tram : jamais. Bon. Je passe par-dessus.'));
+        if (x > 1610) une('fin', () => c.joue(this.part(c), () => c.termine(false)));
+      },
+      *part(c) {
+        yield c.dit('elsaho', 'Allez. La dernière station, on la fait à pied.');
+        yield* SCENES.jardins.suit(c, 1900);
+      }
+    },
+    caillols: {
+      id: 'caillols', air: ['platane #a9c14a', 'platane #d9a83c', 'ticket #f3d98a'], fonds: [['c-rails', 395, 190]], soldats: [['g', 660, 520, 800], ['v', 780, 640, 850]], habitants: [[1, 818, -1]], heros: 'elsaho', depart: 300, images: ['caillols-tram', 'c-rails', 'c-echafaudage', '5-barriere', '5-debris'], debris: '5-debris',
+      decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.915, depart: 300, bouts: [['caillols-tram', 0, 1536]] },
+      caisses: [['5-barriere', 880, 340, 212, 3]],
+      planches: [[490, -210, 270, 'c-echafaudage', 0.35]],
+      pieces: [[430, -140], [560, -275], [640, -275], [720, -275], [1310, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(400, -240, 1300);
+        c.unity = c.passeur('mtn', 'mtn_base', 180, 1); c.yac = c.passeur('yac6', 'yac6_base', 80, 1); c.unity.anim = c.yac.anim = ['idle', 0];
+        c.toumi = c.passeur('toumi', 'toumi_base', 1630, -1); c.toumi.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('elsaho', 'Les Caillols. Le terminus. Celui-là aussi, il est figé.');
         yield c.dit('mtn', 'L\'espion est ici, dans la bande à Ngako. Méfie-toi de tout le monde.');
         yield c.dit('elsaho', 'Même de vous ?');
         yield c.dit('yac6', 'Surtout de toi. Après ce que t\'as fait dans la Picasso…');
       },
       marche(c) {
         const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
-        if (x > 560) une('papi', () => c.pense('elsaho', 'Tenez bon, monsieur. Je reviens vous réveiller.'));
-        if (x > 960) une('abri', () => c.pense('elsaho', 'Prochain tram : jamais. Bon. Je passe par-dessus.'));
         // Nasta traverse la rue en riant et disparaît
-        if (x > 1850) une('nasta', () => { c.nasta = c.passeur('nasta', 'nasta_base', x - 900, 1); c.nasta.cle = true; c.pense('nasta', 'HAHAHAHA ! Moi, j\'échange TOUT contre du lait ! HAHAHAHA !'); });
+        if (x > 520) une('nasta', () => { c.nasta = c.passeur('nasta', 'nasta_base', x - 900, 1); c.nasta.cle = true; c.pense('nasta', 'HAHAHAHA ! Moi, j\'échange TOUT contre du lait ! HAHAHAHA !'); });
         if (c.nasta) { c.nasta.x += 14; c.nasta.pas++; if (c.nasta.x > x + 1100) { c.passeurs.splice(c.passeurs.indexOf(c.nasta), 1); c.nasta = null; vu.parti = 1; } }
         if (vu.parti) une('apresNasta', () => c.pense('elsaho', '… C\'était Nasta, ça ?'));
-        if (x > 2120 && !vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2690) { vu.casse = 1; c.consigne(''); } }
-        if (x > 2830) une('fin', () => { c.consigne(''); if (c.nasta) { c.passeurs.splice(c.passeurs.indexOf(c.nasta), 1); c.nasta = null; } c.joue(this.rencontre(c), () => c.termine(false)); });
+        if (x > 700 && !vu.casse) { c.consigne(`Casse la barrière avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1240) { vu.casse = 1; c.consigne(''); } }
+        if (x > 1340) une('fin', () => { c.consigne(''); if (c.nasta) { c.passeurs.splice(c.passeurs.indexOf(c.nasta), 1); c.nasta = null; } c.joue(this.rencontre(c), () => c.termine(false)); });
       },
       *rencontre(c) {
         const me = c.me, t = c.toumi;
-        c.vue(3060, -170, 1040, 0.5); yield c.vers(2960); me.facing = 1; yield 16;
+        c.vue(1480, -170, 1040, 0.5); yield c.vers(1380); me.facing = 1; yield 16;
         yield c.dit('toumi', 'Elsaho ! Mon frère ! Ah ouais, là, je suis hypé !');
         yield c.dit('elsaho', 'Toumi ! T\'es pas figé, toi ?');
         yield c.dit('toumi', 'Moi ? Non. Aucune clé. Rien du tout. Regarde pas derrière moi, j\'ai mal au dos.');
-        c.vue(3190, -90, 640, 0.6); yield 40;
+        c.vue(1580, -90, 640, 0.6); yield 40;
         yield c.dit('elsaho', 'T\'as mal au dos ?');
         yield c.dit('toumi', 'Très mal. C\'est… l\'âge.');
-        c.vue(3060, -170, 1040, 0.9); c.unity.x = 2560; yield* c.court(c.unity, 2830, 26); c.unity.anim = ['idle', 0];
+        c.vue(1480, -170, 1040, 0.9); c.unity.x = 980; yield* c.court(c.unity, 1250, 26); c.unity.anim = ['idle', 0];
         yield c.dit('mtn', 'T\'as vingt ans, Toumi.');
         c.son('parry'); c.secoue(10); t.dir = 1; yield 20;
         yield c.dit('toumi', 'Attention ! Des copies ! Je vous laisse, je… je surveille l\'arbre !');
         t.anim = null; for (let i = 0; i < 26; i++) { t.x += 13; t.pas++; yield 1; }
-        yield* SCENES.jardins.suit(c, 3560);
+        yield* SCENES.jardins.suit(c, 1900);
       }
     },
     place: {
@@ -1884,9 +1923,9 @@
     },
     // ---------------- Chapitre 5 : le repaire de la bande ----------------
     repaire: {
-      id: 'repaire', gens: [['voisine', 400, -1, 'C\'est ton copain qui siffle depuis ce matin ? Il me rend folle !', '>Moi aussi, madame. Moi aussi.', 'Alors va le chercher. Et toi, parle moins fort.', '>JE PARLE PAS FORT !']], iduna: [1040, -1], soldats: [['H', 1560, 1320, 1720]], heros: 'bena', depart: 200, images: ['5a', '5b', '5d4', '5-banc', '5-barriere', '5-debris', 'c-echafaudage'], debris: '5-debris',
+      id: 'repaire', air: ['platane #a9c14a', 'platane #d9a83c', 'petale #f4efe0'], fonds: [['5-banc', 1210, 185]], gens: [['voisine', 400, -1, 'C\'est ton copain qui siffle depuis ce matin ? Il me rend folle !', '>Moi aussi, madame. Moi aussi.', 'Alors va le chercher. Et toi, parle moins fort.', '>JE PARLE PAS FORT !']], iduna: [1040, -1], soldats: [['H', 1560, 1320, 1720]], heros: 'bena', depart: 200, images: ['5a', '5b', '5d4', '5-banc', '5-barriere', '5-debris', 'c-echafaudage'], debris: '5-debris',
       decor: { lieu: 'caillols', nom: 'Les Caillols', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['5a', 780, 1536], ['5b', 0, 1536]] },
-      caisses: [['5-barriere', 600, 340, 212, 3], ['5-banc', 1110, 180, 54]],
+      caisses: [['5-barriere', 600, 340, 212, 3]],
       planches: [[1350, -210, 300, 'c-echafaudage', 0.35]],
       pieces: [[1200, -110], [1390, -245], [1480, -245]],
       debut(c) {
@@ -1971,9 +2010,9 @@
     },
     // ---------------- Chapitre 6 : l'entrée du centre commercial ----------------
     galerie: {
-      id: 'galerie', soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 650, 1], [1, 1020, -1], [6, 1400, -1]], gens: [['voisine', 530, -1, 'Quoi ? J\'étais juste descendue chercher le pain.', '>En peignoir ? À La Valentine ?', 'J\'ai suivi une dame. Je crois qu\'elle était perdue aussi.'], ['tiktokeur', 2275, -1, 'POV : t\'es au centre commercial et t\'es le SEUL qui bouge !', '>Il est où, ton téléphone ?', 'Plus de batterie depuis mardi. Mais je garde le rythme.']], heros: 'elsaho', depart: 400, images: ['iduna', '6a', 'v-banc', 'v-chariots', 'v-cartons', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
+      id: 'galerie', air: ['petale #b58be0', 'bulle #bff4ff', 'ticket #f6f3ea'], fonds: [['v-banc', 872, 194], ['v-cartons', 2090, 184]], soldats: [['H', 1680, 1440, 2030], ['c', 1980, 1440, 2030]], habitants: [[5, 700, 1], [1, 1010, -1], [6, 1430, -1]], gens: [['voisine', 530, -1, 'Quoi ? J\'étais juste descendue chercher le pain.', '>En peignoir ? À La Valentine ?', 'J\'ai suivi une dame. Je crois qu\'elle était perdue aussi.'], ['tiktokeur', 2130, -1, 'POV : t\'es au centre commercial et t\'es le SEUL qui bouge !', '>Il est où, ton téléphone ?', 'Plus de batterie depuis mardi. Mais je garde le rythme.']], heros: 'elsaho', depart: 400, images: ['iduna', '6a', 'v-banc', 'v-chariots', 'v-cartons', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
       decor: Object.assign({ depart: 400, bouts: [['6a', 0, 1536], ['6a', 0, 1536]] }, CENTRE),
-      caisses: [['v-banc', 780, 184, 54, 0, 194], ['v-chariots', 1110, 214, 112, 0, 230], ['v-cartons', 2055, 150, 94, 0, 184], ['v-barricade', 2350, 316, 220, 3, 340]],
+      caisses: [['v-chariots', 1110, 214, 112, 0, 230], ['v-barricade', 2350, 316, 220, 3, 340]],
       planches: [[1560, -230, 270, 'v-nacelle', 0.32]],
       pieces: [[872, -115], [1170, -180], [1270, -180], [1620, -295], [1695, -295], [1770, -295], [2130, -165], [2760, -50, 1]],
       debut(c) {
@@ -2028,9 +2067,9 @@
     },
     // ---------------- Chapitre 6 : la galerie des masques ----------------
     masques: {
-      id: 'masques', musique: 'infiltration', gens: [['skateuse', 470, -1, 'Les masques, ils tournent la tête quand je passe.', '>Tous ?', 'Non, un seul. Il m\'a dit « là, je suis hype ».']], heros: 'elsaho', depart: 300, images: ['6b', '6-presentoir', 'v-banc', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
+      id: 'masques', air: ['confetti #d84a5a', 'plume #f0dfae', 'confetti #f0b43a'], fonds: [['v-banc', 1862, 194], ['6-presentoir', 2525, 175]], musique: 'infiltration', gens: [['skateuse', 470, -1, 'Les masques, ils tournent la tête quand je passe.', '>Tous ?', 'Non, un seul. Il m\'a dit « là, je suis hype ».']], heros: 'elsaho', depart: 300, images: ['6b', '6-presentoir', 'v-banc', 'v-nacelle', 'v-barricade', 'v-debris'], debris: 'v-debris',
       decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
-      caisses: [['6-presentoir', 760, 170, 185], ['v-barricade', 1240, 316, 220, 3, 340], ['v-banc', 1770, 184, 54, 0, 194], ['6-presentoir', 2440, 170, 185]],
+      caisses: [['6-presentoir', 760, 170, 185], ['v-barricade', 1240, 316, 220, 3, 340]],
       planches: [[2040, -230, 270, 'v-nacelle', 0.32]],
       pieces: [[845, -240], [1080, -70], [1862, -115], [2120, -310], [2220, -310], [2525, -240]],
       debut(c) {
@@ -2068,9 +2107,9 @@
     },
     // ---------------- Chapitre 6 : la poursuite ; il faut toucher Toumi trois fois ----------------
     toiles: {
-      id: 'toiles', musique: 'poursuite', gens: [['marchande', 480, -1, 'Ton copain m\'a pris ma bâche pour se faire une balançoire !', '>Pardon, madame. Je vous la ramène.', 'Oh, laisse. Ça faisait longtemps que j\'avais pas rigolé.']], heros: 'elsaho', depart: 300, images: ['6a', '6b', '6d1', '6-presentoir', 'v-banc', 'v-chariots', 'v-nacelle', 'n-etal'],
+      id: 'toiles', air: ['confetti #d84a5a', 'plume #f0dfae', 'confetti #f0b43a'], fonds: [['v-banc', 700, 194]], musique: 'poursuite', gens: [['marchande', 480, -1, 'Ton copain m\'a pris ma bâche pour se faire une balançoire !', '>Pardon, madame. Je vous la ramène.', 'Oh, laisse. Ça faisait longtemps que j\'avais pas rigolé.']], heros: 'elsaho', depart: 300, images: ['6a', '6b', '6d1', '6-presentoir', 'v-banc', 'v-chariots', 'v-nacelle', 'n-etal'],
       decor: Object.assign({ depart: 300, bouts: [['6b', 0, 1536], ['6a', 0, 1536], ['6b', 0, 1536]] }, CENTRE),
-      caisses: [['v-banc', 690, 184, 54, 0, 194], ['6-presentoir', 1800, 170, 185], ['v-chariots', 2520, 214, 112, 0, 230], ['6-presentoir', 3370, 170, 185]],
+      caisses: [['6-presentoir', 1800, 170, 185], ['v-chariots', 2520, 214, 112, 0, 230], ['6-presentoir', 3370, 170, 185]],
       planches: [[950, -250, 250, 'v-nacelle', 0.32], [2240, -250, 230, 'n-etal'], [2785, -250, 270, 'v-nacelle', 0.32], [3740, -250, 230, 'n-etal'], [4300, -250, 270, 'v-nacelle', 0.32]],
       pieces: [[782, -115], [1885, -240], [2580, -180], [2680, -180], [3455, -240], [4435, -310]],
       perches: [[[1075, -250], [1500, 0]], [[2355, -250], [2920, -250]], [[3855, -250], [4435, -250]]],
@@ -2129,9 +2168,9 @@
     },
     // ---------------- Chapitre 7 : le tunnel des joueurs ----------------
     tunnel: {
-      id: 'tunnel', gens: [['supporter', 620, -1, 'Quarante ans que je viens au Vélodrome. Je l\'ai jamais entendu aussi vide.', '>Y a personne ?', 'Si. Un grand, qui rit tout seul. J\'ai monté la radio pour pas l\'entendre.', '… Il rit pas vraiment, tu sais.']], soldats: [['G', 1600, 1350, 1930], ['H', 1860, 1350, 1930]], heros: 'elsaho', depart: 400, images: ['7a', '7-casier', '7-caisses', '7-barricade', '7-debris', '7-banderole', 'soprano'], debris: '7-debris', passerelle: BANDEROLE,
+      id: 'tunnel', air: ['confetti #59b7ea', 'confetti #f6f3ea', 'ballon'], fonds: [['7-caisses', 1255, 134], ['7-casier', 2080, 247]], gens: [['supporter', 620, -1, 'Quarante ans que je viens au Vélodrome. Je l\'ai jamais entendu aussi vide.', '>Y a personne ?', 'Si. Un grand, qui rit tout seul. J\'ai monté la radio pour pas l\'entendre.', '… Il rit pas vraiment, tu sais.']], soldats: [['G', 1600, 1350, 1930], ['H', 1860, 1350, 1930]], heros: 'elsaho', depart: 400, images: ['7a', '7-casier', '7-caisses', '7-barricade', '7-debris', '7-banderole', 'soprano'], debris: '7-debris', passerelle: BANDEROLE,
       decor: Object.assign({ depart: 400, bouts: [['7a', 0, 1536], ['7a', 0, 1536]] }, STADE),
-      caisses: [['7-casier', 800, 240, 109], ['7-caisses', 1190, 130, 180], ['7-casier', 1960, 240, 109], ['7-barricade', 2370, 300, 270, 3]],
+      caisses: [['7-casier', 800, 240, 109], ['7-barricade', 2370, 300, 270, 3]],
       planches: [[1420, -250, 230], [1700, -300, 230]],
       pieces: [[870, -165], [970, -165], [1255, -240], [1490, -310], [1580, -310], [1815, -360], [2080, -165], [3070, -50, 1]],
       peint(ctx, c) { star(ctx, c.so, c.g.frame); },
@@ -2237,7 +2276,7 @@
     },
     // ---------------- Chapitre 7 : les vestiaires de Nasta ; il pleut des briques de lait ----------------
     vestiaire: {
-      id: 'vestiaire', heros: 'elsaho', depart: 300, images: ['7b', '7d1', '7-lait', '7-casier', '7-caisses', '7-banderole'], passerelle: BANDEROLE,
+      id: 'vestiaire', air: ['goutte #ffffff', 'confetti #59b7ea'], heros: 'elsaho', depart: 300, images: ['7b', '7d1', '7-lait', '7-casier', '7-caisses', '7-banderole'], passerelle: BANDEROLE,
       decor: Object.assign({ depart: 300, bouts: [['7b', 0, 1536], ['7b', 0, 1536]] }, STADE),
       caisses: [['7-caisses', 1230, 130, 180], ['7-casier', 1700, 240, 109], ['7-lait', 2350, 120, 238]],
       planches: [[2030, -250, 230]],
@@ -2279,12 +2318,12 @@
     },
     // ---------------- Chapitre 8 : le marché de Noailles, entre le métro et la Canebière ----------------
     noailles: {
-      id: 'noailles', gens: [['marchande', 600, -1, 'La menthe, un euro ! Sauf pour les rats en métal. Eux, ils me doivent déjà douze bottes.', '>Et le contrôleur, il est passé ?', 'Il m\'a mis une amende. Parce que je vends DEBOUT.']], iduna: [3130, -1], soldats: [['r', 1200, 1080, 1320], ['k', 1740, 1600, 1930], ['r', 1860, 1600, 1930], ['K', 2330, 2150, 2560], ['r', 2480, 2150, 2560]], habitants: [[4, 1195, 1], [1, 2345, -1]], heros: 'elsaho', depart: 400, images: ['noailles', 'n-tonneau', 'n-cageots', 'n-sacs', 'n-charrette', 'n-tapis', 'n-etal'],
+      id: 'noailles', air: ['feuille #5fbf5a', 'petale #e8892f', 'petale #d8452f'], fonds: [['n-sacs', 2060, 154], ['n-tapis', 2700, 196], ['n-tonneau', 770, 101]], gens: [['marchande', 600, -1, 'La menthe, un euro ! Sauf pour les rats en métal. Eux, ils me doivent déjà douze bottes.', '>Et le contrôleur, il est passé ?', 'Il m\'a mis une amende. Parce que je vends DEBOUT.']], iduna: [3130, -1], soldats: [['r', 1200, 1080, 1320], ['k', 1740, 1600, 1930], ['r', 1860, 1600, 1930], ['K', 2330, 2150, 2560], ['r', 2480, 2150, 2560]], habitants: [[4, 1150, 1], [1, 2560, -1]], heros: 'elsaho', depart: 400, images: ['noailles', 'n-tonneau', 'n-cageots', 'n-sacs', 'n-charrette', 'n-tapis', 'n-etal'],
       aides: { k: ['yac6', 'Une amende, à pied ? Il exagère. Renvoie-lui son papier !'], r: ['nasta', 'Il t\'aime bien, ce rat. Tape-le quand même !'] },
       decor: { lieu: 'canebiere', nom: 'Marché de Noailles', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.9, depart: 400, bouts: [['noailles', 0, 1536], ['noailles', 0, 1536, true]] },
-      caisses: [['n-tonneau', 810, 98, 106], ['n-cageots', 914, 124, 112], ['n-charrette', 1352, 206, 122, 0, 250, -22], ['n-sacs', 1980, 150, 98], ['n-tapis', 2610, 190, 104]],
-      planches: [[1080, -240, 230, 'n-etal'], [1610, -290, 270, 'n-etal'], [2230, -250, 235, 'n-etal']],
-      pieces: [[975, -180], [1150, -300], [1240, -300], [1470, -200], [1700, -350], [1790, -350], [2055, -160], [2300, -310], [2390, -310], [2900, -50]],
+      caisses: [['n-cageots', 914, 124, 112], ['n-charrette', 1290, 206, 122, 0, 250, -22]],
+      planches: [[1610, -290, 270, 'n-etal'], [2230, -250, 235, 'n-etal']],
+      pieces: [[975, -180], [1120, -200], [1200, -200], [1400, -200], [1700, -350], [1790, -350], [2055, -160], [2300, -310], [2390, -310], [2900, -50]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.nasta = c.passeur('nasta', 'nasta_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 140, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
@@ -2317,10 +2356,10 @@
     },
     // ---------------- Chapitre 7 : le long de l'Huveaune, de La Valentine au Vélodrome ----------------
     huveaune: {
-      id: 'huveaune', gens: [['supporter', 640, -1, 'Un sanglier en métal m\'a mangé mon sandwich. Avec le papier.', '>Il est parti par où ?', 'Tout droit. Il connaît que ça, tout droit. S\'il gratte, saute, et laisse-le se manger le mur !']], film: 'parrot', filmTard: true, soldats: [['r', 1130, 1030, 1215], ['s', 1880, 1430, 2030], ['v', 2380, 2300, 2540], ['S', 2660, 2300, 2770]], heros: 'elsaho', depart: 400, images: ['huveaune', 'h-tronc', 'h-rocher', 'h-barque', 'h-muret', 'h-buches', 'h-ponton'],
+      id: 'huveaune', air: ['platane #a9c14a', 'platane #d9a83c', 'goutte #9fe3f2'], fonds: [['h-barque', 155, 236], ['h-rocher', 1316, 196], ['h-buches', 2880, 182]], gens: [['supporter', 640, -1, 'Un sanglier en métal m\'a mangé mon sandwich. Avec le papier.', '>Il est parti par où ?', 'Tout droit. Il connaît que ça, tout droit. S\'il gratte, saute, et laisse-le se manger le mur !']], film: 'parrot', filmTard: true, soldats: [['r', 1130, 1030, 1215], ['s', 1880, 1430, 2030], ['v', 2380, 2300, 2540], ['S', 2660, 2300, 2770]], heros: 'elsaho', depart: 400, images: ['huveaune', 'huveaune-2', 'h-tronc', 'h-rocher', 'h-barque', 'h-muret', 'h-buches', 'h-ponton'],
       aides: { s: ['tyzus', 'Il est sonné ! Maintenant ! FRAPPE !'], r: ['toumi', 'T\'as un truc accroché. Un truc avec des dents.'] },
-      decor: { lieu: 'velodrome', nom: 'Les bords de l\'Huveaune', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.9, depart: 400, bouts: [['huveaune', 0, 1536], ['huveaune', 0, 1536, true]] },
-      caisses: [['h-barque', 40, 230, 66], ['h-tronc', 820, 196, 76, 0, 212], ['h-rocher', 1236, 160, 96, 0, 196], ['h-muret', 2060, 200, 104, 0, 244, 12], ['h-buches', 2800, 160, 84, 0, 182]],
+      decor: { lieu: 'velodrome', nom: 'Les bords de l\'Huveaune', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.9, depart: 400, bouts: [['huveaune', 0, 1536], ['huveaune-2', 0, 1536]] },
+      caisses: [['h-tronc', 820, 196, 76, 0, 212], ['h-muret', 2060, 200, 104, 0, 244, 12]],
       planches: [[1580, -140, 300, 'h-ponton', 0.27]],
       pieces: [[915, -140], [1315, -160], [1630, -200], [1730, -230], [1830, -200], [2150, -170], [2380, -200], [2500, -230], [2880, -145]],
       debut(c) {
@@ -2356,7 +2395,7 @@
     },
     // ---------------- Finale : la gare Saint-Charles, tout seul ----------------
     stcharles: {
-      id: 'stcharles', gens: [['wattman', 1400, 1, 'Un train. Tu sais ce que j\'en pense, moi, des trains ?', '>Qu\'ils sont en retard ?', 'Toujours. … Et tes copains à toi, ils arrivent quand ?', '>… Je sais pas.']], soldats: [['k', 1010, 780, 1200], ['r', 640, 380, 760], ['G', 480, 330, 760]], heros: 'elsaho', depart: 1560, images: ['saint-charles'], larg: 1340,
+      id: 'stcharles', air: ['ticket #f3d98a', 'papier'], gens: [['wattman', 1400, 1, 'Un train. Tu sais ce que j\'en pense, moi, des trains ?', '>Qu\'ils sont en retard ?', 'Toujours. … Et tes copains à toi, ils arrivent quand ?', '>… Je sais pas.']], soldats: [['k', 1010, 780, 1200], ['r', 640, 380, 760], ['G', 480, 330, 760]], heros: 'elsaho', depart: 1560, images: ['saint-charles'], larg: 1340,
       aides: { k: ['elsaho', 'J\'avais un ticket, en plus. Pour une fois.'], r: ['elsaho', 'Lâche ! LÂCHE !'] },
       decor: { lieu: 'garde', nom: 'Gare Saint-Charles', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 1560, bouts: [['saint-charles', 0, 1536]] },
       pieces: [[1240, -190], [840, -190], [740, -190], [200, -60]],
@@ -2378,7 +2417,7 @@
     // ---------------- Chapitre 9 : le tournage d'Ibtissam, au Vieux-Port ----------------
     // le temps est arrêté : le soleil ne finit jamais de se coucher
     tournage: {
-      id: 'tournage', soldats: [['h', 760, 640, 930], ['g', 1230, 1100, 1450], ['c', 1410, 1290, 1470]], heros: 'elsaho', depart: 360, images: ['vieux-port', 'ibtissem', 'hassan', 'aicha'], larg: 1340,
+      id: 'tournage', air: ['plume', 'papier'], soldats: [['h', 760, 640, 930], ['g', 1230, 1100, 1450], ['c', 1410, 1290, 1470]], heros: 'elsaho', depart: 360, images: ['vieux-port', 'ibtissem', 'hassan', 'aicha'], larg: 1340,
       decor: { lieu: 'canebiere', nom: 'Le Vieux-Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 360, bouts: [['vieux-port', 0, 1536]] },
       pieces: [[560, -190], [1010, -250], [1380, -190]],
       peint(ctx, c) {
@@ -2610,7 +2649,7 @@
     },
     // ---------------- Finale : le Vieux-Port, au coucher du soleil ----------------
     vieuxport: {
-      id: 'vieuxport', iduna: [1675, -1], soldats: [['v', 900, 760, 1040], ['H', 1240, 1000, 1480]], habitants: [[8, 330, 1]], heros: 'elsaho', depart: 200, images: ['vieux-port', 'aicha'], larg: 1340,
+      id: 'vieuxport', air: ['plume', 'petale #f6e27a'], iduna: [1675, -1], soldats: [['v', 900, 760, 1040], ['H', 1240, 1000, 1480]], habitants: [[8, 330, 1]], heros: 'elsaho', depart: 200, images: ['vieux-port', 'aicha'], larg: 1340,
       gens: [['marchande', 600, -1, 'Tiens, prends. De la menthe. C\'est cadeau.', '>J\'ai pas d\'argent sur moi.', 'J\'ai dit cadeau. T\'as la tête de quelqu\'un qui a rien mangé.'], ['ibtissem', 1095, -1, 'Tiens, le gentil ! T\'es tout seul ? Et mes trois poteaux ?', '>On s\'est disputés.', 'Dans ma série, à ce moment-là, ils reviennent. Toujours.'],
         ['aicha', 1530, -1, 'Tu montes là-haut tout seul ? Même le singe trouve que c\'est une mauvaise idée.', '>Je veux que personne tombe à cause de moi.', 'Hassan aussi, il disait ça. Tu te rappelles ce que je lui ai répondu ?', '>… « Si tu tombes, on tombe tous. »', 'Voilà. Alors tombe pas.']],
       decor: { lieu: 'garde', nom: 'Le Vieux-Port', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.88, depart: 200, bouts: [['vieux-port', 0, 1536]] },
@@ -2636,9 +2675,9 @@
     },
     // ---------------- Chapitre 8 : la grande avenue, vide ----------------
     avenue: {
-      id: 'avenue', soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910], ['v', 2270, 2180, 2370]], habitants: [[6, 730, 1], [7, 1430, -1], [5, 2275, -1]], gens: [['voisine', 545, -1, 'Encore toi ? Regarde mon café. Il est toujours chaud. Depuis MARDI.', '>C\'est pratique, non ?', 'J\'ai jamais eu aussi peur d\'un café.'], ['tiktokeur', 1138, -1, 'TOI ! On fait une collab ? J\'ai douze abonnés ! … Onze. Ma mère est partie.', '>Je suis un peu pressé, là.', 'C\'est exactement ce qu\'elle a dit.']], heros: 'elsaho', depart: 400, images: ['8a', '8-table', 'b-jardiniere', 'b-chaises', 'b-pergola', '8-barricade', '8-debris'], debris: '8-debris',
-      decor: Object.assign({ depart: 400, bouts: [['8a', 0, 1536], ['8a', 0, 1536, true]] }, CANEBIERE),
-      caisses: [['8-table', 820, 250, 88], ['b-jardiniere', 1205, 158, 100, 0, 170], ['b-chaises', 1970, 82, 116, 0, 90], ['8-barricade', 2380, 320, 250, 3]],
+      id: 'avenue', air: ['platane #a9c14a', 'platane #d9a83c', 'serviette'], fonds: [['b-jardiniere', 1284, 172], ['b-chaises', 2011, 90]], soldats: [['H', 1580, 1410, 1910], ['C', 1870, 1410, 1910], ['v', 2270, 2180, 2370]], habitants: [[6, 760, 1], [7, 1420, -1], [5, 2180, -1]], gens: [['voisine', 545, -1, 'Encore toi ? Regarde mon café. Il est toujours chaud. Depuis MARDI.', '>C\'est pratique, non ?', 'J\'ai jamais eu aussi peur d\'un café.'], ['tiktokeur', 1138, -1, 'TOI ! On fait une collab ? J\'ai douze abonnés ! … Onze. Ma mère est partie.', '>Je suis un peu pressé, là.', 'C\'est exactement ce qu\'elle a dit.']], heros: 'elsaho', depart: 400, images: ['8a-suite', '8a', '8-table', 'b-jardiniere', 'b-chaises', 'b-pergola', '8-barricade', '8-debris'], debris: '8-debris',
+      decor: Object.assign({ depart: 400, bouts: [['8a', 0, 1536], ['8a-suite', 0, 1536, true]] }, CANEBIERE),
+      caisses: [['8-table', 820, 250, 88], ['8-barricade', 2380, 320, 250, 3]],
       planches: [[1490, -240, 290, 'b-pergola', 0.04]],
       pieces: [[890, -145], [1000, -145], [1284, -195], [1560, -305], [1635, -305], [1710, -305], [2011, -205], [2770, -50, 1]],
       debut(c) {
@@ -2684,9 +2723,9 @@
     },
     // ---------------- Chapitre 8 : le Crous ; Dadil lance des chariots ----------------
     crous: {
-      id: 'crous', gens: [['marchande', 470, -1, 'Celui qui crie, il a mis tous mes légumes dans la friteuse.', '>Même la menthe ?', 'SURTOUT la menthe.']], heros: 'elsaho', depart: 260, images: ['8b', '8d1', 'aubin', 'b-table', 'b-poubelle', 'b-rayonnage', '8-chariot', '8-plateaux'],
-      decor: Object.assign({ depart: 260, bouts: [['8b', 0, 1536], ['8b', 0, 1536, true]] }, CANEBIERE),
-      caisses: [['b-poubelle', 30, 116, 104, 0, 128], ['b-table', 640, 240, 94, 0, 256]], planches: [[1280, -240, 235, 'b-rayonnage', 0.03], [1980, -240, 235, 'b-rayonnage', 0.03]],
+      id: 'crous', air: ['serviette', 'papier'], fonds: [['b-poubelle', 88, 128]], gens: [['marchande', 470, -1, 'Celui qui crie, il a mis tous mes légumes dans la friteuse.', '>Même la menthe ?', 'SURTOUT la menthe.']], heros: 'elsaho', depart: 260, images: ['8b-suite', '8b', '8d1', 'aubin', 'b-table', 'b-poubelle', 'b-rayonnage', '8-chariot', '8-plateaux'],
+      decor: Object.assign({ depart: 260, bouts: [['8b', 0, 1536], ['8b-suite', 0, 1536, true]] }, CANEBIERE),
+      caisses: [['b-table', 640, 240, 94, 0, 256]], planches: [[1280, -240, 235, 'b-rayonnage', 0.03], [1980, -240, 235, 'b-rayonnage', 0.03]],
       pieces: [[710, -145], [820, -145], [1350, -300], [1440, -300], [1720, -170], [2050, -300], [2140, -300]],
       peint(ctx, c) { // Aubin est là depuis le début, figé
         cle(ctx, 2480, -92, 0.8, Math.PI, 0); pose(ctx, 'socle', 2530, 2, 104); pnj(ctx, 'aubin', 2530, -34, 1, 0); if (c.ch) CHARIOT.dessine(ctx, c.ch);
@@ -2771,9 +2810,9 @@
     },
     // ---------------- Chapitre 8 : un souvenir, on joue Banane à l'école Sully ----------------
     sully: {
-      id: 'sully', gens: [['pion', 720, -1, 'Vous deux ! On court pas dans les couloirs !', '>Monsieur, c\'est lui. Il chante depuis huit heures.', 'Je sais. Je l\'ai dans la tête aussi.']], heros: 'banane', depart: 320, images: ['8f', '8d2', '8d6', 'aubin', 's-livres', 's-chaises', 's-tables', 's-cartables', 's-casier', 's-plinth'],
+      id: 'sully', air: ['avion #f6f3ea', 'avion #cfe6f5'], airVivant: true, fonds: [['s-livres', 96, 124], ['s-chaises', 215, 84]], gens: [['pion', 720, -1, 'Vous deux ! On court pas dans les couloirs !', '>Monsieur, c\'est lui. Il chante depuis huit heures.', 'Je sais. Je l\'ai dans la tête aussi.']], heros: 'banane', depart: 320, images: ['8f', '8d2', '8d6', 'aubin', 's-livres', 's-chaises', 's-tables', 's-cartables', 's-casier', 's-plinth'],
       decor: Object.assign({ depart: 320, bouts: [['8f', 0, 1536], ['8f', 0, 1536, true]] }, CANEBIERE, { nom: 'L\'école Sully', sol: 0.84, fondu: 0.72 }),
-      caisses: [['s-livres', 40, 112, 100, 0, 124], ['s-chaises', 174, 72, 74, 0, 82], ['s-tables', 900, 200, 102, 0, 210], ['s-cartables', 1415, 140, 84, 0, 176], ['s-casier', 1900, 236, 78, 0, 246], ['s-plinth', 2380, 156, 98, 0, 170]],
+      caisses: [['s-tables', 900, 200, 102, 0, 210], ['s-cartables', 1415, 140, 84, 0, 176], ['s-casier', 1900, 236, 78, 0, 246], ['s-plinth', 2380, 156, 98, 0, 170]],
       pieces: [[1000, -165], [1485, -185], [1970, -150], [2070, -150], [2458, -170]], arrets: [760, 1300, 1780, 2280, 2900],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(460, -230, 1300);
@@ -2832,13 +2871,13 @@
         c.noir(1, 0.4); yield 30; c.image(null);
       }
     },
-    // ---------------- Chapitre 9 : la petite place, trop normale ----------------
-    pomme: {
-      id: 'pomme', gens: [['wattman', 540, -1, 'J\'ai fini à pied. Un quart d\'heure de retard. Le premier de ma vie.', '>Et ça fait quoi ?', 'Franchement ? C\'est agréable.']], soldats: [['G', 1330, 1130, 1530], ['V', 1420, 1130, 1540], ['H', 2120, 2020, 2350], ['C', 2290, 2020, 2350]], habitants: [[3, 690, 1], [2, 1340, -1]], heros: 'elsaho', depart: 400, images: ['9a', '9-voiture', 'p-canape', 'p-verre', 'p-camionnette', 'c-echafaudage', '9-mur', '9-debris'], debris: '9-debris',
-      decor: Object.assign({ depart: 400, bouts: [['9a', 0, 1536], ['9a', 0, 1536, true]] }, PLACE),
-      caisses: [['p-canape', 60, 214, 58, 0, 232], ['9-voiture', 820, 290, 138], ['p-camionnette', 1560, 318, 172, 0, 360, -4], ['p-verre', 1884, 108, 122, 0, 118], ['9-mur', 2380, 320, 292, 3]],
+    // ---------------- Chapitre 9 : la rue du Lombard Café, un écran noir, puis la petite place trop normale ----------------
+    lombard: {
+      id: 'lombard', air: ['petale #f08aa8', 'feuille #e8b23c', 'feuille #9ac04a'], fonds: [['p-canape', 167, 232]], gens: [['wattman', 540, -1, 'J\'ai fini à pied. Un quart d\'heure de retard. Le premier de ma vie.', '>Et ça fait quoi ?', 'Franchement ? C\'est agréable.']], soldats: [['G', 1330, 1130, 1500], ['V', 1420, 1130, 1500]], habitants: [[3, 690, 1], [2, 1600, -1]], heros: 'elsaho', depart: 400, images: ['pomme-rue', '9-voiture', 'p-canape', 'c-echafaudage'],
+      decor: Object.assign({ depart: 400, bouts: [['pomme-rue', 0, 1536]] }, PLACE),
+      caisses: [['9-voiture', 820, 290, 138]],
       planches: [[1190, -210, 300, 'c-echafaudage', 0.35]],
-      pieces: [[900, -195], [1020, -195], [1290, -275], [1390, -275], [1650, -235], [1770, -235], [1938, -190], [2150, -170], [2790, -50, 1]],
+      pieces: [[900, -195], [1020, -195], [1290, -275], [1390, -275], [1570, -170]],
       debut(c) {
         c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300);
         c.nasta = c.passeur('nasta', 'nasta_base', 270, 1); c.yac = c.passeur('yac6', 'yac6_base', 140, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
@@ -2846,7 +2885,7 @@
       },
       *ouverture(c) {
         yield 16; c.noir(0, 0.9); yield 50;
-        yield c.dit('nasta', 'C\'est ça, l\'adresse du jeton ? Une place avec des magasins fermés ?');
+        yield c.dit('nasta', 'C\'est ça, l\'adresse du jeton ? Une rue avec un café ?');
         yield c.dit('yac6', 'C\'est trop calme. Même moi, j\'ose pas.');
         yield c.dit('nasta', 'T\'oses pas quoi ?');
         yield c.dit('yac6', '… Rien, mon gars.');
@@ -2854,20 +2893,40 @@
         yield c.dit('nasta', 'Quelle camionnette ?');
       },
       marche(c) {
-        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } };
         if (x > 760) une('m1', () => c.pense('tkn', 'Doucement avec la grise ! C\'est la même que la mienne.'));
-        if (x > 1450) une('m2', () => c.pense('elsaho', 'La camionnette… Comment je savais qu\'elle était là ?'));
-        if (x > 2140 && !vu.casse) { c.consigne(`Casse le mur de voitures avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 2720) { vu.casse = 1; c.consigne(''); } }
-        if (x > 2860) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
+        if (x > 1630) une('fin', () => c.joue(this.part(c), () => c.termine(false)));
+      },
+      *part(c) { yield* SCENES.jardins.suit(c, 1900); }
+    },
+    pomme: {
+      id: 'pomme', air: ['petale #f08aa8', 'feuille #e8b23c', 'feuille #9ac04a'], fonds: [['p-verre', 420, 118]], soldats: [['H', 600, 500, 730], ['C', 690, 500, 730]], heros: 'elsaho', depart: 300, images: ['9a', 'p-verre', '9-mur', '9-debris'], debris: '9-debris',
+      decor: Object.assign({ depart: 300, bouts: [['9a', 0, 1536]] }, PLACE),
+      caisses: [['9-mur', 780, 320, 292, 3]],
+      pieces: [[420, -190], [560, -170], [660, -170], [1190, -50, 1]],
+      debut(c) {
+        c.me.facing = 1; c.noir(1, 0); c.vue(400, -240, 1300);
+        c.nasta = c.passeur('nasta', 'nasta_base', 180, 1); c.yac = c.passeur('yac6', 'yac6_base', 80, 1); c.nasta.anim = c.yac.anim = ['idle', 0];
+        c.joue(this.ouverture(c));
+      },
+      *ouverture(c) {
+        yield 16; c.noir(0, 0.9); yield 50;
+        yield c.dit('nasta', '… Ah. CETTE camionnette.');
+      },
+      marche(c) {
+        const x = c.me.x, vu = c.vu, une = (k, f) => { if (!vu[k]) { vu[k] = 1; f(); } }, T = UT.Story.touche;
+        if (x > 420) une('m2', () => c.pense('elsaho', 'La camionnette… Comment je savais qu\'elle était là ?'));
+        if (x > 600 && !vu.casse) { c.consigne(`Casse le mur de voitures avec <b>${T('attack')}</b>`); if (!c.caisses.some(k => k.pv0) || x > 1110) { vu.casse = 1; c.consigne(''); } }
+        if (x > 1260) une('fin', () => { c.consigne(''); c.joue(this.rencontre(c), () => c.termine(false)); });
       },
       *rencontre(c) {
         const me = c.me;
-        c.vue(3060, -170, 1040, 0.5); yield c.vers(2990); me.facing = 1; c.yac.x = 2600; yield* c.court(c.yac, 2860, 26); c.yac.anim = ['idle', 0];
+        c.vue(1440, -170, 1040, 0.5); yield c.vers(1370); me.facing = 1; c.yac.x = 980; yield* c.court(c.yac, 1240, 26); c.yac.anim = ['idle', 0];
         yield c.dit('copie:ngako', 'ZONE D\'ORIGINE. LE MONDE. A COMMENCÉ. ICI.');
         yield c.dit('yac6', 'Le monde a commencé à LA POMME ?');
         yield c.dit('copie:tkn', 'CRÉATEUR. IDENTIFIÉ. À TROIS MÈTRES.');
         yield c.dit('elsaho', 'Créateur de quoi ?');
-        yield* SCENES.jardins.suit(c, 3500);
+        yield* SCENES.jardins.suit(c, 1900);
       }
     },
     parking: {
@@ -2901,8 +2960,8 @@
     },
     // ---------------- Chapitre 9 : la place abîmée ; les écrans géants montrent les souvenirs d'Elsaho ----------------
     ecrans: {
-      id: 'ecrans', film: 'elsaho', filmTard: true, heros: 'elsaho', depart: 300, images: ['9b', '9-engrenage', 'p-scooter', 'p-remorque', 'p-pneus', 'p-camionnette'], toyran: true,
-      decor: Object.assign({ depart: 300, bouts: [['9b', 0, 1536], ['9b', 0, 1536, true]] }, PLACE),
+      id: 'ecrans', air: ['rouage #c8963e', 'papier', 'feuille #e8b23c'], film: 'elsaho', filmTard: true, heros: 'elsaho', depart: 300, images: ['9b-suite', '9b', '9-engrenage', 'p-scooter', 'p-remorque', 'p-pneus', 'p-camionnette'], toyran: true,
+      decor: Object.assign({ depart: 300, bouts: [['9b', 0, 1536], ['9b-suite', 0, 1536, true]] }, PLACE),
       caisses: [['p-scooter', 560, 150, 66, 0, 190], ['9-engrenage', 1120, 200, 178], ['p-remorque', 1690, 210, 104, 0, 290, -32], ['p-pneus', 2230, 92, 112, 0, 98], ['p-camionnette', 3100, 318, 172, 0, 360, -4]],
       pieces: [[1220, -240], [1740, -170], [1850, -170], [2276, -180]],
       quoi: ['toyran', 'code', 'T\'es là ?', '1 message|non lu'],
@@ -2975,9 +3034,9 @@
     },
     // ---------------- Finale : la montée vers Notre-Dame de la Garde ----------------
     montee: {
-      id: 'montee', soldats: [['H', 1200, 1020, 1300], ['G', 1760, 1550, 2060], ['C', 2010, 1550, 2060], ['V', 2330, 2240, 2430]], heros: 'elsaho', depart: 400, images: ['10a', '10d1', '10-engrenage', '10-coffre', '10-porte', '10-debris', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
-      decor: Object.assign({ depart: 400, bouts: [['10a', 0, 1536], ['10a', 0, 1536, true]] }, GARDE),
-      caisses: [['10-coffre', 820, 170, 130], ['10-engrenage', 1330, 190, 197], ['10-coffre', 2090, 170, 130], ['10-porte', 2440, 230, 314, 3]],
+      id: 'montee', air: ['petale #f08aa8', 'rouage #d9a83c'], fonds: [['10-engrenage', 1425, 195]], soldats: [['H', 1200, 1020, 1300], ['G', 1760, 1550, 2060], ['C', 2010, 1550, 2060], ['V', 2330, 2240, 2430]], heros: 'elsaho', depart: 400, images: ['10a-suite', '10a', '10d1', '10-engrenage', '10-coffre', '10-porte', '10-debris', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
+      decor: Object.assign({ depart: 400, bouts: [['10a-suite', 0, 1536], ['10a', 0, 1536]] }, GARDE),
+      caisses: [['10-coffre', 820, 170, 130], ['10-porte', 2440, 230, 314, 3]],
       planches: [[1020, -250, 220], [1640, -290, 220], [1890, -230, 200]],
       pieces: [[905, -190], [1080, -310], [1180, -310], [1425, -260], [1700, -350], [1800, -350], [2175, -190], [2800, -50, 1]],
       debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(450, -240, 1300); c.joue(this.ouverture(c)); },
@@ -3030,11 +3089,11 @@
     },
     // ---------------- Finale : l'atelier de Toyran ----------------
     atelier: {
-      id: 'atelier', soldats: [['G', 1990, 1850, 2110], ['H', 3280, 3110, 3400]], heros: 'elsaho', depart: 300, images: ['10a', '10b', '10d2', '10-porte', '10-debris', '10-etabli', '10-coffre', '10-engrenage', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
+      id: 'atelier', air: ['cle #f0b43a', 'rouage #d9a83c'], fonds: [['10-etabli', 1725, 216]], soldats: [['G', 1990, 1850, 2110], ['H', 3280, 3110, 3400]], heros: 'elsaho', depart: 300, images: ['10a', '10b', '10d2', '10-porte', '10-debris', '10-etabli', '10-coffre', '10-engrenage', '10-plat'], debris: '10-debris', passerelle: PLAT, toyran: true,
       // le parvis, puis l'atelier : la porte est dans la colonne qui les sépare
       decor: Object.assign({ depart: 300, bouts: [['10a', 700, 1536], ['10b', 0, 1536], ['10b', 0, 1536, true]] }, GARDE, { nom: 'L\'atelier de Toyran' }),
-      figurines: [{ id: 'dadil', x: 1290, dir: 1 }, { id: 'branlyx', x: 1440, dir: -1 }, { id: 'banane', x: 2390, dir: 1 }, { id: 'yohan', x: 2540, dir: 1 }, { id: 'ngako', x: 2690, dir: -1 }, { id: 'nasta', x: 3790, dir: -1 }, { id: 'tyzus', x: 3950, dir: -1 }, { id: 'yac6', x: 4110, dir: -1 }],
-      caisses: [['10-porte', 846, 230, 314, 3], ['10-etabli', 1620, 210, 208], ['10-coffre', 2130, 170, 130], ['10-engrenage', 2900, 190, 197]],
+      figurines: [{ id: 'dadil', x: 1290, dir: 1, fond: 1 }, { id: 'branlyx', x: 1440, dir: -1, fond: 1 }, { id: 'banane', x: 2390, dir: 1, fond: 1 }, { id: 'yohan', x: 2540, dir: 1, fond: 1 }, { id: 'ngako', x: 2690, dir: -1, fond: 1 }, { id: 'nasta', x: 3790, dir: -1 }, { id: 'tyzus', x: 3950, dir: -1 }, { id: 'yac6', x: 4110, dir: -1 }],
+      caisses: [['10-porte', 846, 230, 314, 3], ['10-coffre', 2130, 170, 130], ['10-engrenage', 2900, 190, 197]],
       planches: [[1890, -270, 220], [3140, -270, 220]],
       pieces: [[1725, -270], [1950, -330], [2050, -330], [2215, -190], [2995, -260], [3200, -330], [3300, -330]],
       debut(c) { c.me.facing = 1; c.noir(1, 0); c.vue(420, -240, 1300); c.joue(this.ouverture(c)); },
@@ -3084,9 +3143,9 @@
     // ---------------- Finale : le passé de Toyran. On le joue, avant le masque : pas de pouvoir, pas d'attaque ----------------
     // les lanternes : elles dorment (on avance), elles clignotent (attention), elles regardent (on ne bouge plus)
     ivoire: {
-      id: 'ivoire', musique: 'infiltration', film: 'toyran', nuit: true, heros: 'elsaho', depart: 260, toyran: true, images: ['1a', 'salle-masque', '1-lanterne', '1-passerelle', 'caisse', 'masque-ivoire', 'toyran-jeune', 'amir-masque'], passerelle: ['1-passerelle', 0.112, 0.886],
-      decor: { lieu: 'jade', nom: 'Le temple du masque', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 260, bouts: [['1a', 0, 1447], ['1a', 0, 1447], ['1a', 0, 1447], ['salle-masque', 0, 1536]] },
-      caisses: [['1-lanterne', 760, 92, 128], ['caisse', 1120, 112, 112], ['1-lanterne', 1560, 92, 128], ['caisse', 1800, 112, 112], ['1-lanterne', 2230, 92, 128], ['caisse', 2560, 112, 112], ['1-lanterne', 2960, 92, 128], ['caisse', 3330, 112, 112], ['1-lanterne', 3700, 92, 128], ['caisse', 4010, 112, 112], ['1-lanterne', 4360, 92, 128], ['caisse', 4640, 112, 112], ['1-lanterne', 4880, 92, 128]],
+      id: 'ivoire', air: ['feuille #46b98a', 'luciole #8ef0e0'], musique: 'infiltration', film: 'toyran', nuit: true, heros: 'elsaho', depart: 260, toyran: true, images: ['1a', '1a-suite', 'salle-masque', '1-lanterne', '1-passerelle', 'caisse', 'masque-ivoire', 'toyran-jeune', 'amir-masque'], passerelle: ['1-passerelle', 0.112, 0.886],
+      decor: { lieu: 'jade', nom: 'Le temple du masque', iw: 1536, ih: 1024, echelle: 1.15, sol: 0.86, depart: 260, bouts: [['1a', 0, 1447], ['1a-suite', 0, 1447], ['1a-suite', 0, 1447], ['salle-masque', 0, 1536]] },
+      caisses: [['1-lanterne', 760, 92, 128], ['1-lanterne', 1560, 92, 128], ['caisse', 1800, 112, 112], ['1-lanterne', 2230, 92, 128], ['1-lanterne', 2960, 92, 128], ['caisse', 3330, 112, 112], ['1-lanterne', 3700, 92, 128], ['1-lanterne', 4360, 92, 128], ['caisse', 4640, 112, 112], ['1-lanterne', 4880, 92, 128]],
       planches: [[1920, -230, 220], [2680, -230, 200], [4130, -230, 200]],
       pieces: [[1176, -175], [1980, -290], [2080, -290], [2780, -290], [3386, -175], [4180, -290], [4280, -290], [5060, -50, 1]],
       reperes: [260, 1960, 3500], // là où on repart quand on est vu

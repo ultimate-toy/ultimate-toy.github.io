@@ -566,7 +566,7 @@ UT.HISTOIRE = [
       {
         id: 'c5a', titre: 'Bienvenue aux Caillols', but: 'Bats les deux copies avec Unity.', equipes: true, allie: true, joue: ['elsaho', 'mtn'], vies: 2,
         contre: [{ c: 'ngako', copie: true, niv: 2 }, { c: 'bena', copie: true, niv: 2 }],
-        scene: 'caillols', entree: 'place',
+        scene: ['booth', 'caillols'], entree: 'place',
         apres: [
           ['ngako', 'C\'était MOI, ça ? Avec le col comme ça ? Et personne lui a rien dit ?!'],
           ['toumi', 'Ah ouais, là, vous m\'avez HYPÉ ! Vous êtes trop forts ! Heureusement que je suis avec vous !'],
@@ -1032,7 +1032,7 @@ UT.HISTOIRE = [
       {
         id: 'c9a', titre: 'Une place trop normale', but: 'Bats les deux copies avec Yac6.', equipes: true, allie: true, joue: ['elsaho', 'yac6'], vies: 2,
         contre: [{ c: 'ngako', copie: true, niv: 3 }, { c: 'tkn', copie: true, niv: 2 }],
-        scene: ['tournage', 'tramdedans', 'tram', 'pomme'], entree: 'parking',
+        scene: ['tournage', 'tramdedans', 'tram', 'lombard', 'pomme'], entree: 'parking',
         apres: [
           ['copie:ngako', 'BON RETOUR. CRÉATEUR.'],
           ['yac6', 'Il te parle, là ?'],
