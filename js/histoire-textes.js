@@ -14,7 +14,7 @@
 window.UT = window.UT || {};
 
 // personnages qui parlent mais ne se battent pas (image dans assets/histoire)
-UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, pizza: { name: 'Pizzaïolo', pic: 'pnj', cadre: [645, 0, 178], pal: { energy: '#e8503a' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } }, aicha: { name: 'Aïcha', pic: 'aicha', cadre: [262, 4, 172], pal: { energy: '#a9c79f' } },
+UT.PNJ = { aubin: { name: 'Aubin', pic: 'aubin', pal: { energy: '#8fb6e8' } }, tiktokeur: { name: 'Le TikTokeur', pic: 'tiktokeur', cadre: [484, 0, 172], pal: { energy: '#d8718c' } }, marchande: { name: 'La Marchande', pic: 'marchande', cadre: [238, 4, 150], pal: { energy: '#6fae62' } }, wattman: { name: 'Le Conducteur', pic: 'wattman', cadre: [236, 2, 140], pal: { energy: '#7f9bd6' } }, skateuse: { name: 'La Skateuse', pic: 'skateuse', cadre: [232, 2, 134], pal: { energy: '#f0b53a' } }, supporter: { name: 'Le Supporter', pic: 'supporter', cadre: [254, 2, 152], pal: { energy: '#7cc0ec' } }, voisine: { name: 'La Voisine', pic: 'voisine', cadre: [250, 2, 146], pal: { energy: '#e58ab0' } }, sey: { name: 'Sey le Crampo', pic: 'sey', cadre: [392, 6, 178], pal: { energy: '#ff6a3d' } }, carbos: { name: 'Les Carbos', pic: 'carbos', cadre: [776, 4, 184], pal: { energy: '#a9b2c4' } }, ibtissem: { name: 'Ibtissam', pic: 'ibtissem', cadre: [232, 4, 152], pal: { energy: '#f0b87a' } }, hassan: { name: 'Hassan', pic: 'hassan', cadre: [232, 2, 154], pal: { energy: '#9fb4c8' } }, soprano: { name: 'Soprano', pic: 'soprano', cadre: [262, 4, 180], corps: [1158, 8, 198, 348], pal: { energy: '#7fb0c4' } }, aicha: { name: 'Aïcha', pic: 'aicha', cadre: [262, 4, 172], pal: { energy: '#a9c79f' } },
   iduna: { name: 'Femme d\'Iduna', pic: 'iduna', cadre: [44, 4, 152], corps: [8, 8, 227, 316], pal: { energy: '#d8a08a' } },
   doumbe: { name: 'Cédric Doumbé', pic: 'doumbe', cadre: [40, 8, 130], corps: [8, 8, 194, 309], pal: { energy: '#ffb52e' }, poses: { parle: [218, 8, 209, 314], matelas: [443, 8, 232, 315], peur: [969, 8, 190, 306], bras: [1175, 8, 232, 314] } } }; // cadre : [x, y, taille] de sa tête dans l'image ; corps : la pose montrée dans les dialogues
 UT.HISTOIRE = [
@@ -371,10 +371,12 @@ UT.HISTOIRE = [
           ['tkn', 'Haha ! En vrai, c\'est pas pour faire l\'avocat du diable, mais… ça, c\'est un autre dossier.'],
           ['elsaho', 'Justement, le dossier. Pourquoi y en a qui bougent encore, et d\'autres qui sont figés ?'],
           ['tkn', 'C\'est sa clé. Un tour, et toute la ville s\'arrête. Après, il choisit.'],
-          ['tkn', 'Ceux qui savent se battre, il les remonte pour lui. Et ceux qui lui font pas peur, il les a relâchés. Une mamie, un pizzaïolo, un minot…'],
-          ['tkn', 'Regarde. Case « Menace » : « aucune ». Il l\'a écrit lui-même.'],
-          ['elsaho', 'Et moi, j\'ai quoi ?'],
-          ['tkn', '« Clé cassée à l\'atterrissage. PAS PRÉVU. » C\'est souligné trois fois.'],
+          ['tkn', 'Les Toys utiles et pas rebelles, il les débloque. Exprès. Ils se battent pour lui, et ils posent pas de questions. Les rebelles, il les laisse figés.'],
+          ['tkn', 'Regarde. Deux cases à cocher : « Utile » et « Rebelle ».'],
+          ['elsaho', 'Et toi, t\'as quoi ?'],
+          ['tkn', '« Utile : parle beaucoup. Rebelle : non. » … Wesh. C\'est vexant.'],
+          ['elsaho', 'Et moi ?'],
+          ['tkn', '« Rebelle : OUI. Clé cassée à l\'atterrissage. PAS PRÉVU. » C\'est souligné trois fois.'],
           ['yac6', 'Et depuis, t\'en as cassé quatre autres. C\'était pas prévu non plus, mon gars.'],
           ['elsaho', 'Et tous les autres Toys, ils sont dedans ?'],
           ['tkn', 'Tous. Remontés de force, un par un. Sauf un. Lui, il a signé. De son plein gré.'],
@@ -500,6 +502,10 @@ UT.HISTOIRE = [
         ],
         apres: [
           ['mtn', 'Le roi est tombé. Vive le roi.'],
+          ['elsaho', 'Au fait. J\'ai croisé un autre toi, au foot en salle. Dans une chaussure.'],
+          ['mtn', '… Une chaussure ?'],
+          ['elsaho', 'Un crampon. Il dit que c\'est lui, le plus beau des deux.'],
+          ['mtn', 'N\'importe quoi. … Il était beau comment ?'],
           ['yohan', 'Bien ! On y va ? ON EST EN RETARD !'],
           ['tyzus', 'Euh… C\'est normal, les deux qui arrivent en courant ?']
         ]
@@ -1060,7 +1066,7 @@ UT.HISTOIRE = [
           ['toyran', 'Un tour de clé, et Marseille retient son souffle.', { img: '9d1' }],
           ['yac6', 'On l\'a même pas décoiffé.', { img: '9d1' }],
           ['nasta', 'Il a une capuche, Yac.', { img: '9d1' }],
-          ['toyran', 'J\'avais relâché ceux qui ne me faisaient pas peur. Un livreur, une vieille dame, un enfant. J\'avais pensé à tout.', { img: '9d1' }],
+          ['toyran', 'Je n\'avais débloqué que les Toys utiles. Ceux qui obéissent. Les rebelles, je les laissais figés. J\'avais pensé à tout.', { img: '9d1' }],
           ['toyran', 'Sauf à ta chute. Une seule clé cassée. Et derrière, tu as cassé toutes les autres.', { img: '9d1' }],
           ['elsaho', 'Toi aussi… t\'as une clé dans le dos.', { img: '9d1' }],
           ['toyran', 'Oui. Mais la mienne, personne n\'est venu la tourner. J\'ai appris à le faire tout seul.', { img: '9d1' }],
@@ -1286,8 +1292,14 @@ UT.HISTOIRE = [
           ['toyran', 'Mais ma clé… Je l\'ai tournée tout seul trop longtemps. Elle ne repart plus.', { pose: 'amir-fin' }],
           ['tyzus', 'Personne la tournait à ta place, c\'est ça ? Pousse-toi, Elsaho. On le fait tous.'],
           ['', 'Quatorze mains sur la même clé. Un tour. Un seul. Dans le bon sens.'],
-          ['', 'Et Marseille se réveille.', { img: '10d4' }],
-          ['', 'Les bateaux repartent. Les mouettes s\'envolent. Quelque part en bas, quelqu\'un klaxonne déjà.', { img: '10d4' }],
+          ['', 'Et Marseille se réveille. Les bateaux repartent. Les mouettes s\'envolent.', { film: 'reveil', musique: 'emotion', vu: 'Quelque part en bas, quelqu\'un klaxonne déjà.', img: 'reveil' }],
+          ['wattman', 'C\'est moi, ça ! Un quart d\'heure de retard ! En voiture, tout le monde !', { img: 'reveil' }],
+          ['voisine', 'Mon café ! Il est FROID ! … ENFIN !', { img: 'reveil' }],
+          ['skateuse', 'J\'ai réussi mon kickflip ! Quelqu\'un a filmé ?', { img: 'reveil' }],
+          ['tiktokeur', 'Plus de batterie.', { img: 'reveil' }],
+          ['supporter', 'La radio remarche ! … On perd deux-zéro. C\'est bon, tout est normal.', { img: 'reveil' }],
+          ['carbos', 'Nous, on était même pas figés. On faisait semblant.', { img: 'reveil' }],
+          ['marchande', 'Menthe gratuite pour tout le monde ! … Jusqu\'à midi.', { img: 'reveil' }],
           ['', 'Et du côté du Vélodrome, une voix dans un micro : « MARSEILLE ! FAITES DU BRUIT ! »', { img: '10d4' }],
           ['', 'Cette fois, toute la ville répond.', { img: '10d4' }],
           ['nasta', 'C\'est ma scène, ça ! Vous entendez ? C\'est MES bancs !', { img: '10d4' }],
