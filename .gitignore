@@ -18,3 +18,7 @@ node_modules/
 *.log
 Thumbs.db
 desktop.ini
+
+# appli PC : copie du jeu et installateur (trop lourds, refaits par refaire.sh)
+Appli PC/jeu/
+Appli PC/sortie/
