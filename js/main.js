@@ -306,6 +306,11 @@
       if (UT.Toyran) UT.Toyran.sync(); // personnage caché déjà débloqué : il rejoint la liste des Toys
       this.canvas = document.getElementById('game');
       this.ctx = this.canvas.getContext('2d');
+      // en combat, lissage simple : les autres réglages font recalculer chaque grande image à la carte graphique (les ultis tombaient à 33 images/s)
+      {
+        const Q = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'imageSmoothingQuality');
+        if (Q && Q.set) Object.defineProperty(this.ctx, 'imageSmoothingQuality', { get() { return Q.get.call(this); }, set: v => Q.set.call(this.ctx, this.match && !this.lissageFin ? 'low' : v) });
+      }
       this.resize();
       window.addEventListener('resize', () => this.resize());
       Assets.load();
