@@ -698,8 +698,13 @@
         // nom
         ctx.textAlign = 'left';
         ctx.font = `900 ${15 * s}px "Lilita One", "Arial Black", sans-serif`;
+        const nom = f.name.slice(0, 12);
         ctx.fillStyle = '#fff';
-        ctx.fillText(f.name.slice(0, 12), x + 72 * s, y + 18 * s);
+        if (UT.Compte.brille() && f.human && f.ctrl.type === 'p1') { // pseudo du créateur : doré, avec un reflet qui passe
+          const l = ctx.measureText(nom).width, r = x + 72 * s + (performance.now() % 2800 / 2800 * 2 - 0.5) * l, g = ctx.createLinearGradient(r - 16 * s, 0, r + 16 * s, 0);
+          g.addColorStop(0, '#ffb81f'); g.addColorStop(0.5, '#fffbe0'); g.addColorStop(1, '#ffb81f'); ctx.fillStyle = g;
+        }
+        ctx.fillText(nom, x + 72 * s, y + 18 * s);
         // barre de points de vie
         const bw = cw - 92 * s, bx = x + 70 * s, by = y + 29 * s, bh = 13 * s;
         const mhp = UT.maxHpOf(f), hp = f.out ? 0 : UT.hpOf(f), k = hp / mhp;

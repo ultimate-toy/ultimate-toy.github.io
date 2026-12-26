@@ -11,11 +11,16 @@ window.UT = window.UT || {};
   const SAUVE = 'ultimatetoy_save_v1', LIEN = 'ultimatetoy_compte';
   const APPLI = /Electron/.test(navigator.userAgent);
   const MAX = 7800; // Clerk garde 8 Ko par joueur
+  // compte du créateur du jeu : son pseudo brille (lié au compte, donc pas à qui prend le même pseudo)
+  const PATRON = 'user_3O0oOejvhSjrbpoB2Px4u4f9i95';
+  let brille = false;
   let C = null, attente = null, minuteur = 0, occupe = false, pret = false;
 
   // lien entre cet appareil et le compte : { id, vu : version en ligne déjà reçue, emp : empreinte de la progression à ce moment }
   const lien = () => { try { return JSON.parse(localStorage.getItem(LIEN)) || {}; } catch (e) { return {}; } };
-  const note = o => { try { o ? localStorage.setItem(LIEN, JSON.stringify(o)) : localStorage.removeItem(LIEN); } catch (e) { /* stockage bloqué */ } };
+  const note = o => { brille = !!o && o.id === PATRON; try { o ? localStorage.setItem(LIEN, JSON.stringify(o)) : localStorage.removeItem(LIEN); } catch (e) { /* stockage bloqué */ } };
+
+  brille = lien().id === PATRON;
 
   // ---------- Progression en version compacte (les réglages de son et de boutons restent propres à l'appareil) ----------
   const progression = () => { const d = Object.assign({}, UT.Save.data); delete d.settings; delete d.profile; return JSON.stringify(d); };
@@ -103,15 +108,6 @@ window.UT = window.UT || {};
     if (UT.Toyran) UT.Toyran.sync();
     note({ id: C.user.id, vu: m.t, emp: empreinte(progression()) });
   }
-  // le pseudo du compte devient celui du jeu, à la connexion puis à chaque fois qu'il change sur le compte
-  // (un pseudo changé ensuite dans les Réglages du jeu est gardé)
-  function pseudo() {
-    const u = C.user.username, nom = UT.Save.cleanName(u), d = UT.Save.data;
-    if (nom.length < 3 || d.pseudoCompte === u) return false;
-    d.pseudoCompte = u; d.name = nom;
-    return true;
-  }
-  async function prend(m) { await recoit(m); if (pseudo()) { ecrit(); await envoie(); } }
   const resume = d => `Niveau ${Math.floor((+d.xp || 0) / 500) + 1} · ${((d.owned && d.owned.legends) || []).length} Toys · ${+d.gold || 0} or`;
   // deux progressions différentes : c'est le joueur qui choisit
   function choix(la) {
@@ -131,13 +127,13 @@ window.UT = window.UT || {};
       if (!m) { // premier passage : la progression de l'appareil monte sur le compte
         if (L.id && !aMoi) UT.Save.reset(); // elle appartenait à un autre compte
         UT.Save.data.profile = 'account';
-        pseudo(); ecrit(); await envoie(); return true;
+        ecrit(); await envoie(); return true;
       }
-      if (aMoi && m.t === L.vu) { const p = pseudo(); if (p) ecrit(); if (change || p) await envoie(); return p; }
-      if (!joue || (aMoi && !change) || (L.id && !aMoi)) { await prend(m); return true; }
+      if (aMoi && m.t === L.vu) { if (change) await envoie(); return false; }
+      if (!joue || (aMoi && !change) || (L.id && !aMoi)) { await recoit(m); return true; }
       const la = await ouvre(m.s);
-      if (await choix(la) === 'la') { await prend(m); return true; }
-      UT.Save.data.profile = 'account'; pseudo(); ecrit(); await envoie(); return true;
+      if (await choix(la) === 'la') { await recoit(m); return true; }
+      UT.Save.data.profile = 'account'; ecrit(); await envoie(); return true;
     } finally { occupe = false; pret = true; }
   }
 
@@ -191,7 +187,7 @@ window.UT = window.UT || {};
         ['Se déconnecter', 'red', sortir]
       ]);
       const e = C.user.primaryEmailAddress;
-      z.querySelector('.compte-qui').textContent = C.user.username || (e && e.emailAddress) || '';
+      z.querySelector('.compte-qui').textContent = (e && e.emailAddress) || '';
     }
     function sortir() {
       UT.Menu.modal('Se déconnecter ?', 'Ta progression reste sur ton compte. Cet appareil repart de zéro.', [
@@ -214,6 +210,9 @@ window.UT = window.UT || {};
   UT.Compte = {
     show, charge, accorde, serre, ouvre, progression,
     connecte: () => !!(C && C.user),
+    // mon pseudo, brillant si c'est le compte du créateur (moi : ce joueur est bien celui de cet appareil)
+    brille: () => brille,
+    nom: (n, moi) => brille && moi ? `<span class="pseudo-or">${n}</span>` : n,
     // au lancement : si l'appareil est lié à un compte (ou si on revient de Google), on récupère la progression
     init() {
       const retour = /__clerk|sso-callback/.test(location.search + location.hash);

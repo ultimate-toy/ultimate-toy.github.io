@@ -219,7 +219,7 @@
     const me = UT.Save.mainToy();
     const pc = el('div', 'pcard');
     pc.appendChild(UT.Assets.portraitCanvas(me, 42));
-    pc.appendChild(el('div', '', `<div class="nm">${S().name}</div><div class="lv">NIVEAU ${UT.Save.level()}</div><div class="xp"><b style="width:${Math.round(UT.Save.levelProgress() * 100)}%"></b></div>`));
+    pc.appendChild(el('div', '', `<div class="nm">${UT.Compte.nom(S().name, true)}</div><div class="lv">NIVEAU ${UT.Save.level()}</div><div class="xp"><b style="width:${Math.round(UT.Save.levelProgress() * 100)}%"></b></div>`));
     on(pc, () => M().showSettings());
     top.appendChild(pc);
     top.appendChild(el('div', 'spacer'));
@@ -636,7 +636,7 @@
         card.appendChild(stg);
         // nom du Toy + nom du joueur
         const lvl = sl.lvl || (i === 0 ? UT.Save.level() : 0);
-        card.appendChild(el('div', 'ps-name', `<b>${ch ? UT.CHARS[ch].name : 'Aléatoire'}</b><small>${lvl ? `<i class="lvb">${lvl}</i>` : ''}${nameOf(i)}</small>`));
+        card.appendChild(el('div', 'ps-name', `<b>${ch ? UT.CHARS[ch].name : 'Aléatoire'}</b><small>${lvl ? `<i class="lvb">${lvl}</i>` : ''}${UT.Compte.nom(nameOf(i), st.slots[i].t === 'p1')}</small>`));
         // réglages de la place (hors ligne)
         const ctl = el('div', 'ps-ctl');
         if (!isOnline && i === 0) {
@@ -859,7 +859,8 @@
       pan.appendChild(el('div', 'vtag', p.kind === 'bot' ? (cfg.kind === 'online' ? 'EN LIGNE' : 'CPU') : 'J' + (/^J([1-8])$/.exec(p.tag) || [0, 1])[1]));
       if (i >= n / 2) pc.classList.add('flip');
       pan.appendChild(el('div', 'vn', UT.CHARS[p.char].name));
-      pan.appendChild(el('div', 'vp')).textContent = p.name;
+      const vp = pan.appendChild(el('div', 'vp')).appendChild(el('span')); vp.textContent = p.name;
+      if (UT.Compte.brille() && (p.netId ? p.netId === UT.Net.id : p.ctrlType === 'p1')) vp.className = 'pseudo-or';
       row.appendChild(pan);
     });
     v.appendChild(row);

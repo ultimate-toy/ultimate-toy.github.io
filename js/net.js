@@ -518,7 +518,7 @@
           stg.appendChild(cv);
         }
         card.appendChild(stg);
-        card.appendChild(el('div', 'ps-name', `<b>${UT.CHARS[p.char] ? UT.CHARS[p.char].name : '?'}</b><small><i class="lvb">${p.lvl | 0}</i>${esc(p.name)}</small>`));
+        card.appendChild(el('div', 'ps-name', `<b>${UT.CHARS[p.char] ? UT.CHARS[p.char].name : '?'}</b><small><i class="lvb">${p.lvl | 0}</i>${UT.Compte.nom(esc(p.name), p.id === Net.id)}</small>`));
         if (R().cfg.mode === 'teams') card.appendChild(el('div', 'ps-ctl', `<div class="status ready">${i % 2 ? 'Équipe bleue' : 'Équipe rouge'}</div>`));
         slotsEl.appendChild(card);
       }

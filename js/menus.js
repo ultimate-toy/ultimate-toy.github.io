@@ -556,7 +556,7 @@
           for (const idx of [A, B]) {
             const p = all[idx];
             const lost = T.out && T.out[ri] && T.out[ri].includes(idx);
-            m.appendChild(el('div', 'p' + (p.me ? ' me' : '') + (lost ? ' lost' : ''), `<span>${p.name}</span><small>${p.me ? '' : UT.CHARS[p.char].name}</small>`));
+            m.appendChild(el('div', 'p' + (p.me ? ' me' : '') + (lost ? ' lost' : ''), `<span>${UT.Compte.nom(p.name, p.me)}</span><small>${p.me ? '' : UT.CHARS[p.char].name}</small>`));
           }
         }
         col.appendChild(m);
@@ -1622,7 +1622,7 @@
       const r = el('div', 'rank', `<div class="pos">${i + 1}</div>`);
       r.style.borderLeftColor = f.pcolor;
       r.appendChild(UT.Assets.portraitCanvas(f.charId, 46));
-      r.appendChild(el('div', 'grow', `<b>${esc(f.name)}</b> <small>${UT.CHARS[f.charId].name}</small><br>
+      r.appendChild(el('div', 'grow', `<b>${UT.Compte.nom(esc(f.name), f === me)}</b> <small>${UT.CHARS[f.charId].name}</small><br>
         <small>KO : ${f.stats.kos} · Chutes : ${f.stats.falls} · Dégâts : ${Math.floor(f.stats.dmgDealt)}</small>`));
       side.appendChild(r);
     });

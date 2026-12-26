@@ -1520,3 +1520,7 @@ html.compact .jb-carte .st-foot .btn { min-height: 42px; }
 .compte-boite .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .compte-qui { font-weight: 900; font-size: 18px; color: var(--gold); overflow-wrap: anywhere; }
 .compte-info { margin: 0; font-size: 13px; line-height: 1.45; opacity: .85; }
+/* pseudo du créateur du jeu : lettres dorées, un reflet passe dessus */
+.pseudo-or { background: linear-gradient(105deg, #ffb81f 0 40%, #fffbe0 48% 52%, #ffb81f 60% 100%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: pseudoOr 2.8s linear infinite; }
+@keyframes pseudoOr { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .pseudo-or { animation: none; } }
