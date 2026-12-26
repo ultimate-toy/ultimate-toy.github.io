@@ -142,6 +142,10 @@
       else b.disabled = true;
       list.appendChild(b);
     });
+    if (s.debloque && stepDone(s)) { // l'histoire est finie : on peut revoir le générique
+      const b = el('button', 'st-f ok', '<b>★</b><span>Le générique de fin</span>'); b.dataset.key = 'sfgen';
+      on(b, () => { UT.Audio.play('select'); generique(() => { UT.Audio.music('menu'); map(); }); }); list.appendChild(b);
+    }
     info.appendChild(list);
     const sk = liste(s.tenue).map(t => UT.Catalog.skins.find(x => x.id === t)).filter(Boolean);
     if (sk.length) info.appendChild(el('div', 'st-win', `<span>${stepDone(s) ? 'Gagné' : 'À gagner'}</span> ` + sk.map(k => `<b>${k.name}</b> (${UT.CHARS[k.char].name})`).concat(s.debloque ? ['<b>Toyran</b> et son arène'] : []).join(', ')));
@@ -727,10 +731,55 @@
     const fini = cfg.story.fini; cfg.story.fini = false;
     if (cfg.triste) UT.Audio.music('emotion');
     dialogue(nuitDe(s, c), c.cachee && data().diff === 'tyran' ? c.apres.concat(c.cachee) : c.apres, () => {
+      if (s.debloque && ci === s.combats.length - 1) return generique(() => fini ? finished(si, r) : (UT.Audio.music('menu'), map())); // la toute fin
       if (fini) return finished(si, r);
       if (r.gold) M().toast(`${c.perdu ? 'Tu as tenu bon.' : 'Combat gagné !'} <b>+${r.gold} or</b>`);
       if (ci + 1 < s.combats.length) play(si, ci + 1); else map();
     }, c.fond);
+  }
+  // ---------------- Le générique de fin, comme au cinéma ----------------
+  // chaque nom monte lentement ; il apparaît et disparaît en même temps que son Toy, en transparence, et le décor change. [Toy, décor], dans l'ordre où ils rejoignent la bande
+  const GENERIQUE = [['elsaho', '1b'], ['tyzus', '1a'], ['yac6', '2a'], ['yohan', '2b'], ['tkn', '3b'], ['mtn', '4b'], ['ngako', '5f'], ['bena', '5b'], ['branlyx', '5a'], ['toumi', '6b'], ['nasta', '7b'], ['dadil', '8a'], ['banane', '8b'], ['toyran', '10b']];
+  function generique(fin) {
+    M().clear(); UT.App.menuBg.mode = 'none'; UT.Audio.music('menu-2');
+    const root = el('div', 'screen story-gen'), fonds = el('div', 'sg-fonds'), ombres = el('div', 'sg-ombres'), noms = el('div', 'sg-noms'), skip = el('button', 'btn ghost sd-skip', 'Passer'), N = GENERIQUE.length;
+    skip.dataset.nolaunch = '1'; [fonds, ombres, noms, skip].forEach(x => root.appendChild(x)); document.getElementById('ui').appendChild(root);
+    const DUREE = 3800, FONDU = 0.2; // temps de chaque Toy, et part de ce temps pour apparaître (autant pour disparaître)
+    let pos = 0, cur = -1, ombre = null, avant = performance.now(), vite = 0, appui = false, over = false, bilan = 0;
+    const url = n => `assets/histoire/${n}.webp`, titre = t => UT.Lettres.titre(el('h2', '', t));
+    const fondu = (boite, x) => { for (const v of [...boite.children]) if (!v.classList.contains('part')) { v.classList.add('part'); setTimeout(() => v.remove(), 1200); } boite.appendChild(x); }; // le nouveau décor arrive par-dessus l'ancien
+    const decor = n => { const im = new Image(), f = el('div', 'sg-bg'); im.onload = () => { if (over || !root.isConnected || f.vieux) return; f.style.backgroundImage = `url("${im.src}")`; fondu(fonds, f); }; im.src = url(n); return f; };
+    let dernier = null; const change = n => { if (dernier) dernier.vieux = true; dernier = decor(n); };
+    const lignes = [titre('Ultimate Toy')].concat(GENERIQUE.map(x => titre(UT.CHARS[x[0]].name))).map((h, k) => { const l = el('div', 'sg-nom' + (k ? '' : ' un')); l.style.opacity = 0; l.appendChild(h); noms.appendChild(l); return l; });
+    const end = () => { if (over) return; over = true; fin(); };
+    const merci = () => {
+      if (bilan) return; bilan = performance.now(); skip.remove(); noms.remove(); root.classList.add('fini'); change('vieux-port'); ombres.remove();
+      const p = el('div', 'sg-fin'), t = el('div', 'sg-merci'), g = el('div', 'sg-tous');
+      t.appendChild(titre('Merci d\'avoir joué !')); t.appendChild(el('p', '', 'Développé par <b>Elsaho</b>')); p.appendChild(t);
+      // deux rangs en quinconce : personne n'est caché derrière un autre
+      [['ngako', 'bena', 'toumi', 'nasta', 'branlyx', 'dadil', 'banane'], ['yohan', 'yac6', 'tyzus', 'elsaho', 'toyran', 'tkn', 'mtn']].forEach((L, n) => {
+        const r = el('div', 'sg-rang'); L.forEach((id, k) => { const a = art(id); a.style.setProperty('--x', (k + 0.5 + n * 0.5) / 7.5 * 100 + '%'); a.style.setProperty('--t', { toumi: 0.9, toyran: 0.92 }[id] || 1); r.appendChild(a); }); g.appendChild(r);
+      }); p.appendChild(g);
+      const b = el('button', 'btn huge sg-ok', 'Continuer'); b.dataset.launch = '1'; on(b, ev => { ev.stopPropagation(); UT.Audio.play('select'); end(); }); p.appendChild(b); root.appendChild(p); // cette image reste : le joueur continue quand il veut
+    };
+    const image = t => {
+      if (over || bilan || !root.isConnected) return; requestAnimationFrame(image);
+      const dt = Math.min(60, t - avant); avant = t; pos += Math.max(0, dt) / DUREE * (appui || t < vite ? 3 : 1);
+      const k = Math.floor(pos); if (k > N) return merci();
+      if (k !== cur) { // au suivant (le premier passage montre le titre du jeu)
+        if (lignes[cur]) lignes[cur].style.opacity = 0; cur = k; ombres.textContent = ''; ombre = null;
+        if (k) { ombre = el('div', 'sg-ombre' + (k % 2 ? '' : ' droite')); ombre.appendChild(art(GENERIQUE[k - 1][0])); ombre.style.opacity = 0; ombres.appendChild(ombre); change(GENERIQUE[k - 1][1]); if (k < N) new Image().src = url(GENERIQUE[k][1]); }
+      }
+      // le nom et le Toy partagent la même transparence
+      const f = pos - k, v = Math.max(0, Math.min(1, f / FONDU, (1 - f) / FONDU)), o = v * v * (3 - 2 * v), H = noms.clientHeight;
+      lignes[k].style.opacity = o.toFixed(3); lignes[k].style.transform = `translateY(${(H * (0.62 - 0.24 * f)).toFixed(1)}px) translateY(-50%)`;
+      if (ombre) { ombre.style.opacity = o.toFixed(3); ombre.style.transform = `translateX(${((k % 2 ? 1 : -1) * (f - 0.5) * 3).toFixed(2)}%)`; }
+    };
+    on(skip, ev => { ev.stopPropagation(); UT.Audio.play('back'); merci(); }); // on garde quand même le merci
+    root.addEventListener('pointerdown', () => { appui = true; }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(e, () => { appui = false; }); // rester appuyé : ça défile plus vite
+    M().nav = code => { if (code !== 'Enter' && code !== 'Space' && code !== 'KeyJ') return; if (!bilan) vite = performance.now() + 700; else if (performance.now() - bilan > 1200) end(); }; M().nav.full = true; M().nav.focus = () => { };
+    M().back = () => { if (bilan) end(); else merci(); };
+    new Image().src = url(GENERIQUE[0][1]); requestAnimationFrame(image);
   }
   function card(cls, kick, title) {
     M().clear(); UT.App.menuBg.mode = 'dim';
@@ -774,7 +823,7 @@
   }
 
   UT.Story = {
-    map, reward, after, unband, band, touche: key, data, dialogue, play, fight, combat: g => STEPS[g.cfg.story.si].combats[g.cfg.story.ci],
+    map, reward, after, generique, unband, band, touche: key, data, dialogue, play, fight, combat: g => STEPS[g.cfg.story.si].combats[g.cfg.story.ci],
     // a-t-on déjà croisé Toyran en face ? (il descend de sa colline au combat c9c)
     vuToyran() { const d = data(); return d.done.some(id => ['c9c', 'c9d', 'c9e', 'c10c', 'c10d', 'c10m', 'c10e'].includes(id)) || d.steps.includes('ch9') || UT.Save.owns('legends', 'toyran'); },
     progress() { const n = STEPS.filter(s => !s.bientot); return { done: n.filter(stepDone).length, total: STEPS.length }; }

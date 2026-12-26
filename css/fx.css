@@ -1465,3 +1465,22 @@ html.compact .salon.local .salon-right { gap: 5px; }
 html.compact .pz-list { gap: 4px; }
 html.compact .pz-btn { padding-top: 3px; padding-bottom: 3px; min-height: 0; }
 html:not(.compact) .net-room .stage-btn { aspect-ratio: 16 / 4.6; }
+
+/* ---- Le générique de fin de l'histoire, comme au cinéma ---- */
+body:has(.story-gen) #fxlayer { display: none; }
+.screen.story-gen { --ink: #120d1a; padding: 0; overflow: hidden; display: block; background: var(--ink); touch-action: none; user-select: none; }
+.sg-fonds, .sg-ombres, .sg-noms, .sg-fin, .sg-bg, .sg-ombre { position: absolute; inset: 0; overflow: hidden; } .sg-ombres, .sg-noms { pointer-events: none; }
+.sg-bg { background-size: cover; background-position: center 75%; filter: brightness(.5); animation: sgVoile 1.1s ease-out both, sgZoom 8s linear both; } .story-gen.fini .sg-bg { filter: none; }
+.sg-ombre .st-art { position: absolute; left: 5%; bottom: 0; height: 94%; max-width: 44%; object-fit: contain; object-position: 50% 100%; opacity: .6; }
+.sg-ombre.droite .st-art { left: auto; right: 5%; } .sg-ombre { will-change: transform, opacity; }
+.sg-nom { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; will-change: transform, opacity; }
+.story-gen .sd-skip, .story-gen .sg-ok { position: absolute; z-index: 3; }
+.story-gen h2.lt { margin: 0; max-width: 92%; font-size: clamp(30px, calc(var(--vw) * 5.4), 84px); line-height: 1; } .sg-nom.un h2.lt { font-size: clamp(40px, calc(var(--vw) * 8), 120px); } .story-gen .lt-cv { max-width: 100%; }
+.sg-merci { position: absolute; z-index: 2; left: 4%; right: 4%; top: 5%; display: flex; flex-direction: column; align-items: center; gap: 12px; animation: sgVoile 1s .5s both; }
+.sg-merci p { margin: 0; padding: 8px 20px; background: #f3ecd8; color: var(--ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); font-weight: 900; font-size: clamp(17px, calc(var(--vw) * 2), 28px); }
+.sg-rang { position: absolute; left: 0; right: 2.5%; animation: sgVoile 1s .3s both; } .sg-rang .st-art { position: absolute; bottom: 0; left: var(--x); transform: translateX(-50%); height: calc(100% * var(--t)); width: auto; max-width: none; }
+.sg-rang:first-child { bottom: 24%; height: min(calc(var(--vh) * 38), calc(var(--vw) * 23)); filter: brightness(.9); } .sg-rang:last-child { bottom: 3%; height: min(calc(var(--vh) * 44), calc(var(--vw) * 26)); }
+html.compact .sg-merci { top: 3%; gap: 5px; } html.compact .sg-merci p { padding: 4px 14px; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
+.story-gen .sg-ok { right: calc(20px + var(--safe-r, 0px)); top: calc(var(--vh) * 20); animation: sgVoile .6s 1.4s both; }
+@keyframes sgVoile { from { opacity: 0; } } @keyframes sgZoom { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .sg-bg { animation: sgVoile .9s both; } }
