@@ -150,6 +150,10 @@
       const t = data().picasso, b = el('button', 'st-f ok', `<b>★</b><span>La course en Picasso${t ? ` · ${String(t).replace('.', ',')} s` : ''}</span>`); b.dataset.key = 'sfpic';
       on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.music('menu'); map(); }; UT.Picasso.lance({ suite: r, retour: r }); }); list.appendChild(b);
     }
+    for (const [id, titre, apres, unite] of UT.MiniJeux.liste) if (s.combats.some(c => c.id === apres && fightDone(c))) { // les mini-jeux du chapitre
+      const m = (data().mini || {})[id], b = el('button', 'st-f ok', `<b>★</b><span>${titre}${unite && m !== undefined ? ` · ${m}${unite}` : ''}</span>`); b.dataset.key = 'sf' + id;
+      on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.play('voix_'); UT.Audio.music('menu'); map(); }; UT.MiniJeux.lance(id, { suite: r, retour: r }); }); list.appendChild(b);
+    }
     if (s.debloque && stepDone(s)) { // l'histoire est finie : on peut revoir le générique
       const b = el('button', 'st-f ok', '<b>★</b><span>Le générique de fin</span>'); b.dataset.key = 'sfgen';
       on(b, () => { UT.Audio.play('select'); generique(() => { UT.Audio.music('menu'); map(); }); }); list.appendChild(b);

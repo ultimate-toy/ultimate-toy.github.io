@@ -2791,7 +2791,7 @@
       *rencontre(c) {
         c.vue(3010, -180, 1060, 0.5); yield c.vers(2960); c.me.facing = 1; yield 14;
         c.noir(1, 0.4); yield 28; c.image('8d1'); c.noir(0, 0.5); yield 44;
-        yield c.dit('banane', 'T\'en as pas marre de manger de la merde ? C\'est quoi, ce bloc de dirt, encore ?');
+        yield c.dit('banane', 'T\'en as pas marre de manger de la merde ? C\'est quoi, ce bloc de earth, encore ?');
         yield c.dit('dadil', 'Franchement, t\'abuses. Faut manger un peu de légumes, des trucs comme ça.');
         yield c.dit('banane', 'Des LÉGUMES ? Où ça, des légumes ?!');
         yield c.dit('dadil', 'BAH LÀ ! La frite, c\'est une PATATE ! Vas-y, goûte ! Goûte ! GOÛTE, espèce de fion !');
@@ -2876,6 +2876,7 @@
         yield c.dit('dadil', 'T\'ABUSES ! C\'EST LA FOIS OÙ J\'AI POCKET UNITY, CE FION, AU FOOT EN SALLE !');
         yield c.dit('banane', 'Il t\'a mis quatre buts, Dadil.');
         yield c.dit('dadil', 'ATTENDS, C\'EST LE REFRAIN !');
+        const p = yield* UT.MiniJeux.chante(c); if (p !== null) { c.chant = true; yield c.dit('banane', p >= 60 ? 'ARRÊTE ! … Le pire, c\'est que maintenant, je l\'ai dans la tête.' : 'En plus, tu chantes à côté du rythme !'); } // js/mini-jeux.js
         c.noir(1, 0.3); yield 20; c.image(null); c.noir(0, 0.4); yield 14;
       },
       marche(c) { // Dadil court devant et s'arrête pour parler
@@ -3441,7 +3442,7 @@
 
   UT.Scenes = {
     lance, arrive, charge: noms => noms.forEach(img), attend,
-    cleDos(ctx, f, tour) { if (f.out || f.respawnT > 0 || f.cache || f.state === 'ko') return; cle(ctx, f.x - f.facing * 50, f.y - 62, 0.95, f.facing > 0 ? 0 : Math.PI, tour || 0); }, lait: LAIT, chariot: CHARIOT, potes: COURSE, pret, toyran, matelas, // clé dans le dos pendant un combat
+    cleDos(ctx, f, tour) { if (f.out || f.respawnT > 0 || f.cache || f.state === 'ko') return; cle(ctx, f.x - f.facing * 50, f.y - 62, 0.95, f.facing > 0 ? 0 : Math.PI, tour || 0); }, lait: LAIT, chariot: CHARIOT, potes: COURSE, pret, toyran, matelas, parrot, // clé dans le dos pendant un combat
     aubin(ctx, x, y, saut) { pnj(ctx, 'aubin', x, y, 1, saut || 0); },
     tick(g) { if (!cur || cur.g !== g) return false; cur.tick(); return true; }, nettoie, liste: SCENES,
     enCours: () => cur, pauseFilm, videoFilm, filmSeul, film: () => !!(cur && cur.filmEl),

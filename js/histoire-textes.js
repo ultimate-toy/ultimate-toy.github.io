@@ -236,7 +236,7 @@ UT.HISTOIRE = [
       },
       {
         id: 'c2d', titre: 'La deuxième manche', but: 'Bats Manoxlababy. Encore.', joue: ['elsaho'], vies: 2,
-        contre: [{ c: 'yohan', niv: 3 }], cle: true,
+        contre: [{ c: 'yohan', niv: 3 }], cle: true, scene: 'tirs',
         avant: [
           ['yac6', 'Je fais l\'arbitre. À vos marques… Prêts…'],
           ['', 'PROOOOUT.', 'prout'],
@@ -513,7 +513,7 @@ UT.HISTOIRE = [
       },
       {
         id: 'c4e', titre: 'Le port est à nous', but: 'Choisis ton Toy et reprends le port.', equipes: true, allie: true, joue: ['mtn', 'elsaho'], vies: 2, jauge: true,
-        contre: [{ c: 'dadil', copie: true, niv: 3 }, { c: 'banane', copie: true, niv: 3 }],
+        contre: [{ c: 'dadil', copie: true, niv: 3 }, { c: 'banane', copie: true, niv: 3 }], scene: 'gabiangeant',
         avant: [
           ['copie:dadil', 'CONTRAT ROMPU. EXPULSION. ESPÈCE DE FION.'],
           ['copie:banane', 'LIVRAISON : UNE DÉFAITE. SIGNEZ ICI.'],
@@ -772,7 +772,7 @@ UT.HISTOIRE = [
       {
         id: 'c7a', titre: 'Le grand tournoi', but: 'Tout le monde contre tout le monde : reste le dernier debout !', melee: true, joue: ['elsaho', 'toumi'], vies: 3,
         contre: [{ c: 'bena', copie: true, niv: 1 }, { c: 'tkn', copie: true, niv: 1 }, { c: 'banane', copie: true, niv: 1 }],
-        scene: ['huveaune', 'tunnel'], entree: 'pelouse',
+        scene: ['huveaune', 'vol', 'tunnel'], entree: 'pelouse',
         apres: [
           ['copie:tyzus', 'VAINQUEUR. ELSAHO. RÉCOMPENSE : UNE BRIQUE DE LAIT.'],
           ['elsaho', 'C\'est tout ? Et l\'énergie du jeton ?'],
@@ -952,7 +952,7 @@ UT.HISTOIRE = [
           ['', 'À la table d\'à côté, une figurine aux cheveux blancs. Elle était là depuis le début.'],
           ['banane', 'OH LE TOY ! AUBIN ?!', 'choc'],
           ['', 'Banane tourne la clé à l\'envers. Clac.'],
-          ['aubin', 'Vous avez fini ? Parce que j\'ai TOUT entendu, moi. Le bloc de dirt. Le métro. Tout.'],
+          ['aubin', 'Vous avez fini ? Parce que j\'ai TOUT entendu, moi. Le bloc de earth. Le métro. Tout.'],
           ['banane', 'Tu nous as manqué, toi.'],
           ['aubin', 'Vous vous engueulez tous les jours, et y en a pas un qui a changé de table.'],
           ['banane', '… Commence pas.'],
@@ -993,7 +993,7 @@ UT.HISTOIRE = [
       },
       {
         id: 'c8e', titre: 'La Sully Squad', but: 'Dadil et Banane, ensemble. Gardez l\'énergie du jeton !', equipes: true, allie: true, joue: ['dadil', 'banane'], vies: 2, jauge: true,
-        contre: [{ c: 'toumi', copie: true, niv: 3 }, { c: 'branlyx', copie: true, niv: 2 }],
+        contre: [{ c: 'toumi', copie: true, niv: 3 }, { c: 'branlyx', copie: true, niv: 2 }], scene: 'bouffe',
         avant: [
           ['copie:branlyx', 'DONNEZ. LES FRITES. DONNEZ. DONNEZ. DONNEZ.'],
           ['dadil', 'PERSONNE TOUCHE À MES FRITES ! T\'ES PRÊT, VIEUX GAMIN ?!'],

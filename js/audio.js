@@ -199,7 +199,7 @@ UT.Audio = (function () {
     taisVoix();
     if (!id) return;
     if (!voix[id]) { if (boucle) voulue = [id, p]; return; }
-    const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g };
+    const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g, t0: t };
     src.buffer = voix[id]; src.playbackRate.value = vite; src.connect(g); g.connect(voixG);
     if (boucle) { src.loop = true; [src.loopStart, src.loopEnd] = boucle; regle(0, 0.8, 0.1); src.start(t); return; } // une chanson : la musique du lieu se tait
     regle(0.3, 0.5, 0.1); // le reste baisse sous la voix, mais on l'entend toujours
@@ -207,6 +207,9 @@ UT.Audio = (function () {
     src.onended = () => { if (voixActive === moi) voixActive = null; };
     src.start(t);
   }
+
+  // où en est la voix, en secondes, telle qu'on l'entend (le jeu de rythme) ; null si le son est coupé
+  function tempsVoix() { return voixActive && ctx.state === 'running' ? ctx.currentTime - voixActive.t0 - (ctx.outputLatency || ctx.baseLatency || 0) : null; }
 
   // plus ou moins fort, sans jamais la couper
   function volVoix(v) { if (voixActive) voixActive.g.gain.setTargetAtTime(v, ctx.currentTime, 0.12); }
@@ -380,5 +383,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();
