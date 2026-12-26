@@ -711,7 +711,7 @@
     if (it.story) return 'excl';
     if (it.price <= 0) return 'commun';
     if (it.cur === 'coins') return 'leg';
-    return it.price >= 700 ? 'epique' : 'rare';
+    return it.price >= 1400 ? 'epique' : 'rare';
   }
   // illustration d'un objet dans sa vignette
   function dessin(kind, it) {
