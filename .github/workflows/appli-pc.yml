@@ -24,4 +24,5 @@ jobs:
       - name: Mettre en téléchargement
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "Appli PC/sortie/Ultimate-Toy-Installation.exe" --latest --title "Ultimate Toy pour Windows" --notes "Télécharge Ultimate-Toy-Installation.exe et ouvre-le. Si Windows affiche « éditeur inconnu » : Informations complémentaires, puis Exécuter quand même. Le jeu se met ensuite à jour tout seul."
+        run: |
+          gh release create "$GITHUB_REF_NAME" "Appli PC/sortie/Ultimate-Toy-Installation.exe" --latest --title "Ultimate Toy pour Windows" --notes "Télécharge Ultimate-Toy-Installation.exe et ouvre-le. Si Windows affiche « éditeur inconnu » : Informations complémentaires, puis Exécuter quand même. Le jeu se met ensuite à jour tout seul."
