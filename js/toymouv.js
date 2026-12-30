@@ -415,7 +415,7 @@
       // bulles de poison qui montent
       if (f.poisonT > 0 && !f.out && !(f.respawnT > 0)) for (let i = 0; i < 4; i++) {
         const ph = (g.frame / 46 + i * 0.27) % 1;
-        puff(ctx, f.x + Math.sin(ph * 5 + i * 2) * 26, f.y - 50 - ph * 95, 9 * Math.min(1, ph * 5, (1 - ph) * 3) * Math.min(1, f.poisonT / 30), i % 2 ? '#c8f500' : '#5ecb12');
+        puff(ctx, f.x + Math.sin(ph * 5 + i * 2) * 26, f.y - 50 - ph * 95, 9 * Math.min(1, ph * 5, (1 - ph) * 3) * Math.min(1, f.poisonT / 30), f.poisonC ? i % 2 ? '#ff7a6a' : '#d8152f' : i % 2 ? '#c8f500' : '#5ecb12');
       }
       if (f.fimbuT > 0 && f.state === 'dizzy' && !f.out && !(f.respawnT > 0)) stars(ctx, f, g);
       if (!(f.paraT > 0) || f.out || f.respawnT > 0) continue;
@@ -977,6 +977,7 @@
   }
   // fin de l'effet, ou vie perdue : il redevient Yac6 (appelé par js/fighter.js et js/game.js)
   UT.finGolem = (f, g) => {
+    if (f.ch.mue) { f.golemT = 0; return f.ch.mue.fin(f, g); } // le dragon de Rayan Toumi (js/nouveaux.js)
     f.golemT = 0; f.cd.nspec = f.cd.dspec = 0; f.formStats = undefined; f.spdMul = undefined; f.sprId = undefined; f.portraitId = undefined;
     if (!g) return;
     g.fx.vfx(f, 'tourbillon', 0, -56, 200, { follow: f, life: 26, mode: 'tourne' }); g.fx.dust(f.x, f.y, 1, 1.4, '#8a5a30'); g.fx.dust(f.x, f.y, -1, 1.4, '#8a5a30'); UT.Audio.play('land');
@@ -1097,7 +1098,7 @@
   function gazCourt(a, v, g) {
     if (v.poisonT === undefined) return;
     if (!(v.poisonT > 0)) g.fx.text('EMPOISONNÉ !', v.x, v.y - 190, '#c8f500');
-    v.poisonT = PETC.poison; v.poisonBy = a;
+    v.poisonT = PETC.poison; v.poisonBy = a; v.poisonC = 0;
   }
   // à chaque image : le poison grignote ses victimes
   function stepPoison(g) {
@@ -1449,7 +1450,7 @@
     if (best) for (const g of best.q[1].S) g.n += best.q[0].S.length; return (D._lig = best ? best.q : [seul]);
   }
   const M = UT.Mouv = {
-    MAX, DEF, CUT_T, lettres: id => coulLettres(id, DEF[id]),
+    MAX, DEF, CUT_T, LETTRES, outils: { H, rnd, clamp, INK, foes, solDe, pop, GAIN_HURT }, lettres: id => coulLettres(id, DEF[id]),
     // un nom en lettres du logo, centré : les lettres tombent une à une (t : images écoulées)
     mot(ctx, txt, pal, W, H, t, pas) {
       const LT = UT.Lettres, T = LT.mesure(txt), u = Math.min(H, W / T.w * 100) / 100, L = [];
@@ -1500,7 +1501,7 @@
       }).catch(e => console.warn('Toy Mouv de ' + sid + ' : poses introuvables', e));
       if (D.forme) UT.Sprites.chargeForme(...D.forme); // le golem de Yac6
       if (UT.Sprites.PLUS[id]) UT.Sprites.chargePlus(id); // poses de son coup chargé
-      poses(id, D.pre, D.px);
+      if (!D.sansPoses) poses(id, D.pre, D.px);
       if (D.form) { poses(D.form.id, D.form.pre, D.form.px); s.pic = new Image(); s.pic.src = UT.FORMS[D.form.id].splash; }
     },
 
@@ -1587,16 +1588,16 @@
     },
     // jauge sous le panneau du joueur
     drawGauge(ctx, f, x, y, w, s, t) {
-      const go = f.golemT > 0, k = go ? f.golemT / GB.dure : f.mouvG / MAX, full = !go && k >= 1, h = 13 * s, // golem : le temps qu'il lui reste
+      const go = f.golemT > 0, k = go ? f.golemT / (f.ch.mue ? f.ch.mue.dure : GB.dure) : f.mouvG / MAX, full = !go && k >= 1, h = 13 * s, // golem : le temps qu'il lui reste
          sl = 5 * s;
       const shape = q => { ctx.beginPath(); ctx.moveTo(x + sl, y); ctx.lineTo(x + sl + (w - sl) * q, y); ctx.lineTo(x + (w - sl) * q, y + h); ctx.lineTo(x, y + h); ctx.closePath(); };
       shape(1); ctx.fillStyle = '#1b2266'; ctx.fill();
-      if (k > 0) { shape(k); ctx.fillStyle = full ? (Math.floor(t / 14) % 2 ? '#fff3b0' : GOLD) : go ? '#8fd42a' : '#ff8a1f'; ctx.fill(); }
+      if (k > 0) { shape(k); ctx.fillStyle = full ? (Math.floor(t / 14) % 2 ? '#fff3b0' : GOLD) : go ? f.ch.mue ? f.ch.mue.col : '#8fd42a' : '#ff8a1f'; ctx.fill(); }
       shape(1); ctx.lineWidth = 3 * s; ctx.strokeStyle = INK; ctx.stroke();
       if (full || go) {
         ctx.textAlign = 'center'; ctx.fillStyle = INK;
         ctx.font = `900 ${11 * s}px "Lilita One", "Arial Black", sans-serif`;
-        ctx.fillText(go ? 'GOLEM' : 'TOY MOUV PRÊT', x + w / 2, y + h / 2 + 0.5 * s);
+        ctx.fillText(go ? f.ch.mue ? f.ch.mue.nom : 'GOLEM' : 'TOY MOUV PRÊT', x + w / 2, y + h / 2 + 0.5 * s);
       }
     },
     // arrêt sur image au lancement : bande de BD, illustration du Toy et nom de l'attaque

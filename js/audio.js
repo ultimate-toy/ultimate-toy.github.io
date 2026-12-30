@@ -23,7 +23,7 @@ UT.Audio = (function () {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyVolumes(); chargeBruits(); chargeVoix(); choisitSortie();
+    applyVolumes(); chargeBruits(); chargeVoix(); cuisine(); choisitSortie();
   }
 
   // Une manette PS4 / PS5 branchée devient la sortie audio de Windows : le jeu paraît muet.
@@ -213,7 +213,7 @@ UT.Audio = (function () {
   const VOIX = ['tkn', 'nasta', 'chanson'], voix = {}; // chanson : l'air que Dadil chante dans l'histoire
   let voixActive = null, voulue = null; // voulue : une boucle demandée avant que son fichier soit arrivé
   function chargeVoix() {
-    for (const id of VOIX) fetch('assets/sons/voix-' + id + '.mp3?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+    for (const id of VOIX) fetch('assets/sons/voix-' + id + (id === 'tige' ? '.m4a' : '.mp3') + '?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
       .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; if (voulue && voulue[0] === id) parle(...voulue); }).catch(() => { });
   }
   function taisVoix() { voulue = null; if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
@@ -241,8 +241,22 @@ UT.Audio = (function () {
   function volVoix(v) { if (voixActive) voixActive.g.gain.setTargetAtTime(v, ctx.currentTime, 0.12); }
 
   function tamise(k, sec) { if (ctx) { musD.gain.cancelScheduledValues(ctx.currentTime); musD.gain.setTargetAtTime(k, ctx.currentTime, sec || 0.2); } } // la musique s'efface (infiltration)
+  // bruits fabriqués par le jeu (js/sons-nouveaux.js) : calculés une fois, au premier démarrage du son
+  const maison = {}; let recette = null;
+  function fabrique(f) { recette = f; if (ctx) cuisine(); }
+  function cuisine() {
+    if (!recette) return; const f = recette; recette = null;
+    // un bruit à la fois, pour ne jamais bloquer l'image
+    const L = f(ctx.sampleRate), suite = () => { const e = L.shift(); if (!e) return; const x = e[1](), b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.getChannelData(0).set(x); (maison[e[0]] = maison[e[0]] || []).push(b); setTimeout(suite, 60); };
+    setTimeout(suite, 300);
+  }
+  function tireMaison(n, vol) {
+    const V = maison[n], t = ctx.currentTime; if (t - (quand[n] || -1) < 0.03) return; quand[n] = t;
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = V[Math.floor(Math.random() * V.length)]; s.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = vol || 1; s.connect(g); g.connect(sfxG); s.start(t);
+  }
   function play(name, p) {
     if (!ctx) return;
+    if (maison[name]) return tireMaison(name, p);
     if (name.startsWith('voix_')) return parle(name.slice(5), p);
     if (name === 'victory' && !p && fanfare()) return;
     if (name === 'victory' && p === 2) return; // fin triste : pas un bruit
@@ -409,5 +423,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { choisitSortie, parManette, get sortieId() { return sortieId; }, get dansManette() { return dansManette; }, CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { fabrique, VOIX, choisitSortie, parManette, get sortieId() { return sortieId; }, get dansManette() { return dansManette; }, CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();

@@ -1223,8 +1223,7 @@
       while (!S.ready || !S.chars[id]) await new Promise(r => setTimeout(r, 200));
       S.fromBaked(k, B);
       const C = S.chars[k], O = S.chars[id]; delete S.chars[k];
-      for (const fr of C.anims.charge) fr.ds = C.scale / O.scale;
-      O.anims.charge = C.anims.charge;
+      for (const a in C.anims) { for (const fr of C.anims[a]) fr.ds = C.scale / O.scale; O.anims[a] = C.anims[a]; }
       const m = UT.App && UT.App.match; if (m) for (const f of m.fighters) if (f.charId === id) S.prepareMouv(id, f.skinId);
     }).catch(e => { delete formes[k]; console.warn('Poses de ' + id + ' indisponibles', e); }));
   };
@@ -1554,13 +1553,15 @@
     const st = f.state, t = f.stateT;
     if (f.poseForce) return f.poseForce; // pose choisie par une cinématique (mode Histoire)
     if (f.rireT > 0 && st === 'dizzy') return ['idle', 0]; // mort de rire (Le Masque Touminesque)
+    if (f.danseT > 0 && st === 'dizzy') { const k = Math.floor((f.danseT + f.slot * 5) / 9) % 4; return k === 0 ? ['jump', 0] : k === 2 ? ['taunt', 1] : ['crouch', 0]; } // forcé à danser (La Tige)
+    if (f.gelT > 0 && st === 'dizzy') return ['hurt', 0]; // gelé sur place (Rayan Toumi)
     if (f.statueT > 0 && st === 'dizzy') return ['idle', 0]; // changé en figurine (Un Tour de Clé)
     // sprId : autre jeu de sprites pour le même Toy (ex. Toyran transformé)
     const sid = f.sprId || f.ch.id;
     // séquence de transformation (Toyran) : 8 images sur toute sa durée
     if (f.transfoT > 0) return ['transfo', Math.min(7, ((UT.TOYRAN_TRANSFO_T - f.transfoT) / 7) | 0)];
     // fin du golem : l'écorce s'en va (transformation jouée à l'envers)
-    if (f.sprId === 'yac6_golem' && f.golemT < 16 && st !== 'attack' && st !== 'down' && st !== 'tumble') return ['transfo', f.golemT > 10 ? 3 : f.golemT > 5 ? 2 : 1];
+    if (f.golemT > 0 && f.sprId && f.golemT < 16 && st !== 'attack' && st !== 'down' && st !== 'tumble') return ['transfo', f.ch.mue ? f.golemT >> 1 : f.golemT > 10 ? 3 : f.golemT > 5 ? 2 : 1];
     if (st === 'attack' && f.move) return moveFrame(f.move, f.moveT, undefined, sid, f);
     // planches V2 : KO = touché, projeté, en vol, choc au sol, étourdi, allongé ; blessé = choc, étoiles, retour
     if (st === 'taunt' && f.emote) { const m = UT.Cosmo.pas(f.emote.id, t); return [m.a, m.i]; } // l'emote équipée

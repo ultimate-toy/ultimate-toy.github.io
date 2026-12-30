@@ -22,7 +22,7 @@
 
   // ---------------- 5. La série ----------------
   // v.serN : coups reçus de suite, v.serA : numéro du Toy qui frappe, v.serF : image du dernier coup
-  const lent = a => (1 / UT.vitCoups(a.ch.stats.vit)) * (a.golemT > 0 ? 1.3 : 1);
+  const lent = a => (1 / UT.vitCoups(a.ch.stats.vit)) * (a.golemT > 0 && !a.ch.mue ? 1.3 : 1);
   UT.Serie = {
     recul: 800, suite: 0.7, // recul minimal du 4e coup ; force des 2e et 3e coups
     compte(a, v, g, proj) {
@@ -109,6 +109,7 @@
         case 'tyzus': return a.comboVictim === v && a.comboT > 0 && a.combo > 0 ? 1 + 0.03 * Math.min(4, a.combo) : 1;
         case 'ngako': return proj ? 1 : 1 + 0.3 * clamp((a.elanP || 0) / COURSE, 0, 1);
         case 'tkn': return a.lastHitBy === v && g.frame - a.lastHitT < 150 ? 1.15 : 1;
+        default: if (a.ch.aide && a.ch.aide.force) return a.ch.aide.force(a, v, h, g, proj);
       }
       return 1;
     },
@@ -122,7 +123,9 @@
         case 'dadil': if (v.mouvG > 0 && v.mouvG < UT.Mouv.MAX) v.mouvG = Math.max(0, v.mouvG - 5); break; // une jauge déjà pleine ne redescend pas
         case 'mtn': if (!h.volee && !h.mouv && !(a.cd.volee > 0) && (a.pouv || 0) < PIG.max) { a.pouv = (a.pouv || 0) + 1; a.cd.volee = PIG.repos; } break;
         case 'ngako': if (!proj) a.elanP = 0; break;
+        default: if (a.ch.aide && a.ch.aide.touche) a.ch.aide.touche(a, v, h, g, proj);
       }
+      if (v.ch.aide && v.ch.aide.subit) v.ch.aide.subit(a, v, h, g, proj);
       // le lait conduit le courant
       if (a.charId === 'elsaho' && v.laitF > g.frame && (proj ? g.projs.some(p => p.type === 'ball' && p.vfxId === 'elsaho' && p.owner === a && Math.abs(p.x - x) < 4) : a.move && /^(lourd|uspec)$/.test(a.move.id))) {
         v.laitF = 0; v.damage = Math.min(Math.max(v.damage, UT.MAX_HP - 1), v.damage + 6); v.hitstop += 10;
@@ -153,6 +156,7 @@
           else if (f.state === 'airdodge' && f.stateT > 16 && f.stateT <= 20) f.intangible = Math.max(f.intangible, 1);
           break;
         case 'yac6': if (f.state === 'guard') f.guardMeter = Math.min(100, f.guardMeter + 0.07); break;
+        default: if (f.ch.aide && f.ch.aide.pas) f.ch.aide.pas(f, g);
       }
     },
     garde: v => v.charId === 'yac6' ? 0.55 : 1, // ce que la garde perd sur un coup
@@ -166,6 +170,7 @@
     },
     // les pigeons qui attendent derrière Unity
     dessous(ctx, f, g) {
+      if (f.ch.aide && f.ch.aide.dessous) f.ch.aide.dessous(ctx, f, g);
       if (f.charId !== 'mtn' || !(f.pouv > 0)) return;
       for (let i = 0; i < Math.min(PIG.max, f.pouv); i++) {
         const [x, y] = perchoir(f, i, g.frame), fr = UT.Sprites.vfx('mtn', Math.floor((g.frame + i * 7) / 6) % 2 ? 0 : 1);
@@ -259,10 +264,11 @@
     bena: ['AU TAPIS !', (a, v, g) => { plus(v, 4); v.vx = 0; if (v.grounded || v.y > g.stage.main.y - 12) { v.y = Math.min(v.y, g.stage.main.y); v.vy = 0; v.setState('down'); } else { v.vy = 1000; v.setState('tumble'); } v.stateT = 0; g.fx.shock(v.x, v.y, a.pal.energy); g.shake(9); }],
     tyzus: ['LAG !', (a, v, g) => { plus(v, 2); v.hitstop += 30; g.fx.vfx(a, 'punch', v.x, v.y - 60, 120, { life: 34 }); }],
     toumi: ['LIGOTÉ !', (a, v) => { plus(v, 2); sonne(v, 44); v.toileT = 42; }],
-    yac6: ['ÇA PUE !', (a, v, g) => { plus(v, 2); v.poisonT = 200; v.poisonBy = a; g.fx.burst(v.x, v.y - 50, '#93e01c', 1.2); g.fx.dit(a, 'C’est Elsaho !', '#d97700'); }],
+    yac6: ['ÇA PUE !', (a, v, g) => { plus(v, 2); v.poisonT = 200; v.poisonBy = a; v.poisonC = 0; g.fx.burst(v.x, v.y - 50, '#93e01c', 1.2); g.fx.dit(a, 'C’est Elsaho !', '#d97700'); }],
     ngako: ['TURBO !', (a, v, g) => { plus(v, 3); a.hasteT = Math.max(a.hasteT, 180); a.elanP = COURSE; g.fx.ring(a.x, a.y - 50, a.pal.energy, 80); }],
     tkn: ['COUPABLE !', (a, v, g) => { plus(v, 4); sonne(v, 30); g.fx.vfx(a, 'marteau', v.x, v.y + 8, 180, { bottom: true, life: 32, flip: a.facing }); g.shake(6); }]
   };
+  Object.assign(P, { EFFET, plus, sonne });
   function marque(a, v, h, g) {
     if (a.marqA === v.id) a.marqN = 0; // celui qui se faisait marquer a rendu un coup
     if (!EFFET[a.charId] || h.volee || h.doux || h.mouv || v.damage >= UT.MAX_HP || v.cd.marq > 0) return;

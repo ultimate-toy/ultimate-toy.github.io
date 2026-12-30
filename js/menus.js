@@ -194,9 +194,9 @@
         const owned = UT.Save.owns('legends', id);
         // « focus » : le cadre de sélection (clavier / manette) se place sur le Toy choisi
         const card = el('div', 'card cs-item' + (id === cur ? ' sel focus' : '') + (owned ? '' : ' locked'));
-        card.dataset.ok = owned ? (o.btnLabel || 'Combattre').replace(/ !$/, '') : 'Débloquer'; // A / ✕ sur la liste = ce bouton
+        card.dataset.ok = owned ? (o.btnLabel || 'Combattre').replace(/ !$/, '') : UT.Save.bientot(id) ? 'Bientôt' : 'Débloquer'; // A / ✕ sur la liste = ce bouton
         card.appendChild(UT.Assets.portraitCanvas(id, 60));
-        const tx = el('div', '', `<h3>${c.name}</h3><p>${owned ? c.title : '🔒 ' + UT.Save.toyPrice(id) + ' or'}</p>`);
+        const tx = el('div', '', `<h3>${c.name}</h3><p>${owned ? c.title : '🔒 ' + prixToy(id)}</p>`);
         card.appendChild(tx);
         on(card, () => { cur = id; UT.Audio.play('select'); renderList(); renderDetail(); });
         list.appendChild(card);
@@ -237,7 +237,8 @@
         });
         go.dataset.launch = '1'; // Start (manette) appuie dessus de partout
         info.appendChild(go);
-      } else {
+      } else if (UT.Save.bientot(cur)) info.appendChild(el('div', 'notice', 'Ce Toy arrive bientôt.'));
+      else {
         const L = UT.Catalog.legends[cur], price = UT.Save.toyPrice(cur);
         const buy = on(el('button', 'btn huge', `Débloquer ${price} ${L.cur === 'coins' ? 'Toy Coins' : 'or'}`), () => {
           buyItem('legends', cur, price, L.cur, c.name, () => { sc.refresh(); renderList(); renderDetail(); });
@@ -261,22 +262,21 @@
     Menu.nav.full = true; // manette : ↑ ↓ change de Toy, A lance le combat
   }
 
+  // « 4000 or », « 300 Toy Coins » ou « Bientôt »
+  const prixToy = id => { const p = UT.Save.toyPrice(id); return p < 0 ? 'Bientôt' : p + (UT.Catalog.legends[id].cur === 'coins' ? ' Toy Coins' : ' or'); };
   function buyItem(kind, id, price, cur, name, done) {
     if (UT.Save.owns(kind, id)) { done && done(); return; }
     const curName = cur === 'coins' ? 'Toy Coins' : 'or';
-    // Toys : le prix dépend du nombre de Toys déjà possédés (recalculé au moment d'acheter)
-    let after = '';
     if (kind === 'legends') {
       price = UT.Save.toyPrice(id);
       if (price < 0) return;
-      after = `<br><small>Ensuite, le prochain Toy coûtera ${price + UT.Save.TOY_PRICE_STEP} or.</small>`;
     }
     if (!UT.Save.canAfford(price, cur)) {
       modal('Pas assez !', `Il te faut <b>${price} ${curName}</b> pour <b>${name}</b>.<br>Joue des combats, fais tes missions et récupère tes récompenses quotidiennes.`);
       UT.Audio.play('back');
       return;
     }
-    modal('Acheter ?', `<b>${name}</b><br>pour <b>${price} ${curName}</b>${after}`, [
+    modal('Acheter ?', `<b>${name}</b><br>pour <b>${price} ${curName}</b>`, [
       { label: 'Annuler', cls: 'ghost' },
       { label: 'Acheter', fn: () => { if (UT.Save.buy(kind, id, price, cur)) { UT.Audio.play('coin'); toast('✔ ' + name + ' débloqué !'); done && done(); } } }
     ]);
@@ -669,9 +669,10 @@
     UT.App.menuBg.mode = 'dim';
     const sc = screen('Choisis ton Toy offert', null);
     sc.c.appendChild(el('div', 'notice starter-note', `Bienvenue dans <b>Ultimate Toy</b> ! Choisis <b>un Toy offert</b> pour commencer.<br>
-      <small>Les autres s'achètent avec l'or gagné en combat : ${UT.Save.TOY_PRICE_BASE} or le premier, puis un peu plus cher à chaque Toy que tu possèdes.</small>`));
+      <small>Les autres s'achètent avec l'or gagné en combat : ${UT.Save.TOY_PRICE} or chacun.</small>`));
     const g = el('div', 'grid starter-grid');
     for (const id of UT.CHAR_ORDER) {
+      if (UT.Catalog.legends[id].bientot) continue;
       const c = UT.CHARS[id];
       const card = el('div', 'card');
       const cv = UT.Assets.portraitCanvas(id, 120);
@@ -724,7 +725,7 @@
     Previews.add(cv, { cos: kind, id: it.id, char: moi, skin: UT.Save.skinFor(moi).id });
     return cv;
   }
-  const prixHTML = (kind, it) => UT.Save.owns(kind, it.id) ? it.story ? '✔ Reçue' : '✔ Possédé' : it.story ? 'Mode Histoire' : `${curIco(it.cur)}${it.price}`;
+  const prixHTML = (kind, it) => UT.Save.owns(kind, it.id) ? it.story ? '✔ Reçue' : '✔ Possédé' : it.story ? 'Mode Histoire' : kind === 'legends' && it.price < 0 ? 'Bientôt' : `${curIco(it.cur)}${it.price}`;
   function vignette(kind, id, fn, cls) {
     const it = objet(kind, id), own = UT.Save.owns(kind, id), r = rarete(kind, it);
     const b = el('button', 'sh-tile r-' + r + (own ? ' own' : '') + (cls ? ' ' + cls : ''));
@@ -911,6 +912,7 @@
       pied.appendChild(el('span', 'lk-ok', it.story ? '✔ Reçue<small>Pas encore jouable, elle arrive bientôt</small>' : '✔ Possédé'));
       if (!it.story && UT.Save.owns('legends', char)) pied.appendChild(on(el('button', 'btn', kind === 'legends' ? 'Voir au casier' : 'Équiper'), casier));
     } else if (it.story) pied.appendChild(on(el('button', 'btn', 'À gagner dans l\'Histoire'), () => { UT.Audio.play('select'); UT.Story.map(); }));
+    else if (kind === 'legends' && it.price < 0) pied.appendChild(el('span', 'lk-ok', 'Bientôt<small>Ce Toy n\'est pas encore en vente</small>'));
     else pied.appendChild(on(el('button', 'btn achat', `Acheter ${curIco(it.cur)} ${it.price}`), () => buyItem(kind, id, it.price, it.cur, it.name, () => showItem(kind, id, tab))));
     box.appendChild(pied); w.appendChild(box); sc.c.appendChild(w);
     if (UT.App.inputMode === 'pad' || UT.App.inputMode === 'kb') { const b = pied.querySelector('button'); if (b) UT.App.setFocusEl(b); }
@@ -951,7 +953,7 @@
       card.appendChild(cv);
       card.appendChild(el('h3', '', c.name));
       card.appendChild(el('p', '', c.title));
-      card.appendChild(el('span', 'tag' + (owned ? ' ok' : ''), owned ? 'Débloqué' : '🔒 ' + UT.Save.toyPrice(id)));
+      card.appendChild(el('span', 'tag' + (owned ? ' ok' : ''), owned ? 'Débloqué' : '🔒 ' + prixToy(id)));
       on(card, () => { UT.Audio.play('select'); showLegend(id); });
       g.appendChild(card);
     }
@@ -983,9 +985,9 @@
       launch({ mode: 'ffa', stocks: 99, time: 0, stage: UT.STAGES[S().lastTrainStage] ? S().lastTrainStage : 'jade', training: true, kind: 'training',
         players: [humanPlayer(id, UT.Save.skinFor(id).id), { kind: 'dummy', char: 'elsaho', skin: 'elsaho_nuit', name: 'Mannequin', team: 1 }] });
     }));
-    else {
+    else if (!UT.Save.bientot(id)) {
       const L = UT.Catalog.legends[id], price = UT.Save.toyPrice(id);
-      info.appendChild(on(el('button', 'btn', `Débloquer — ${price} or`), () => buyItem('legends', id, price, L.cur, c.name, () => showLegend(id))));
+      info.appendChild(on(el('button', 'btn', `Débloquer — ${prixToy(id)}`), () => buyItem('legends', id, price, L.cur, c.name, () => showLegend(id))));
     }
     left.appendChild(info);
     wrap.appendChild(left);

@@ -1043,25 +1043,27 @@
   UT.atkMul = s => 0.6 + 0.4 * s / 80;        // 80 → ×1 ; 110 → ×1.15 ; 60 → ×0.9
   UT.defMul = s => 1 / (0.6 + 0.4 * s / 80);  // 80 → ×1 ; 100 → ×0.91 dégâts reçus ; 60 → ×1.11
   UT.hpFromStat = s => Math.round(HP_BASE * (0.4 + 0.6 * s / 80)); // 65 → 133 PV ; 100 → 173 PV
-  for (const id in CHARS) {
-    const c = CHARS[id], st = STATS[id] || { pv: 80, vit: 80, atk: 80, def: 80, atkSpe: 80, defSpe: 80 };
+  const chiffre = (c, S) => {
+    const st = S || { pv: 80, vit: 80, atk: 80, def: 80, atkSpe: 80, defSpe: 80 };
     c.stats = st;
     c.maxHp = UT.hpFromStat(st.pv);
     c.runSpeed = Math.round(400 + 2.2 * st.vit);
     c.airSpeed = Math.round(c.runSpeed * 0.84);
     c.dmgMul = 1; // la force vient maintenant des stats Attaque / Attaque Spé (appliquées à l'impact)
-  }
+  };
+  for (const id in CHARS) chiffre(CHARS[id], STATS[id]);
 
   // Construit la liste complète des attaques de chaque Toy
-  for (const id in CHARS) {
-    const c = CHARS[id];
+  const attaques = c => {
     const moves = normals(c);
     for (const k in moves) { moves[k].id = k; scaleMove(moves[k], c); }
     const sp = c.special();
     for (const k in sp) { sp[k].id = k; sp[k].hits = sp[k].hits || []; moves[k] = sp[k]; }
     for (const d of ['F', 'B', 'U', 'D']) { const m = throwMove(d); m.id = 'throw' + d; moves['throw' + d] = m; }
     c.moves = moves;
-  }
+  };
+  for (const id in CHARS) attaques(CHARS[id]);
+  UT.monteToy = (c, st) => { chiffre(c, st); attaques(c); return c; }; // un Toy ajouté par un autre fichier (js/nouveaux.js)
 
   UT.POSES = POSES;
   UT.POSE_KEYS = POSE_KEYS;

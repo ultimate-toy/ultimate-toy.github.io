@@ -674,7 +674,7 @@
         pk.title = UT.CHARS[id].name;
         pk.appendChild(UT.Assets.portraitCanvas(id, 62));
         on(pk, () => {
-          if (!own) { M().toast('🔒 Débloque ' + UT.CHARS[id].name + ' dans le Toy Store'); return; }
+          if (!own) { M().toast(UT.Save.bientot(id) ? '🔒 ' + UT.CHARS[id].name + ' arrive bientôt' : '🔒 Débloque ' + UT.CHARS[id].name + ' dans le Toy Store'); return; }
           if (isOnline && st.slots[0].ready) { M().toast('Annule « Prêt » pour changer de Toy'); return; }
           st.slots[0].c = id; st.slots[0].skin = UT.Save.skinFor(id).id;
           S().lastChar = id; UT.Save.save();

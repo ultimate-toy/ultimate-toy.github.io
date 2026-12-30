@@ -665,13 +665,13 @@
         d.stats.falls += me.stats.falls;
         d.stats.damage += me.stats.dmgDealt;
         const mul = cfg.rewardMul || 1;
-        reward = { gold: Math.round((40 + me.stats.kos * 20 + (won ? 100 : 0) + (res.ranking.length - me.place) * 10) * mul), coins: 0, xp: 50 + me.stats.kos * 10 + (won ? 100 : 0) };
+        reward = { gold: Math.round((30 + me.stats.kos * 15 + (won ? 80 : 0) + (res.ranking.length - me.place) * 10) * mul), coins: 0, xp: 50 + me.stats.kos * 10 + (won ? 100 : 0) };
         if (cfg.kind === 'story') reward = UT.Story.reward(won, cfg);
         if (cfg.kind === 'tournament') {
           UT.Menu.tourAdvance(won);
           const T = this.tour;
-          if (T.done && !T.lost) { reward.gold += 1000; reward.coins += 100; d.stats.tournaments++; }
-          else if (T.done && T.lost) reward.gold += 100 * T.round;
+          if (T.done && !T.lost) { reward.gold += 600; reward.coins += 100; d.stats.tournaments++; }
+          else if (T.done && T.lost) reward.gold += 60 * T.round;
         }
         d.gold += reward.gold; d.coins += reward.coins;
         reward.levelUp = UT.Save.addXp(reward.xp);

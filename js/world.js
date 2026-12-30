@@ -670,6 +670,7 @@
     elsaho: '#1173cf', nasta: '#4b3bd1', banane: '#9a1fe0', dadil: '#b07a00', branlyx: '#d63a86', mtn: '#9e1230', yohan: '#1c3fa8',
     bena: '#7a4a1e', tyzus: '#0a8f9e', toumi: '#e0182a', yac6: '#d97700', ngako: '#12924a', tkn: '#d1440c', toyran: '#12857a', amir: '#1c2a55'
   };
+  UT.VOIX = VOIX;
   const VFX = {
     // 0 éclair, 1 étoile d'impact, 2 boule de feu, 3 ballon, 4 fenêtre de code, 5 trait bleu
     elsaho: { punch: 1, arc: 5, burst: 1, shock: 4, rise: 0,
@@ -918,6 +919,7 @@
 
     // ce qui se dessine derrière les Toys
     drawFond(ctx) {
+      const X = UT.DESSIN && UT.DESSIN[this.type]; if (X && X.fond) return X.fond(ctx, this);
       if (this.type === 'mouv' && this.wave === 9) { UT.Duo.dessineProj(ctx, this); return; } // attaque en duo : les ennemis emportés restent visibles devant
       const V = this.type === 'racines' && VFX[this.vfxId] && VFX[this.vfxId].proj.racines, vf = V && UT.Sprites.vfx(this.vfxId, V[0]);
       if (vf) this.dessineRacines(ctx, vf, this.r * V[1], true);
@@ -925,6 +927,7 @@
 
     draw(ctx, t) {
       if (this.type === 'zone') return; // dessiné par ses effets
+      const X = UT.DESSIN && UT.DESSIN[this.type]; if (X) { if (X.devant) X.devant(ctx, this); return; } // projectiles des nouveaux Toys (js/nouveaux.js)
       if (this.type === 'mouv' && UT.Mouv.drawProj(ctx, this)) return;
       // effet de la planche fx du Toy (boule de feu, chien, manette…)
       const V = VFX[this.vfxId] && VFX[this.vfxId].proj && VFX[this.vfxId].proj[this.type];

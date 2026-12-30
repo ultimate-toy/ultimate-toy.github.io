@@ -20,6 +20,7 @@
     constructor(cfg) {
       this.cfg = cfg;
       this.stage = UT.STAGES[cfg.stage] || UT.STAGES.jade;
+      for (let i = this.stage.platforms.length; i--;) if (this.stage.platforms[i].tronc) this.stage.platforms.splice(i, 1); // troncs de Yac6 Senju laissés par le combat d'avant
       this.teams = cfg.mode === 'teams';
       this.training = !!cfg.training;
       this.mods = { grav: 1, dmg: 1, kb: 1, speed: 1, jump: 1 };
@@ -117,7 +118,7 @@
       const dmg = h.dmg * (serie === 2 || serie === 3 ? UT.Serie.suite : 1) * pouv * this.mods.dmg * (sa ? UT.atkMul(spe ? sa.atkSpe : sa.atk) : 1) * (sv ? UT.defMul(spe ? sv.defSpe : sv.def) : 1) * (a ? UT.eq(a.charId, 0) : 1) / UT.eq(v.charId, 1);
       const wasStun = v.state === 'hitstun' || v.state === 'tumble' || v.state === 'down';
       v.damage = Math.min(h.doux ? Math.max(v.damage, UT.MAX_HP - 1) : UT.MAX_HP, v.damage + dmg * UT.MAX_HP / UT.maxHpOf(v));
-      let launch = h.fixed ? h.kb : (h.kb + h.kg * v.damage * 1.5) * (100 / v.ch.weight) * this.mods.kb * (v.golemT > 0 ? 0.8 : 1);
+      let launch = h.fixed ? h.kb : (h.kb + h.kg * v.damage * 1.5) * (100 / v.ch.weight) * this.mods.kb * (v.golemT > 0 && !v.ch.mue ? 0.8 : 1);
       if (serie === 4) launch = Math.max(launch * 1.1, UT.Serie.recul);
       const tenu = serie > 0 && serie < 4 && v.damage < UT.MAX_HP; // le coup qui met K.O. garde toute sa force
       if (tenu) launch = 160;
@@ -497,6 +498,7 @@
       for (const f of order) this.drawFighter(ctx, f, t);
       for (const p of this.projs) p.draw(ctx, t);
       UT.Mouv.drawFront(ctx, this);
+      if (UT.Nouveaux) UT.Nouveaux.devant(ctx, this);
       UT.Duo.dessine(ctx, this, 'devant');
       UT.Arenes.devant(ctx, this);
       if (this.cfg.dessus) this.cfg.dessus(ctx);
@@ -606,7 +608,8 @@
         if (idleC) SP.drawBlend(ctx, sid, baseFr, SP.get(sid, 'idle', idleC.b), idleC.k, so);
         else SP.draw(ctx, sid, fr, so);
         if (em) UT.Cosmo.devant(ctx, f);
-        if (f.golemT > 0 && !f.sprId) SP.draw(ctx, sid, fr, Object.assign({}, so, { tint: '#8a4f22', alpha: alpha * 0.62 })); // golem de bois dont les images ne sont pas encore chargées
+        if (f.golemT > 0 && !f.sprId && !f.ch.mue) SP.draw(ctx, sid, fr, Object.assign({}, so, { tint: '#8a4f22', alpha: alpha * 0.62 })); // golem de bois dont les images ne sont pas encore chargées
+        if (f.gelT > 0 || f.froidT > 0) SP.draw(ctx, sid, fr, Object.assign({}, so, { tint: '#8fdcff', alpha: alpha * (f.gelT > 0 ? 0.62 : 0.3 * Math.min(1, f.froidT / 20)) })); // refroidi ou gelé
         if (f.statueT > 0) SP.draw(ctx, sid, fr, Object.assign({}, so, { tint: '#d9a233', alpha: alpha * 0.55 })); // figurine dorée
         // poussière de course
         if (st === 'run' && f.grounded && Math.abs(f.vx) > 300 && f._dustF !== this.frame && this.frame % 9 === 0) {
@@ -637,7 +640,7 @@
       }
       if (this.cfg.scene || (f.state === 'taunt' && f.stateT > 4)) return; // emote, couloir ou cinématique : pas d'étiquette
       // indicateur joueur
-      const iy = f.y - f.ch.h - 40 + (f.state === 'crouch' ? 25 : 0) - (f.state === 'attack' && f.move && f.move.hausse ? f.move.hausse(f) * 0.8 : 0);
+      const iy = f.y - f.ch.h - 40 + (f.state === 'crouch' ? 25 : 0) - (f.state === 'attack' && f.move && f.move.hausse ? f.move.hausse(f) * 0.8 : 0) - (f.state === 'attack' && f.move && f.move.haut ? f.move.haut(f) : 0);
       ctx.fillStyle = f.pcolor; ctx.strokeStyle = UT.Draw.OUT; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(f.x - 10, iy - 12); ctx.lineTo(f.x + 10, iy - 12); ctx.lineTo(f.x, iy); ctx.closePath(); ctx.fill(); ctx.stroke();
       UT.Draw.texte(ctx, f.label, f.x, iy - 18, 18, f.pcolor, { trait: 5, net: 36, pour: 18, bas: true });

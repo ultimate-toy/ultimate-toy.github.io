@@ -43,6 +43,8 @@
     return Math.abs(dx) < R.r + p.r && Math.abs(p.y - v.centerY) < 84 + p.r && dx * p.vx <= 0;
   };
 
+  UT.Tech = { lance, coup, vivant, pose, libre, teleporte, clamp }; // pour js/nouveaux.js
+
   // ---------------- Les Toys ----------------
   const T = {
     // Elsaho, le développeur : le ballon rebondit partout, et son écran de code lui sert de porte
@@ -589,11 +591,12 @@
       case 'dadil': if (!pret(me, 'nspec') || ax < 150 || ay > 90 || r > 0.012 * k) return null; me.petT = ax > 300 && Math.random() < 0.75 ? 70 : Math.random() * 14; return 'nspec';
       case 'banane': if (!pret(me, 'sspec') || !me.grounded || ax < 150 || ay > 60 || r > 0.012 * k) return null; me.petT = ax > 280 ? 24 + Math.random() * 40 : Math.random() * 24; return 'sspec';
       case 'branlyx': return pret(me, 'nspec') && !vivant(me.chien) && ax > 150 && r < 0.03 * k ? 'nspec' : null;
+      default: return me.ch.bot ? me.ch.bot(me, t, g, { ax, ay, dy, r, k, pret: q => pret(me, q) }) : null;
     }
     return null;
   };
   // face à un coup, le contre du Toy (ou null)
-  UT.contreBot = me => me.golemT > 0 ? null : ({ banane: 'dspec', yohan: 'dspec', yac6: 'dspec', tkn: 'nspec' })[me.charId] || null;
+  UT.contreBot = me => me.golemT > 0 ? null : ({ banane: 'dspec', yohan: 'dspec', yac6: 'dspec', tkn: 'nspec' })[me.charId] || me.ch.contre || null;
   // face à un projectile, l'attaque qui le renvoie (ou null)
   UT.renvoiBot = me => me.charId === 'bena' && pret(me, 'nspec') || me.charId === 'tkn' && pret(me, 'nspec') ? 'nspec' : me.charId === 'yac6' ? 'sspec' : null;
 })();

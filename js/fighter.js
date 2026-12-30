@@ -75,6 +75,7 @@
       this.holdR = 0; // rotation quand il est tenu (Aky Lutteur)
       this.poisonT = 0; // empoisonné (Pet Chargé de Yac6)
       this.hasteT = 0; // course plus rapide (Sprint Final)
+      this.gelT = 0; this.froidT = 0; this.danseT = 0; this.forceT = 0; this.parfT = 0; this.poisonC = 0; // gelé, refroidi, forcé à danser, plus fort, parfumé, couleur du poison (js/nouveaux.js)
       this.golemT = 0; // changé en golem (Le Golem de Bois) : images restantes
       this.statueT = 0; // changé en figurine (Un Tour de Clé)
       this.rireT = 0; this.toileT = 0; // mort de rire, puis ligoté (Le Masque Touminesque)
@@ -157,6 +158,11 @@
       if (this.poisonT > 0) this.poisonT--;
       if (this.hasteT > 0) this.hasteT--;
       if (this.golemT > 0 && !(this.state === 'attack' && this.move && this.move.id === 'mouv') && --this.golemT === 0) UT.finGolem(this, g);
+      if (this.gelT > 0 && (--this.gelT, this.state !== 'dizzy')) this.gelT = 0;
+      if (this.danseT > 0 && (--this.danseT, this.state !== 'dizzy')) this.danseT = 0;
+      if (this.froidT > 0) this.froidT--;
+      if (this.forceT > 0) this.forceT--;
+      if (this.parfT > 0) this.parfT--;
       if (this.rireT > 0 && (--this.rireT, this.state !== 'dizzy')) this.rireT = 0;
       if (this.toileT > 0 && (--this.toileT, this.state !== 'dizzy')) this.toileT = 0;
       if (this.statueT > 0 && (--this.statueT, this.state !== 'dizzy')) this.statueT = 0;
@@ -167,7 +173,7 @@
       if (--this.blinkT < 0) this.blinkT = 150 + Math.random() * 150;
 
       this.noGrav = false;
-      if (this.statueT > 0 || this.rireT > 0 || this.toileT > 0) { this.vx = this.pousT > 0 ? approach(this.vx, 0, 2500 * DT) : 0; this.vy = 0; this.noGrav = true; } // une figurine reste où elle est
+      if (this.statueT > 0 || this.gelT > 0 || this.danseT > 0 || this.rireT > 0 || this.toileT > 0) { this.vx = this.pousT > 0 ? approach(this.vx, 0, 2500 * DT) : 0; this.vy = 0; this.noGrav = true; } // une figurine reste où elle est
       if (this.floatT > 0) {
         this.floatT--;
         const anyIn = this.dirX() || this.pr.jump || this.pr.attack || this.pr.special || this.pr.down || this.buf.tap;
@@ -280,7 +286,7 @@
       if (b.attack > 0) return this.startAirAttack(g);
       if ((b.dodge > 0 || this.buf.dodgeGuard > 0) && this.airDodgeOK) return this.startAirDodge(g);
       // contrôle en l'air
-      if (dx) this.vx = approach(this.vx, dx * ch.airSpeed * g.mods.speed * (this.golemT > 0 ? 0.8 : this.spdMul || 1) * (this.slowT > 0 ? 0.55 : this.lourdT > 0 ? 0.7 : this.paraT > 0 ? 0.7 : 1), 3600 * DT);
+      if (dx) this.vx = approach(this.vx, dx * ch.airSpeed * g.mods.speed * (this.golemT > 0 && !this.ch.mue ? 0.8 : this.spdMul || 1) * (this.slowT > 0 ? 0.55 : this.lourdT > 0 ? 0.7 : this.paraT > 0 ? 0.7 : 1), 3600 * DT);
       else this.vx = approach(this.vx, 0, 600 * DT);
       // saut variable (relâcher = saut plus court)
       if (!this.jumpHeld() && this.vy < 0 && this.airT < 14 && !this.cutJump && this.jumpedFromGround) {
@@ -400,7 +406,7 @@
     attackLogic(g) {
       if (UT.enchaine(this, g) || UT.armeLourd(this, g)) return;
       const m = this.move, n = m && m.kf ? m.kf.length : 0;
-      const lourd = this.golemT > 0 && m.id !== 'mouv'; // en golem, tous ses coups sont plus lents, pas seulement ses spéciales
+      const lourd = this.golemT > 0 && !this.ch.mue && m.id !== 'mouv'; // en golem, tous ses coups sont plus lents, pas seulement ses spéciales
       if (n >= 3 && (lourd || /spec$/.test(m.id))) {
         const f = this.moveT, go = m.kf[1][0], back = m.kf[n - 2][0];
         const slow = f > 0 && (f < go - 1 || f >= back), fast = f + 2 < go || f >= back;
@@ -674,7 +680,7 @@
       this.invuln = 150; this.floatT = 120;
       this.jumpsLeft = this.ch.airJumps;
       this.usedUpB = false; this.usedSideB = false; this.airDodgeOK = true;
-      this.guardMeter = 100; this.bugT = 0; this.slowT = 0; this.lourdT = 0; this.paraT = 0; this.charmT = 0; this.fimbuT = 0; this.blindT = 0; this.chapT = 0; this.glisseT = 0; this.holdR = 0; this.poisonT = 0; this.hasteT = 0; this.statueT = 0; this.rireT = 0; this.toileT = 0;
+      this.guardMeter = 100; this.bugT = 0; this.gelT = this.froidT = this.danseT = this.forceT = this.parfT = 0; this.slowT = 0; this.lourdT = 0; this.paraT = 0; this.charmT = 0; this.fimbuT = 0; this.blindT = 0; this.chapT = 0; this.glisseT = 0; this.holdR = 0; this.poisonT = 0; this.hasteT = 0; this.statueT = 0; this.rireT = 0; this.toileT = 0;
       this.grabbed = null; this.grabbedBy = null;
       g.fx.ring(this.x, this.y - 50, this.pcolor, 80);
     }
