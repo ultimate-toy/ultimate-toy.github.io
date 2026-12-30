@@ -523,7 +523,7 @@
     const T = UT.App.tour;
     if (!T) {
       const sc = screen('Tournoi', showMain);
-      sc.c.appendChild(el('div', 'notice', '🏆 <b>Tournoi à 8 joueurs</b> — 3 rounds en 1v1 (2 vies) : quarts, demies, finale. Les adversaires sont de plus en plus forts.<br>Récompense du champion : <b>1000 or + 100 Toy Coins</b>.'));
+      sc.c.appendChild(el('div', 'notice', '🏆 <b>Tournoi à 8 joueurs</b> — 3 rounds en 1v1 (2 vies) : quarts, demies, finale. Les adversaires sont de plus en plus forts.<br>Récompense du champion : <b>600 or + 100 Toy Coins</b>.'));
       sc.c.appendChild(on(el('button', 'btn huge', 'Entrer dans le tournoi'), () => {
         charSelect({
           title: 'Tournoi — Choisis ton Toy', onBack: showTournament, btnLabel: 'Valider',
@@ -1546,7 +1546,7 @@
     const keys = el('div', 'pz-keys hidden');
     add('Commandes', 'p_keys', () => { keys.innerHTML = commandes(); keys.classList.toggle('hidden'); });
     list.appendChild(keys);
-    add(cfg.net ? (cfg.net === 'host' ? 'Quitter (ferme le salon)' : 'Quitter le salon') : cfg.scene ? 'Retour à la carte' : 'Quitter le combat', 'p_quit', b => {
+    add(cfg.spec ? 'Arrêter de regarder' : cfg.tour ? 'Quitter le tournoi' : cfg.net ? (cfg.net === 'host' ? 'Quitter (ferme le salon)' : 'Quitter le salon') : cfg.scene ? 'Retour à la carte' : 'Quitter le combat', 'p_quit', b => {
       if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.querySelector('span').textContent = 'Sûr ? Appuie encore'; return; }
       UT.App.quitMatch();
     }, 'quit');
@@ -1597,7 +1597,7 @@
     s.style.setProperty('--p0', podium.colors[0]);
     s.style.setProperty('--p1', podium.colors[1]);
     let title;
-    if (cfg.mode === 'teams') title = (res.winnerTeam === 0 ? 'Équipe Rouge' : 'Équipe Bleue') + ' gagne !';
+    if (cfg.mode === 'teams') title = 'Équipe ' + (UT.TEAMS[res.winnerTeam] || 'Bleue') + ' gagne !';
     else if (me && cfg.players.filter(p => p.kind === 'human').length === 1) title = won ? 'Victoire !' : 'Défaite…';
     else title = esc(res.winners[0].name) + ' gagne !';
     const top = el('div', 'topbar');
@@ -1611,7 +1611,7 @@
     pod.appendChild(cv);
     wrap.appendChild(pod);
     const podState = { t: 0 };
-    const winners = res.winners.slice(0, 2);
+    const winners = (res.winners.includes(me) ? [me, ...res.winners.filter(f => f !== me)] : res.winners).slice(0, 2);
     UT.App.podiumDraw = () => {
       if (!cv.isConnected) { UT.App.podiumDraw = null; return; }
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1646,12 +1646,14 @@
         <div class="cur"><span class="ico-gold"></span>+${reward.gold}</div>
         ${reward.coins ? `<div class="cur"><span class="ico-coin"></span>+${reward.coins}</div>` : ''}
         <div class="cur">+${reward.xp} XP</div>
-        ${reward.levelUp ? `<div class="cur" style="color:var(--gold)">NIVEAU ${UT.Save.level()} ! +${200 * reward.levelUp} or</div>` : ''}
+        ${reward.levelUp ? `<div class="cur" style="color:var(--gold)">NIVEAU ${UT.Save.level()} ! +${150 * reward.levelUp} or</div>` : ''}
       </div>`));
     }
     const foot = el('div', 'footer');
     if (cfg.kind === 'tournament') {
       foot.appendChild(on(el('button', 'btn huge', 'Continuer'), () => showTournament()));
+    } else if (cfg.tour) {
+      foot.appendChild(on(el('button', 'btn huge', 'Voir le tableau'), () => cfg.back()));
     } else {
       foot.appendChild(on(el('button', 'btn ghost', 'Menu'), () => cfg.back ? cfg.back() : showMain()));
       foot.appendChild(on(el('button', 'btn huge', 'Rejouer'), () => UT.App.restart()));

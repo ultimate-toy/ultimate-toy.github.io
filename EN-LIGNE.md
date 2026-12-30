@@ -3,7 +3,10 @@
 ## Comment ça marche
 
 - Un joueur **crée un salon** : il reçoit un code de 4 caractères (ex. `G89P`).
-- Ses amis choisissent **Rejoindre** et tapent ce code. Un salon accueille jusqu'à 4 joueurs.
+- Ses amis choisissent **Rejoindre** et tapent ce code. Un salon accueille jusqu'à 4 joueurs, 8 en **Mêlée générale** et 32 en **Tournoi**.
+- **Mêlée générale** : grande arène, chacun pour soi ou 2 à 4 équipes. L'hôte touche le nom de l'équipe d'un joueur pour changer son camp. L'hôte règle chaque bot : camp, difficulté, ou « Aucun » pour l'enlever.
+- **Gains** : 100 % entre vrais joueurs, jusqu'à 30 % si tous les autres sont des bots. Le salon affiche le pourcentage.
+- **Tournoi** : tableau de 8, 16 ou 32 places (16es de finale au maximum), complété par des bots. Tous les duels d'un tour se jouent en même temps. Les éliminés regardent les combats en direct. Si l'hôte part, le tournoi continue.
 - Celui qui a créé le salon est l'**hôte** :
   - il choisit les règles et l'arène ;
   - il lance le combat ;

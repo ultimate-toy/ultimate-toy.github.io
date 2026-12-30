@@ -30,6 +30,7 @@
     return {
       char, skin: UT.Catalog.skins.some(s => s.id === p.skin && s.char === char) ? p.skin : char + '_base',
       name: UT.Save.cleanName(p.name) || 'Joueur', emote: connu('emotes', p.emote), ko: connu('koEffects', p.ko), lvl: Math.round(nb(p.lvl, 1, 999, 1)),
+      bot: p.bot === true,
       or: p.or === true // pseudo brillant : c'est le serveur qui le dit, après avoir vérifié le compte
     };
   }
@@ -40,21 +41,41 @@
     const [stage, k] = String(s || '').split('__'), m = k && UT.Audio.CHOIX.find(c => court(c[0]) === k);
     return { stage, musique: m ? m[0] : 'random' };
   };
-  const reglesSaines = c => ({ mode: c.mode === 'teams' ? 'teams' : 'ffa', stocks: Math.round(nb(c.stocks, 1, 5, 3)), time: TEMPS.includes(c.time) ? c.time : 0 });
+  // modes d'un salon : nom et nombre de joueurs
+  const MODES = { ffa: ['Chacun pour soi', 4], teams: ['Équipes (2v2)', 4], melee: ['Mêlée générale', 8], tournoi: ['Tournoi', 32] };
+  const NIVEAUX = ['Aucun', 'Facile', 'Moyen', 'Difficile', 'Expert', 'Légende'];
+  // prime du champion : réduite selon la part de bots au départ du tournoi
+  const primeDe = T => { const k = UT.Melee.part(T.bots, T.slots.length); return [Math.round(600 * k), Math.round(100 * k)]; };
+  const reglesSaines = c => ({ mode: a(MODES, c.mode) ? c.mode : 'ffa', stocks: Math.round(nb(c.stocks, 1, 5, 3)), time: TEMPS.includes(c.time) ? c.time : 0 });
   function salonSain(m) {
     const c = m.cfg && typeof m.cfg === 'object' ? m.cfg : {}, q = separe(c.stage);
     return {
       code: String(m.code || '').replace(/[^A-Z0-9]/g, '').slice(0, 4), host: m.host | 0, playing: !!m.playing,
-      cfg: Object.assign(reglesSaines(c), { exp: !!c.exp, stage: UT.STAGE_ORDER.includes(q.stage) ? q.stage : 'random', musique: q.musique }),
-      players: (Array.isArray(m.players) ? m.players : []).slice(0, 4).map(p => Object.assign(joueurSain(p), { id: p && p.id | 0 }))
+      cfg: Object.assign(reglesSaines(c), { exp: !!c.exp, bots: Array.from({ length: 8 }, (_, i) => { const b = Array.isArray(c.bots) && Array.isArray(c.bots[i]) ? c.bots[i] : []; return [Math.round(nb(b[0], 0, 5, 3)), Math.round(nb(b[1], 0, 3, 0))]; }), niv: Math.round(nb(c.niv, 0, 5, 0)), camps: [2, 3, 4].includes(c.camps) ? c.camps : 0, stage: UT.STAGE_ORDER.includes(q.stage) ? q.stage : 'random', musique: q.musique }),
+      tour: tourSain(m.tour),
+      players: (Array.isArray(m.players) ? m.players : []).slice(0, 32).map(p => Object.assign(joueurSain(p), { id: p && p.id | 0, camp: Math.round(nb(p && p.camp, 0, 3, 0)) }))
     };
   }
+  // le tableau d'un tournoi : 8, 16 ou 32 places ; tab[n + 1][k] = la place qui a gagné le duel k du tour n
+  function tourSain(T) {
+    if (!T || typeof T !== 'object' || !Array.isArray(T.slots) || !Array.isArray(T.tab)) return null;
+    const N = T.slots.length, nb = Math.log2(N);
+    if (![8, 16, 32].includes(N) || T.tab.length !== nb + 1) return null;
+    const place = i => Number.isInteger(i) && i >= 0 && i < N ? i : null;
+    return {
+      num: T.num | 0, bots: Math.min(N, nb0(T.bots)), round: Math.max(0, Math.min(nb - 1, T.round | 0)), fin: place(T.fin), dans: nb0(T.dans), prets: Array.isArray(T.prets) ? T.prets.slice(0, 32) : [],
+      cours: Array.from({ length: N / 2 }, (_, k) => !!(Array.isArray(T.cours) && T.cours[k])),
+      tab: T.tab.map((L, r) => Array.from({ length: N >> r }, (_, k) => place(Array.isArray(L) ? L[k] : null))),
+      slots: T.slots.map(s => Object.assign(joueurSain(s), { id: s && s.id | 0 }))
+    };
+  }
+  const nb0 = v => Math.round(nb(v, 0, 60, 0));
   function combatSain(c) {
-    if (!c || typeof c !== 'object' || !Array.isArray(c.players) || c.players.length < 2 || c.players.length > 4) return null;
+    if (!c || typeof c !== 'object' || !Array.isArray(c.players) || c.players.length < 2 || c.players.length > (c.mode === 'melee' || /^grande/.test(c.stage) ? 8 : 4)) return null;
     const q = separe(joint(String(c.stage || ''), c.musique)); // chez l'invité, la config passe ici deux fois : la musique est alors déjà séparée
     return Object.assign(reglesSaines(c), {
-      stage: UT.STAGE_ORDER.includes(q.stage) ? q.stage : UT.STAGE_ORDER[0], musique: q.musique, experimental: !!c.experimental, kind: 'online', rewardMul: 1.5,
-      players: c.players.map((p, i) => Object.assign(joueurSain(p), { netId: p && p.netId | 0, team: c.mode === 'teams' ? (p && p.team ? 1 : 0) : i, tag: 'J' + (i + 1) }))
+      tour: nb0(c.tour), stage: c.mode === 'melee' || q.stage === 'grande' ? 'grande' : UT.STAGE_ORDER.includes(q.stage) ? q.stage : UT.STAGE_ORDER[0], musique: q.musique, experimental: !!c.experimental, kind: 'online', rewardMul: 1.5,
+      players: c.players.map((p, i) => Object.assign(joueurSain(p), { netId: p && p.netId | 0, team: c.mode === 'teams' ? Math.round(nb(p && p.team, 0, 3, 0)) : i, tag: 'J' + (i + 1) }))
     });
   }
 
@@ -65,6 +86,7 @@
     ws: null, id: 0, room: null, chat: [], ping: 0,
     role: null,      // 'host' | 'guest' pendant un combat
     queue: [],       // invité : états reçus, joués un par image
+    partis: [], vus: 0, recuT: 0,
     inputs: {},      // hôte : touches de chaque invité (id -> masque)
     view: null,      // écran du salon ouvert (pour le redessiner)
     connecting: null,
@@ -164,7 +186,8 @@
         case 'pong': this.ping = Math.round(performance.now() - m.at); if (this.view) this.view.ping(); break;
         case 'room': {
           const was = this.room;
-          this.room = salonSain(m);
+          this.room = salonSain(m); this.recuT = performance.now();
+          this.prime();
           if (this._wantRoom) { const f = this._wantRoom; this._wantRoom = null; f(); }
           else if (this.view) this.view.update(was);
           break;
@@ -173,14 +196,25 @@
           this.chat.push({ sys: !!m.sys, id: m.id | 0, name: UT.Save.cleanName(m.name), txt: String(m.txt || '').slice(0, 120) }); if (this.chat.length > 60) this.chat.shift();
           if (this.view) this.view.chat();
           break;
-        case 'start': { const c = combatSain(m.cfg); if (!UT.App.match && this.room && c && c.players.some(p => p.netId === this.id)) this.launch(c, 'guest'); break; }
-        case 'gone': this.replaceByBot(m.id); break;
+        case 'start': {
+          const c = combatSain(m.cfg), A = UT.App;
+          if (!c || !this.room) break;
+          if (A.match && A.match.cfg.net && (A.match.over || A.match.cfg.spec)) A.match = null; // tournoi : la suite n'attend pas
+          if (A.match) break;
+          if (m.role === 'vue') this.launch(c, 'guest', true);
+          else if (c.players.some(p => p.netId === this.id)) this.launch(c, m.role === 'hote' && this.room.host === this.id || m.role === 'host' && c.tour ? 'host' : 'guest');
+          break;
+        }
+        case 'vus': this.vus = m.n | 0; break; // combien de spectateurs regardent mon duel
+        case 'forfait': this.retourTour(m.perdu ? 'Connexion trop lente : duel perdu' : m.gagne === true ? 'Ton adversaire est parti : tu passes au tour suivant !' : 'Un joueur est parti : combat terminé'); break;
+        case 'gone': this.partis.push(m.id); this.replaceByBot(m.id); break;
         case 'closed':
           this.room = null; this.view = null;
           if (this.role || document.querySelector('.net-room')) this.abort('L\'hôte a fermé le salon.');
           break;
         case 'err':
           if (this._wantRoom) { this._wantRoom = null; if (this._waitBg) { this._waitBg.remove(); this._waitBg = null; } }
+          if (this.view && this.room) this.view.update(); // un réglage refusé reprend sa vraie valeur
           M().toast('⚠ ' + esc(m.txt));
           break;
       }
@@ -190,17 +224,35 @@
     //  COMBAT EN RÉSEAU
     // ============================================================
     // config reçue (ou envoyée) -> combat local : moi = joueur 1, les autres = joueurs distants
-    launch(cfg, role) {
-      this.role = role; this.queue = []; this.inputs = {};
+    launch(cfg, role, spec) {
+      this.role = role; this.queue = []; this.inputs = {}; this.partis = []; this.vus = 0;
       const c = combatSain(cfg);
       c.players = c.players.map(p => {
         const base = { char: p.char, skin: p.skin, name: p.name, team: p.team, tag: p.tag, emote: p.emote, ko: p.ko, or: p.or };
+        if (p.bot) return Object.assign(base, { kind: 'bot', level: Math.min(5, p.lvl) });
         return p.netId === this.id ? Object.assign(base, { kind: 'human', ctrlType: 'p1' }) : Object.assign(base, { kind: 'remote', netId: p.netId });
       });
-      c.net = role;
+      c.net = role; c.spec = !!spec;
       c.back = () => this.room ? roomScreen() : M().showOnline();
       UT.Audio.play('go');
+      if (spec) return UT.App.startMatch(c); // on arrive en plein combat : pas d'écran VS
       M().launch(c);
+    },
+    // arrêter de regarder : retour au tableau
+    finVue() { this.sansDirect = true; this.send({ t: 'voir', k: -1 }); this.retourTour(); },
+    retourTour(msg) {
+      const A = UT.App, m = A.match;
+      this.role = null; this.queue = [];
+      if (m && m.cfg.net) { A.match = null; A.resize(); document.body.classList.remove('ingame'); A.showTouch(false); UT.Audio.music('menu'); }
+      if (msg) M().toast(msg);
+      if (this.room) roomScreen(); else M().showOnline();
+    },
+    // champion du tournoi : la prime, une seule fois
+    prime() {
+      const T = this.room.tour;
+      if (!T || T.fin === null || T.slots[T.fin].id !== this.id || this._prime === T.num) return;
+      this._prime = T.num;
+      const [or, pieces] = primeDe(T), d = S(); d.gold += or; d.coins += pieces; d.stats.tournaments++; UT.Save.save();
     },
 
     // branché par le constructeur du combat
@@ -208,6 +260,7 @@
       m.projSeq = 0;
       if (m.cfg.net === 'host') this.hostInit(m);
       else {
+        m._demi = m.fighters.length > 4;
         m._me = m.fighters.find(f => f.ctrl && f.ctrl.type === 'p1');
         m._waitT = 0;
       }
@@ -216,6 +269,7 @@
     // ---------------- Hôte ----------------
     hostInit(m) {
       const rec = m._rec = [];
+      setTimeout(() => this.partis.forEach(id => this.replaceByBot(id)), 0); // partis pendant l'écran VS
       let depth = 0;
       const fx = m.fx;
       for (const k of EFFETS) {
@@ -233,6 +287,10 @@
       m._recOn = true;
       try { m.step(); } finally { m._recOn = false; }
       if (m._endSent) return;
+      const n = m._pas = (m._pas || 0) + 1;
+      // duel de tournoi contre un bot, sans spectateur : juste un signe de vie de temps en temps
+      if (m.cfg.tour && !m.over && !this.vus && !m.fighters.some(f => f.ctrl && f.ctrl.type === 'net')) { m._rec.length = 0; if (n % 120 === 0) this.send({ t: 's' }); return; }
+      if (m.fighters.length > 4 && n % 2 && !m.over) return; // mêlée : 30 images par seconde suffisent (deux fois moins de données)
       const snap = { t: 's', f: m.frame, c: m.countdown, tl: m.timeLeft, e: m.ending, fl: m.flash, mc: m.cutT, mf: m.cutF, md: m.cutT > 0 && m.cutD >= 0 ? m.cutD : undefined, ar: UT.Arenes.pack(m), ft: m.finT || undefined, fv: m.finT ? [m.finV, m.finA] : undefined, cz: m.crazyT || undefined, F: m.fighters.map(packF), P: m.projs.map(p => packP(p, m)), N: m.minions.length ? UT.Mouv.packMinions(m) : undefined, E: m._rec.splice(0) };
       this.send(snap);
       if (m.over) {
@@ -270,6 +328,7 @@
         if (k !== m._lastK || m.frame % 12 === 0) { this.send({ t: 'in', k }); m._lastK = k; }
       }
       const q = this.queue;
+      if (m._demi && m._started && (m._tic = !m._tic) && q.length < 5) { this.extrapolate(m); m._waitT--; return this.guestIdle(m); }
       // petite réserve au départ pour absorber les à-coups du réseau
       if (!m._started) { if (q.length < 2) return this.guestIdle(m); m._started = true; }
       // trop d'avance accumulée : on rattrape (sans rejouer les sons en retard)
@@ -335,7 +394,7 @@
     finish(m, e) {
       if (m.over) return;
       m.fighters.forEach((f, i) => {
-        f.place = nb(e.places && e.places[i], 1, 4, m.fighters.length);
+        f.place = nb(e.places && e.places[i], 1, 8, m.fighters.length);
         const st = e.st && e.st[i]; if (st) Object.assign(f.stats, { kos: nb(st[0], 0, 20, 0), falls: nb(st[1], 0, 20, 0), dmgDealt: nb(st[2], 0, 5000, 0), dmgTaken: nb(st[3], 0, 5000, 0) });
       });
       const ranking = m.fighters.slice().sort((a, b) => a.place - b.place);
@@ -346,7 +405,7 @@
       const moi = m.fighters.find(f => f.human && f.ctrl && f.ctrl.type === 'p1');
       const perdu = moi && !winners.includes(moi);
       UT.Audio.play('victory', perdu ? 1 : 0); if (moi && !perdu) UT.Audio.play('voix');
-      if (m.cfg.onEnd) m.cfg.onEnd({ ranking, winners, winnerTeam: e.wt === 0 || e.wt === 1 ? e.wt : null, match: m });
+      if (m.cfg.onEnd) m.cfg.onEnd({ ranking, winners, winnerTeam: [0, 1, 2, 3].includes(e.wt) ? e.wt : null, match: m });
     },
 
     // contrôleur d'un joueur distant (côté hôte)
@@ -439,8 +498,13 @@
     Net._waitBg = bg; Net.chat = [];
     Net._wantRoom = () => { bg.remove(); Net._waitBg = null; roomScreen(); };
   }
-  function createRoom() {
-    withServer(() => { waitRoom('Création du salon…'); Net.send(Object.assign({ t: 'create' }, profile())); });
+  function createRoom(mode) {
+    withServer(() => {
+      waitRoom('Création du salon…');
+      const ouvre = Net._wantRoom;
+      Net._wantRoom = () => { ouvre(); if (mode && Net.room.cfg.mode !== mode) M().toast('⚠ Le serveur en ligne n\'a pas encore ce mode'); };
+      Net.send(Object.assign({ t: 'create', mode }, profile()));
+    });
   }
   function joinRoom() {
     const bg = M().modal('Rejoindre un salon', '<p class="net-help">Entre le code donné par ton ami :</p><input class="net-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">', [
@@ -462,6 +526,7 @@
   function roomScreen() {
     const R = () => Net.room;
     if (!R()) return M().showOnline();
+    if (R().tour) return tourScreen();
     UT.App.menuBg.mode = 'dim';
     const leave = () => { Net.leave(); M().showOnline(); };
     const sc = M().screen('Salon en ligne', leave, 'salon net-room');
@@ -493,7 +558,9 @@
     right.appendChild(chat);
 
     const isHost = () => R() && R().host === Net.id;
-    const colorOf = i => R().cfg.mode === 'teams' ? UT.TEAMCOLORS[i % 2] : UT.PCOLORS[i];
+    const campDe = i => (R().players[i] ? R().players[i].camp : R().cfg.bots[i][1]) % R().cfg.camps;
+    const colorOf = i => R().cfg.camps ? (R().players[i] || R().cfg.bots[i][0] ? UT.TEAMCOLORS[campDe(i)] : '#8088b8') : R().cfg.mode === 'teams' ? UT.TEAMCOLORS[i % 2] : UT.PCOLORS[i % 8];
+    const places = () => MODES[R().cfg.mode][1], tournoi = () => R().cfg.mode === 'tournoi';
 
     function renderInfo() {
       info.innerHTML = `<span class="code">#${esc(R().code)}</span><span class="st">${R().playing ? 'EN COMBAT' : 'EN LIGNE'}</span><span class="st net-ping">${Net.ping ? Net.ping + ' ms' : ''}</span>`;
@@ -502,10 +569,22 @@
       slotsEl.innerHTML = '';
       M().clearPreviews && M().clearPreviews();
       slotsEl.style.setProperty('--n', 4);
-      for (let i = 0; i < 4; i++) {
+      slotsEl.className = 'pslots' + (tournoi() ? ' inscrits' : places() > 4 ? ' huit' : '');
+      if (tournoi()) return renderInscrits();
+      for (let i = 0; i < places(); i++) {
         const p = R().players[i];
         const card = el('div', 'pslot' + (p && p.id === Net.id ? ' me' : '') + (p ? '' : ' empty'));
         card.style.setProperty('--tc', colorOf(i));
+        const b0 = R().cfg.bots[i];
+        if (!p && places() > 4) { // un bot : l'hôte règle sa difficulté et son camp
+          card.classList.add('robot'); card.classList.toggle('empty', !b0[0]);
+          const regle = (j, v) => { const L = R().cfg.bots.map(x => x.slice()); L[i][j] = v; UT.Audio.play('select'); sendCfg({ bots: L }); };
+          const bouton = (cls, txt, titre, fn) => { const x = el(isHost() ? 'button' : 'div', 'camp ' + cls, txt + (isHost() ? ' ›' : '')); if (isHost()) { x.title = titre; x.dataset.key = cls + '-' + i; on(x, fn); } card.appendChild(x); };
+          card.appendChild(el('div', 'bot-nom', b0[0] ? 'Bot' : 'Place libre'));
+          bouton('niv', b0[0] ? NIVEAUX[b0[0]] : 'Aucun', 'Difficulté du bot', () => regle(0, (b0[0] + 1) % 6));
+          if (R().cfg.camps && b0[0]) bouton('eq', UT.TEAMS[campDe(i)], 'Changer d\'équipe', () => regle(1, (campDe(i) + 1) % R().cfg.camps));
+          slotsEl.appendChild(card); continue;
+        }
         if (!p) {
           card.appendChild(el('div', 'searching2', `<div class="ring"></div>En attente…<br><small>Code <b>#${esc(R().code)}</b></small>`));
           slotsEl.appendChild(card); continue;
@@ -521,8 +600,25 @@
         card.appendChild(stg);
         card.appendChild(el('div', 'ps-name', `<b>${UT.CHARS[p.char] ? UT.CHARS[p.char].name : '?'}</b><small><i class="lvb">${p.lvl | 0}</i>${UT.Compte.nom(esc(p.name), p.id === Net.id, p.or)}</small>`));
         if (R().cfg.mode === 'teams') card.appendChild(el('div', 'ps-ctl', `<div class="status ready">${i % 2 ? 'Équipe bleue' : 'Équipe rouge'}</div>`));
+        if (R().cfg.camps) {
+          const b = el(isHost() ? 'button' : 'div', 'camp', UT.TEAMS[p.camp % R().cfg.camps] + (isHost() ? ' ›' : ''));
+          if (isHost()) { b.title = 'Changer d\'équipe'; b.dataset.key = 'camp-' + p.id; on(b, () => { UT.Audio.play('select'); Net.send({ t: 'camp', id: p.id, camp: (p.camp + 1) % R().cfg.camps }); }); }
+          card.appendChild(b);
+        }
         slotsEl.appendChild(card);
       }
+    }
+    // tournoi : jusqu'à 32 joueurs, donc une liste de portraits au lieu des grandes cartes
+    function renderInscrits() {
+      R().players.forEach((p, i) => {
+        const d = el('div', 'inscrit' + (p.id === Net.id ? ' me' : ''));
+        d.style.setProperty('--tc', colorOf(i));
+        d.appendChild(UT.Assets.portraitCanvas(p.char, 54));
+        d.appendChild(el('div', '', `<b>${UT.Compte.nom(esc(p.name), p.id === Net.id, p.or)}</b><small>${UT.CHARS[p.char].name}${p.id === R().host ? ' · hôte' : ''}</small>`));
+        slotsEl.appendChild(d);
+      });
+      const n = R().players.length, N = n > 16 ? 32 : n > 8 ? 16 : 8;
+      slotsEl.appendChild(el('div', 'inscrit vide', `<div><b>${n} inscrit${n > 1 ? 's' : ''} · tableau de ${N}</b><small>${N - n ? (N - n) + ' place' + (N - n > 1 ? 's' : '') + ' pour des bots' : 'Tableau complet'} · 32 joueurs maximum · code <b>#${esc(R().code)}</b></small></div>`));
     }
     function renderPicker() {
       picker.innerHTML = '';
@@ -558,32 +654,43 @@
       return w;
     }
     const sendCfg = patch => { if (!R()) return; const c = Object.assign({}, R().cfg, patch); c.stage = joint(c.stage, c.musique); Net.send({ t: 'cfg', cfg: c }); };
+    // part des gains : plus il y a de bots, moins la partie rapporte
+    function gainsSalon() {
+      const n = R().players.length;
+      if (tournoi()) { const N = n > 16 ? 32 : n > 8 ? 16 : 8; return UT.Melee.part(N - n, N); }
+      const b = R().cfg.bots.filter((x, i) => i >= n && x[0]).length; return UT.Melee.part(b, n + b);
+    }
     function renderRules() {
       const c = R().cfg;
+      const memeNiv = () => { const L = c.bots.slice(R().players.length).map(b => b[0]); return L.every(v => v === L[0]) ? L[0] || 0 : -1; };
       rules.innerHTML = '<h4>Règles</h4>';
+      if (places() > 4) rules.appendChild(el('div', 'gains', `Gains <b>${Math.round(gainsSalon() * 100)} %</b><small>plus il y a de bots, moins ça rapporte</small>`));
       if (isHost()) {
         const g = el('div', 'hostopts');
-        g.appendChild(stepper('r-mode', 'Mode', [['ffa', 'Chacun pour soi'], ['teams', 'Équipes (2v2)']], () => c.mode, v => sendCfg({ mode: v })));
+        g.appendChild(stepper('r-mode', 'Mode', Object.keys(MODES).map(k => [k, MODES[k][0]]), () => c.mode, v => sendCfg(Object.assign({ mode: v }, v === 'tournoi' ? { stocks: 2, time: 180 } : c.mode === 'tournoi' ? { stocks: 3, time: 0 } : {}))));
+        if (c.mode === 'melee') g.appendChild(stepper('r-camps', 'Camps', [[0, 'Chacun pour soi'], [2, '2 équipes'], [3, '3 équipes'], [4, '4 équipes']], () => c.camps, v => sendCfg({ camps: +v })));
+        if (c.mode === 'melee') g.appendChild(stepper('r-bots', 'Bots', (memeNiv() < 0 ? [[-1, 'Au choix']] : []).concat([[0, 'Aucun'], ...[1, 2, 3, 4, 5].map(n => [n, 'Tous : ' + NIVEAUX[n]])]), memeNiv, v => { if (+v >= 0) sendCfg({ bots: c.bots.map(b => [+v, b[1]]) }); }));
+        if (c.mode === 'tournoi') g.appendChild(stepper('r-niv', 'Bots', [[0, 'De plus en plus forts'], ...[1, 2, 3, 4, 5].map(n => [n, NIVEAUX[n]])], () => c.niv, v => sendCfg({ niv: +v })));
         g.appendChild(stepper('r-stocks', 'Vies', [1, 2, 3, 4, 5].map(n => [n, n + (n > 1 ? ' vies' : ' vie')]), () => c.stocks, v => sendCfg({ stocks: +v })));
         g.appendChild(stepper('r-time', 'Temps', [[0, 'Illimité'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [480, '8 min']], () => c.time, v => sendCfg({ time: +v })));
         g.appendChild(stepper('r-exp', 'Règles', [[0, 'Normales'], [1, 'Expé 🧪']], () => c.exp ? 1 : 0, v => sendCfg({ exp: +v === 1 })));
         rules.appendChild(g);
       } else {
         const t = { 0: 'Illimité', 120: '2 min', 180: '3 min', 300: '5 min', 480: '8 min' };
-        rules.appendChild(el('div', 'net-rules', `<p><span>Mode</span><b>${c.mode === 'teams' ? 'Équipes (2v2)' : 'Chacun pour soi'}</b></p><p><span>Vies</span><b>${c.stocks}</b></p><p><span>Temps</span><b>${t[c.time] || 'Illimité'}</b></p><p><span>Règles</span><b>${c.exp ? 'Expé 🧪' : 'Normales'}</b></p><small>Seul l'hôte change les règles.</small>`));
+        rules.appendChild(el('div', 'net-rules', `<p><span>Mode</span><b>${MODES[c.mode][0]}</b></p>${c.mode === 'melee' ? `<p><span>Camps</span><b>${c.camps ? c.camps + ' équipes' : 'Chacun pour soi'}</b></p>` : ''}<p><span>Vies</span><b>${c.stocks}</b></p><p><span>Temps</span><b>${t[c.time] || 'Illimité'}</b></p><p><span>Règles</span><b>${c.exp ? 'Expé 🧪' : 'Normales'}</b></p><small>Seul l'hôte change les règles.</small>`));
       }
       // arène
       stageBtn.innerHTML = '';
-      const k = c.stage;
+      const k = c.mode === 'melee' ? 'grande' : c.stage;
       if (k === 'random' || !UT.STAGES[k]) stageBtn.appendChild(el('div', 'sp-rand', '<span>?</span>'));
       else { const cv = el('canvas'); cv.width = 240; cv.height = 135; M().drawStageThumb(cv, k); stageBtn.appendChild(cv); }
       stageBtn.appendChild(el('span', 'sbn', '<small>ARÈNE</small>' + (UT.STAGES[k] ? UT.STAGES[k].name : 'Aléatoire')));
-      stageBtn.appendChild(el('span', 'sbc', isHost() ? 'Changer ›' : ''));
-      stageBtn.disabled = musBtn.disabled = !isHost();
+      stageBtn.appendChild(el('span', 'sbc', isHost() && k !== 'grande' ? 'Changer ›' : ''));
+      stageBtn.disabled = !isHost() || k === 'grande'; musBtn.disabled = !isHost();
       musBtn.paint();
     }
     on(stageBtn, () => {
-      if (!isHost()) return;
+      if (!isHost() || R().cfg.mode === 'melee') return;
       UT.Audio.play('select');
       M().pickStage({ current: R().cfg.stage, onPick: (k, raw) => { sendCfg({ stage: raw }); roomScreen(); } });
     });
@@ -592,7 +699,7 @@
       const n = R().players.length;
       if (isHost()) {
         foot.appendChild(el('div', 'grow', `<small>${n < 2 ? 'Partage le code <b>#' + esc(R().code) + '</b> à tes amis' : n + ' joueurs · tu peux lancer !'}</small>`));
-        const b = on(el('button', 'btn huge ' + (n < 2 ? 'ghost' : 'go'), 'Combattre !'), startGame);
+        const b = on(el('button', 'btn huge ' + (n < 2 ? 'ghost' : 'go'), tournoi() ? 'Lancer le tournoi' : 'Combattre !'), startGame);
         b.dataset.launch = '1'; b.dataset.key = 'go';
         foot.appendChild(b);
       } else {
@@ -620,19 +727,27 @@
       if (r.players.length < 2) return M().toast('Il faut au moins 2 joueurs : partage le code #' + esc(r.code));
       const c = r.cfg, teams = c.mode === 'teams';
       if (teams && r.players.length < 2) return M().toast('Il faut 2 équipes');
-      const stage = c.stage === 'random' || !UT.STAGES[c.stage] ? UT.STAGE_ORDER[Math.floor(Math.random() * UT.STAGE_ORDER.length)] : c.stage;
+      const auHasard = () => UT.STAGE_ORDER[Math.floor(Math.random() * UT.STAGE_ORDER.length)], mus = () => c.musique === 'random' ? UT.Audio.tire() : c.musique;
+      if (tournoi()) { // le serveur tire le tableau au sort et lance tous les duels
+        const L = UT.STAGE_ORDER.slice().sort(() => Math.random() - 0.5);
+        return Net.send({ t: 'start', cfg: { bots: UT.Melee.bots(32, r.players), arenes: [0, 1, 2, 3, 4].map(i => joint(UT.STAGES[c.stage] ? c.stage : L[i % L.length], mus())) } });
+      }
+      const stage = c.mode === 'melee' ? 'grande' : c.stage === 'random' || !UT.STAGES[c.stage] ? auHasard() : c.stage;
       const cfg = {
-        mode: c.mode, stocks: c.stocks, time: c.time, stage: joint(stage, c.musique === 'random' ? UT.Audio.tire() : c.musique), experimental: c.exp, kind: 'online', // au hasard : le même morceau pour tous
+        mode: c.mode, stocks: c.stocks, time: c.time, stage: joint(stage, mus()), experimental: c.exp, kind: 'online', // au hasard : le même morceau pour tous
         rewardMul: 1.5,
         players: r.players.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, team: teams ? i % 2 : i, tag: 'J' + (i + 1) }))
       };
+      if (c.mode === 'melee') cfg.bots = UT.Melee.bots(8, r.players); // leurs noms et leurs Toys
       Net.send({ t: 'start', cfg });
+      if (c.mode === 'melee') return; // le serveur renvoie le combat avec les bots et les équipes
       Net.launch(cfg, 'host');
     }
 
     Net.view = {
       update(was) {
         if (!document.body.contains(sc.s)) { Net.view = null; return; }
+        if (R().tour) return tourScreen();
         if (was && was.players.length < R().players.length) UT.Audio.play('coin');
         renderInfo(); renderSlots(); renderPicker(); renderRules(); renderFoot();
       },
@@ -641,6 +756,72 @@
     };
     renderInfo(); renderSlots(); renderPicker(); renderRules(); renderFoot(); renderChat();
     M().nav = code => { if (code === 'Enter' && document.activeElement !== inp && isHost()) startGame(); };
+  }
+
+  // ---------------- Tournoi : le tableau, et les combats à regarder en direct ----------------
+  const TITRES = ['Finale', 'Demies', 'Quarts', '8es de finale', '16es de finale'];
+  function tourScreen() {
+    const R = () => Net.room, leave = () => { Net.leave(); M().showOnline(); };
+    UT.App.menuBg.mode = 'dim';
+    const sc = M().screen('Tournoi', leave, 'net-room net-tour');
+    const etat = el('div', 'tour-etat'), br = el('div', 'bracket tour'), foot = el('div', 'footer');
+    sc.c.appendChild(etat); sc.c.appendChild(br); sc.c.appendChild(foot);
+    const num = R().tour.num;
+    if (Net._tour !== num) { Net._tour = num; Net.sansDirect = false; }
+    const place = T => T.slots.findIndex(s => s.id === Net.id);
+    const enLice = T => { const p = place(T); return p >= 0 && T.fin === null && T.tab[T.round].includes(p) && !(T.tab[T.round + 1].some((g, k) => g !== null && g !== p && (T.tab[T.round][k * 2] === p || T.tab[T.round][k * 2 + 1] === p))); };
+    const regarde = k => { Net.sansDirect = false; UT.Audio.play('select'); Net.send({ t: 'voir', k }); };
+    // le combat à suivre : d'abord ceux où il y a de vrais joueurs des deux côtés
+    const meilleur = T => { let b = -1, n = -1; T.cours.forEach((c, k) => { if (!c) return; const v = [0, 1].filter(i => T.slots[T.tab[T.round][k * 2 + i]].id).length; if (v > n) { n = v; b = k; } }); return b; };
+    let auto = 0;
+    function peint() {
+      const T = R().tour, moi = place(T), haut = br.scrollTop, gauche = br.scrollLeft, der = T.tab.length - 2;
+      br.innerHTML = ''; foot.innerHTML = '';
+      br.classList.toggle('grand', T.slots.length > 8);
+      for (let r = 0; r <= der; r++) {
+        const col = el('div', 'bcol', `<b class="bt">${TITRES[der - r]}</b>`), corps = col.appendChild(el('div', 'bc'));
+        for (let k = 0; k < T.tab[r].length / 2; k++) {
+          const cours = r === T.round && T.cours[k], g = T.tab[r + 1][k], d = el('div', 'bm' + (cours ? ' direct' : ''));
+          for (const i of [T.tab[r][k * 2], T.tab[r][k * 2 + 1]]) {
+            const s = i === null ? null : T.slots[i];
+            d.appendChild(el('div', 'p' + (i !== null && i === moi ? ' me' : '') + (s && g !== null && g !== i ? ' lost' : ''), s ? `<span>${UT.Compte.nom(esc(s.name), i === moi, s.or)}</span><small>${UT.CHARS[s.char].name}</small>` : '<span>?</span>'));
+          }
+          if (cours) d.appendChild(on(el('button', 'voir', 'Regarder'), () => regarde(k)));
+          corps.appendChild(d);
+        }
+        br.appendChild(col);
+      }
+      br.scrollTop = haut; br.scrollLeft = gauche;
+      const vivant = enLice(T), k = meilleur(T);
+      if (T.fin !== null) {
+        const s = T.slots[T.fin];
+        etat.innerHTML = T.fin === moi ? `<b>Tu es le champion du tournoi !</b> +${primeDe(T)[0]} or et +${primeDe(T)[1]} Toy Coins` : `<b>${esc(s.name)}</b> gagne le tournoi avec ${UT.CHARS[s.char].name} !`;
+        if (R().host === Net.id) { const b = on(el('button', 'btn huge go', 'Retour au salon'), () => Net.send({ t: 'salon' })); foot.appendChild(b); }
+        else foot.appendChild(el('div', 'grow', '<small>L\'hôte peut relancer un tournoi depuis le salon.</small>'));
+        return;
+      }
+      heure();
+      if (vivant && T.dans) {
+        const pret = T.prets.includes(Net.id);
+        foot.appendChild(on(el('button', 'btn huge ' + (pret ? 'ghost' : 'go'), pret ? 'En attente des autres…' : 'Prêt !'), () => { if (!pret) { UT.Audio.play('select'); Net.send({ t: 'pret' }); } }));
+      } else if (k >= 0) foot.appendChild(on(el('button', 'btn huge go', 'Regarder en direct'), () => regarde(k)));
+      // éliminé : il suit le tournoi en direct tout seul, sauf s'il a quitté un combat qu'il regardait
+      clearTimeout(auto);
+      if (!vivant && k >= 0 && !Net.sansDirect) auto = setTimeout(() => { if (document.body.contains(sc.s) && !UT.App.match && R() && R().tour) { const q = meilleur(R().tour); if (q >= 0) Net.send({ t: 'voir', k: q }); } }, 5000);
+    }
+    function heure() {
+      const T = R() && R().tour; if (!T || T.fin !== null) return;
+      const s = Math.max(0, Math.ceil(T.dans - (performance.now() - Net.recuT) / 1000)), nom = TITRES[T.tab.length - 2 - T.round], vivant = enLice(T);
+      etat.innerHTML = T.dans ? `<b>${nom}</b> dans ${s} s` + (vivant ? '' : ' · tu es éliminé, tu peux regarder la suite')
+        : vivant ? `<b>${nom}</b> · les autres combats se terminent` : `<b>${nom}</b> · tu es éliminé : le direct démarre tout seul`;
+    }
+    const tic = setInterval(() => { if (document.body.contains(sc.s)) heure(); else clearInterval(tic); }, 500);
+    Net.view = {
+      update() { if (!document.body.contains(sc.s)) { Net.view = null; return; } if (!R().tour) return roomScreen(); if (R().tour.num !== num) return tourScreen(); peint(); },
+      chat() { }, ping() { }
+    };
+    peint();
+    M().nav = code => { if (code === 'Enter') { const b = foot.querySelector('.btn.go'); if (b) b.click(); } };
   }
 
   Net.createRoom = createRoom;

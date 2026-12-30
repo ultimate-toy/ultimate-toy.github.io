@@ -329,7 +329,9 @@
   function online() {
     const c = castOf(4);
     modeScreen('Jeu en ligne', hub, [
-      ['red', 'Avec tes potes', 'Créer un salon', 'Tu reçois un code à partager', [[c[0], c[1]], [c[2], c[3]]], () => UT.Net.createRoom()],
+      ['red', 'Avec tes potes', 'Créer un salon', '2 à 4 joueurs · un code à partager', [[c[0], c[1]], [c[2], c[3]]], () => UT.Net.createRoom()],
+      ['gold', 'Jusqu\'à 32 joueurs', 'Tournoi', '16es, 8es… jusqu\'à la finale', [[c[1]], [c[3]]], () => UT.Net.createRoom('tournoi')],
+      ['green', 'Jusqu\'à 8 joueurs', 'Mêlée générale', 'Grande arène, chacun pour soi', [[c[2], c[0]], [c[3], c[1]]], () => UT.Net.createRoom('melee')],
       ['cyan', 'Tu as un code ?', 'Rejoindre', 'Entre le code d\'un ami', [[c[0]], [c[2]]], () => UT.Net.joinRoom()],
       ['violet', 'En attendant', 'Contre des bots', 'FFA · 1v1 · 2v2 · Expé', [[c[3]], [c[1]]], onlineBots]
     ]);
@@ -348,6 +350,7 @@
     modeScreen('Hors ligne', hub, [
       ['cyan', 'Solo', 'Contre les bots', 'De facile à Légende', [[c[0]], [c[1]]], () => salon({ preset: 'bots' })],
       ['red', '2 à 4 joueurs', 'Multi local', 'Clavier + manettes, même écran', [[c[0]], [c[2]]], () => salon({ preset: 'local' })],
+      ['green', '8 Toys', 'Mêlée générale', 'Grande arène, toi contre 7 bots', [[c[0], c[1]], [c[2], c[3]]], () => UT.Melee.solo(offline)],
       ['violet', 'Équipes', '2v2 local', 'Toi + un ami contre 2 bots', [[c[0], c[3]], [c[1], c[2]]], () => salon({ preset: 'local2v2' })]
     ]);
   }
@@ -844,8 +847,9 @@
     for (const p of ps) UT.Mouv.load(p.char, p.skin);
     let pret = false; UT.Sprites.prepare(ps.map(p => [p.char, p.skin])).then(() => { pret = true; });
     if (UT.wantStageHD) UT.wantStageHD(cfg.stage);
+    if (cfg.stage === 'grande') UT.Melee.charge();
     const n = ps.length;
-    const v = el('div', 'versus' + (n > 2 ? ' vs4' : ''));
+    const v = el('div', 'versus' + (n > 2 ? ' vs4' : '') + (n > 4 ? ' vs8' : ''));
     const row = el('div', 'vs-row');
     ps.forEach((p, i) => {
       const color = cfg.mode === 'teams' ? UT.TEAMCOLORS[p.team] : UT.PCOLORS[cfg.players.indexOf(p)];

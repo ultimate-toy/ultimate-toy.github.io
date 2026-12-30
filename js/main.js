@@ -621,6 +621,7 @@
       document.body.classList.remove('ingame');
       this.showTouch(false);
       // en ligne : quitter le combat = quitter le salon (s'il s'agit de l'hôte, le salon ferme)
+      if (cfg && cfg.spec) return UT.Net.finVue();
       if (cfg && cfg.net) { UT.Net.role = null; UT.Net.leave(); UT.Audio.music('menu'); UT.Menu.showOnline(); return; }
       if (cfg && cfg.kind === 'tournament') { UT.Menu.showTournament(); return; }
       if (cfg && cfg.back) cfg.back(); else UT.Menu.showMain();
@@ -664,7 +665,7 @@
         d.stats.kos += me.stats.kos;
         d.stats.falls += me.stats.falls;
         d.stats.damage += me.stats.dmgDealt;
-        const mul = cfg.rewardMul || 1;
+        const mul = (cfg.rewardMul || 1) * UT.Melee.gains(cfg);
         reward = { gold: Math.round((30 + me.stats.kos * 15 + (won ? 80 : 0) + (res.ranking.length - me.place) * 10) * mul), coins: 0, xp: 50 + me.stats.kos * 10 + (won ? 100 : 0) };
         if (cfg.kind === 'story') reward = UT.Story.reward(won, cfg);
         if (cfg.kind === 'tournament') {
