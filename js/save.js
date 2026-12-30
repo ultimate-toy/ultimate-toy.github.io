@@ -5,12 +5,12 @@ window.UT = window.UT || {};
 
 (function () {
   const KEY = 'ultimatetoy_save_v1';
-  const TOY_PRICE_BASE = 500, TOY_PRICE_STEP = 250;
+  const TOY_PRICE = 4000; // tous les Toys en or ont le même prix
 
   // ---------- Catalogue de tout ce qui peut s'acheter / s'équiper ----------
   const Catalog = {
     // Tous les Toys sont payants, sauf UN offert au choix au début du jeu.
-    // Leur prix n'est pas fixe : il monte avec le nombre de Toys possédés (Save.toyPrice).
+    // Même prix élevé pour tous (Save.toyPrice). bientot : visible mais pas encore en vente.
     legends: {
       elsaho: { cur: 'gold' },
       nasta: { cur: 'gold' },
@@ -162,16 +162,16 @@ window.UT = window.UT || {};
       { id: 'trounoir', name: 'Trou noir', desc: 'Il avale le perdant et les jouets autour.', price: 120, cur: 'coins', colors: ['#d39bff', '#5b17a8'] }
     ],
     missions: [
-      { id: 'play5', name: 'Jouer 5 combats', stat: 'matches', goal: 5, reward: { gold: 250 } },
-      { id: 'win1', name: 'Gagner 1 combat', stat: 'wins', goal: 1, reward: { gold: 200 } },
-      { id: 'ko10', name: 'Faire 10 KO', stat: 'kos', goal: 10, reward: { gold: 300 } },
+      { id: 'play5', name: 'Jouer 5 combats', stat: 'matches', goal: 5, reward: { gold: 200 } },
+      { id: 'win1', name: 'Gagner 1 combat', stat: 'wins', goal: 1, reward: { gold: 150 } },
+      { id: 'ko10', name: 'Faire 10 KO', stat: 'kos', goal: 10, reward: { gold: 250 } },
       { id: 'dmg1000', name: 'Infliger 1000 dégâts', stat: 'damage', goal: 1000, reward: { coins: 20 } },
       { id: 'win10', name: 'Gagner 10 combats', stat: 'wins', goal: 10, reward: { coins: 50 } },
       { id: 'tour1', name: 'Gagner un tournoi', stat: 'tournaments', goal: 1, reward: { coins: 100 } },
-      { id: 'ko100', name: 'Faire 100 KO', stat: 'kos', goal: 100, reward: { gold: 2000 } }
+      { id: 'ko100', name: 'Faire 100 KO', stat: 'kos', goal: 100, reward: { gold: 1000 } }
     ],
     daily: [
-      { gold: 100 }, { gold: 150 }, { gold: 200 }, { coins: 10 }, { gold: 300 }, { gold: 400 }, { coins: 50 }
+      { gold: 80 }, { gold: 100 }, { gold: 150 }, { coins: 10 }, { gold: 200 }, { gold: 250 }, { coins: 50 }
     ]
   };
 
@@ -196,7 +196,7 @@ window.UT = window.UT || {};
       },
       settings: {
         master: 0.8, sfx: 0.9, music: 0.45,
-        shake: true, arenes: true, showPct: false, touch: 'auto', tapJump: true, hitboxes: false,
+        shake: true, arenes: true, suivre: true, showPct: false, touch: 'auto', tapJump: true, hitboxes: false,
         padDead: 0.25, padRumble: true, padRStick: true // manette : zone morte du stick, vibrations, stick droit = attaque
       },
       stats: { matches: 0, wins: 0, kos: 0, damage: 0, tournaments: 0, falls: 0 },
@@ -282,22 +282,23 @@ window.UT = window.UT || {};
       this.save();
       return true;
     },
-    // ---- Toys : un offert au choix, puis chaque achat rend le suivant plus cher ----
+    // ---- Toys : un offert au choix, les autres au même prix ----
     // Toys qu'on peut acheter (pas les personnages cachés comme Toyran)
-    TOY_PRICE_BASE, TOY_PRICE_STEP,
-    buyableToys() { return Object.keys(Catalog.legends).filter(id => !Catalog.legends[id].secret); },
-    ownedToyCount() { return this.buyableToys().filter(id => this.owns('legends', id)).length; },
+    TOY_PRICE,
+    buyableToys() { return Object.keys(Catalog.legends).filter(id => !Catalog.legends[id].secret && (!Catalog.legends[id].bientot || this.owns('legends', id))); },
+    bientot(id) { const L = Catalog.legends[id]; return !!(L && L.bientot && !this.owns('legends', id)); },
+    ownedToyCount() { return this.buyableToys().filter(id => this.data.owned.legends.includes(id)).length; },
     // pas encore de Toy : il faut choisir celui qui est offert
     needsStarter() { return this.ownedToyCount() === 0; },
-    // 1er achat 500 or, puis +250 à chaque Toy possédé en plus (500, 750, 1000… 3250 pour le 13e)
+    // -1 : pas en vente. price : prix à part (Toys en Toy Coins)
     toyPrice(id) {
       const L = Catalog.legends[id];
       if (!L || L.secret) return -1;
       if (this.owns('legends', id)) return 0;
-      return TOY_PRICE_BASE + TOY_PRICE_STEP * Math.max(0, this.ownedToyCount() - 1);
+      return L.bientot ? -1 : L.price || TOY_PRICE;
     },
     chooseStarter(id) {
-      if (!this.needsStarter() || !Catalog.legends[id] || Catalog.legends[id].secret) return false;
+      if (!this.needsStarter() || !Catalog.legends[id] || Catalog.legends[id].secret || Catalog.legends[id].bientot) return false;
       this.data.owned.legends.push(id);
       this.data.starter = id;
       this.data.lastChar = id;
@@ -317,7 +318,7 @@ window.UT = window.UT || {};
       const before = this.level();
       this.data.xp += n;
       const gained = this.level() - before;
-      if (gained > 0) this.data.gold += 200 * gained;
+      if (gained > 0) this.data.gold += 150 * gained;
       this.save();
       return gained;
     },
