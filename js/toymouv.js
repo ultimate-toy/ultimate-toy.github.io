@@ -1521,7 +1521,7 @@
       const dx = f.dirX();
       if (dx) f.facing = dx;
       M.pars(f, g);
-      g.cutT = CUT_T; g.cutF = f.id; g.cutD = -1;
+      g.cutT = g.fighters.length > 4 ? Math.round(CUT_T * 0.55) : CUT_T; /* mêlée : annonce plus courte */ g.cutF = f.id; g.cutD = -1;
       UT.Audio.play('mouv'); UT.Audio.play('voix_' + f.charId); // sa voix, s'il en a une
       return true;
     },

@@ -8,11 +8,13 @@
 // ============================================================
 const crypto = require('crypto');
 
-const MAX_PLAYERS = 4;        // par salon
+const PLACES = { ffa: 4, teams: 4, melee: 8, tournoi: 32 }; // joueurs par salon, selon le mode
+const PAUSE_TOUR = 15000;     // entre deux tours d'un tournoi (moins si tout le monde est prêt)
+const SILENCE = 40000;        // un duel de tournoi dont l'hôte ne répond plus est perdu pour lui
 const MAX_CLIENTS = 200;      // en tout sur le serveur
 const MAX_MSG = 64 * 1024;    // taille max d'un message reçu
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans O/0/I/1 (confusion)
-const MAX_PAR_IP = 16;        // connexions depuis un même endroit (une famille, une classe…)
+const MAX_PAR_IP = 40;        // connexions depuis un même endroit (une famille, une classe…)
 const MAX_ENVOI = 1024 * 1024; // octets en attente chez un joueur trop lent : on saute des images plutôt que de remplir la mémoire
 const MAX_DEBIT = 2 * 1024 * 1024; // octets reçus par seconde et par joueur
 const TOYS = /^(?!constructor$)[a-z][a-z0-9_]{0,23}$/;
@@ -66,9 +68,10 @@ class Client {
     this.sock = sock;
     this.buf = Buffer.alloc(0);
     this.frag = null;
-    this.room = null;
+    this.room = null; this.duel = null; this.vue = null; // tournoi : le duel que je joue, celui que je regarde
     this.name = 'Joueur';
     this.char = 'elsaho'; this.skin = 'elsaho_base'; this.emote = ''; this.ko = ''; this.lvl = 1;
+    this.camp = 0; // mêlée en équipes : 0 rouge, 1 bleu, 2 vert, 3 jaune (choisi par l'hôte)
     this.or = false; this.jetons = 0; // pseudo brillant : seulement après vérification du compte
     this.alive = true;
     this.rate = 0; this.rateT = Date.now();
@@ -157,8 +160,8 @@ function newCode() {
 }
 function roomState(r) {
   return {
-    t: 'room', code: r.code, host: r.host.id, playing: r.playing, cfg: r.cfg,
-    players: r.players.map(p => ({ id: p.id, name: p.name, char: p.char, skin: p.skin, emote: p.emote, ko: p.ko, lvl: p.lvl, or: p.or }))
+    t: 'room', code: r.code, host: r.host.id, playing: r.playing, cfg: r.cfg, tour: r.tour ? etatTour(r.tour) : undefined,
+    players: r.players.map(p => ({ id: p.id, name: p.name, char: p.char, skin: p.skin, emote: p.emote, ko: p.ko, lvl: p.lvl, or: p.or, camp: p.camp }))
   };
 }
 function broadcast(r, obj, except, image) {
@@ -168,26 +171,143 @@ function broadcast(r, obj, except, image) {
 // config du combat : refaite ici à partir du salon, l'hôte ne choisit que l'arène et l'ordre des joueurs
 function configCombat(r, k) {
   const c = r.cfg, vus = new Set(), L = [];
-  for (const q of k && Array.isArray(k.players) ? k.players.slice(0, MAX_PLAYERS) : []) {
-    const p = q && r.players.find(x => x.id === q.netId);
-    if (p && !vus.has(p)) { vus.add(p); L.push(p); }
+  for (const q of k && Array.isArray(k.players) ? k.players.slice(0, PLACES[c.mode]) : []) {
+    if (!q || typeof q !== 'object') continue;
+    const p = r.players.find(x => x.id === q.netId);
+    if (p) { if (!vus.has(p)) { vus.add(p); L.push(p); } }
+    else if (Number.isInteger(q.netId) && (q.netId > 0 || c.bots)) L.push(robot(q)); // un bot, ou quelqu'un parti juste avant le départ
   }
   if (!vus.has(r.host)) return null;
+  const eq = c.mode === 'melee' ? c.camps : 0;
+  if (eq) { // les bots vont dans l'équipe la moins nombreuse
+    const n = Array(eq).fill(0);
+    for (const p of L) if (!p.bot) n[p.camp % eq]++;
+    for (const p of L) if (p.bot) { p.camp = n.indexOf(Math.min(...n)); n[p.camp]++; }
+    if (n.filter(Boolean).length < 2) return null;
+  }
   const stage = typeof k.stage === 'string' && TOYS.test(k.stage) ? k.stage : 'jade';
   return {
-    mode: c.mode, stocks: c.stocks, time: c.time, stage, experimental: c.exp, kind: 'online', rewardMul: 1.5,
-    players: L.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, team: c.mode === 'teams' ? i % 2 : i, tag: 'J' + (i + 1) }))
+    mode: eq ? 'teams' : c.mode, stocks: c.stocks, time: c.time, stage: c.mode === 'melee' ? 'grande' + (/__[a-z0-9]+$/.exec(stage) || [''])[0] : stage, experimental: c.exp, kind: 'online', rewardMul: 1.5,
+    players: L.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, bot: p.bot, team: eq ? p.camp % eq : c.mode === 'teams' ? i % 2 : i, tag: 'J' + (i + 1) }))
   };
 }
 function sendRoom(r) {
   const st = roomState(r);
   for (const p of r.players) p.send(Object.assign({ you: p.id }, st));
 }
+// ---------------- Bots et tournoi ----------------
+function robot(q) {
+  const ok = (v, d) => typeof v === 'string' && TOYS.test(v) ? v : d, char = ok(q.char, 'elsaho');
+  return { id: 0, bot: true, or: false, name: cleanName(q.name), char, skin: ok(q.skin, char + '_base'), emote: '', ko: '' };
+}
+// Tableau de 8, 16 ou 32 places selon les inscrits (16es de finale au maximum), complété par des bots. tab[0] = toutes les places ; tab[n+1][k] = la place qui a gagné le duel k du tour n.
+// Chaque duel tourne chez l'un de ses deux joueurs ; les autres peuvent le regarder.
+let numTour = 1;
+// les vrais joueurs sont répartis pour se rencontrer le plus tard possible : 0, 4, 2, 6, 1, 5, 3, 7
+const ordre = n => n === 1 ? [0] : [...ordre(n / 2).map(i => i * 2), ...ordre(n / 2).map(i => i * 2 + 1)];
+function etatTour(T) {
+  return {
+    num: T.num, round: T.round, tab: T.tab, fin: T.fin, dans: T.depart ? Math.max(0, Math.ceil((T.depart - Date.now()) / 1000)) : 0,
+    prets: [...T.prets], cours: T.duels.map(d => !!d && !d.fini),
+    slots: T.slots.map(s => ({ id: s.id, name: s.name, char: s.char, or: s.or }))
+  };
+}
+function creeTour(r, m) {
+  const bots = Array.isArray(m.bots) ? m.bots.filter(q => q && typeof q === 'object') : [], arenes = Array.isArray(m.arenes) ? m.arenes : [];
+  const L = r.players.slice();
+  for (let i = L.length; i-- > 1;) { const j = crypto.randomInt(i + 1); [L[i], L[j]] = [L[j], L[i]]; }
+  const slots = [], N = L.length > 16 ? 32 : L.length > 8 ? 16 : 8, tab = [Array.from({ length: N }, (_, i) => i)];
+  for (let n = N / 2; n >= 1; n /= 2) tab.push(Array(n).fill(null));
+  ordre(N).forEach((place, i) => {
+    const p = L[i];
+    slots[place] = p ? { id: p.id, name: p.name, char: p.char, skin: p.skin, emote: p.emote, ko: p.ko, or: p.or } : robot(bots[i] || { name: 'Bot ' + (i + 1) });
+  });
+  r.playing = true;
+  r.tour = { num: numTour++, round: 0, slots, tab, fin: null, depart: 0, prets: new Set(), duels: [], arenes: [0, 1, 2, 3, 4].map(i => typeof arenes[i] === 'string' && TOYS.test(arenes[i]) ? arenes[i] : 'jade') };
+  lanceTour(r);
+}
+const joueurDe = (r, s) => s.id ? r.players.find(p => p.id === s.id) : null;
+function lanceTour(r) {
+  const T = r.tour, L = T.tab[T.round];
+  clearTimeout(T.minuteur); T.depart = 0; T.prets.clear(); T.duels = [];
+  for (let k = 0; k * 2 < L.length; k++) {
+    const places = [L[k * 2], L[k * 2 + 1]], S = places.map(i => T.slots[i]), J = S.map(s => joueurDe(r, s));
+    const host = J[0] || J[1];
+    const d = { k, places, host, guest: J[0] && J[1] ? J[1] : null, vues: new Set(), fini: false, vu: Date.now() };
+    T.duels.push(d);
+    if (!host) { d.fini = true; T.tab[T.round + 1][k] = places[crypto.randomInt(2)]; continue; } // deux bots : tiré au sort
+    d.cfg = {
+      mode: 'ffa', stocks: r.cfg.stocks, time: r.cfg.time || 300, stage: T.arenes[T.round], experimental: r.cfg.exp, kind: 'online', rewardMul: 1.5, tour: T.round + 1,
+      players: S.map((s, i) => ({ netId: s.id, char: s.char, skin: s.skin, name: s.name, emote: s.emote, ko: s.ko, or: s.or, bot: !s.id, lvl: Math.max(2, 6 - T.tab.length + T.round), team: i, tag: 'J' + (i + 1) }))
+    };
+    for (const p of [d.host, d.guest]) if (p) { quitteVue(p); p.duel = d; }
+  }
+  sendRoom(r);
+  for (const d of T.duels) if (!d.fini) { d.host.send({ t: 'start', role: 'host', cfg: d.cfg }); if (d.guest) d.guest.send({ t: 'start', role: 'guest', cfg: d.cfg }); }
+  suiteTour(r);
+}
+function finDuel(r, d, i) { // i : 0 ou 1, le gagnant
+  if (d.fini) return;
+  const T = r.tour;
+  d.fini = true; T.tab[T.round + 1][d.k] = d.places[i];
+  for (const p of [d.host, d.guest]) if (p && p.duel === d) p.duel = null;
+  for (const p of d.vues) p.vue = null;
+  d.vues.clear();
+  suiteTour(r); sendRoom(r);
+}
+function suiteTour(r) {
+  const T = r.tour;
+  if (T.fin !== null || T.depart || T.duels.some(d => !d.fini)) return;
+  if (T.round === T.tab.length - 2) { T.fin = T.tab[T.round + 1][0]; r.playing = false; return sendRoom(r); }
+  T.round++; T.duels = [];
+  const reste = T.tab[T.round].some(i => T.slots[i].id), attente = reste ? PAUSE_TOUR : 2500;
+  T.depart = Date.now() + attente;
+  T.minuteur = setTimeout(() => { if (rooms.get(r.code) === r && r.tour === T) lanceTour(r); }, attente);
+  sendRoom(r);
+}
+function tousPrets(r) {
+  const T = r.tour, L = T.depart ? T.tab[T.round].map(i => T.slots[i].id).filter(Boolean) : [];
+  if (L.length && L.every(id => T.prets.has(id))) lanceTour(r); else sendRoom(r);
+}
+function quitteVue(c) {
+  const d = c.vue; if (!d) return;
+  c.vue = null; d.vues.delete(c);
+  if (!d.fini) d.host.send({ t: 'vus', n: d.vues.size });
+}
+// l'hôte d'un duel n'est plus là : son adversaire passe
+function forfait(r, d) {
+  for (const p of [d.guest, ...d.vues]) if (p) p.send({ t: 'forfait', gagne: p === d.guest });
+  finDuel(r, d, d.places.findIndex(i => r.tour.slots[i].id !== d.host.id));
+}
+function quitteTour(r, c) {
+  const T = r.tour, d = c.duel, s = T.slots.find(x => x.id === c.id);
+  quitteVue(c);
+  c.duel = null; T.prets.delete(c.id);
+  if (d && !d.fini) {
+    if (d.host === c) forfait(r, d);
+    else { d.guest = null; d.host.send({ t: 'gone', id: c.id }); } // un bot finit le combat à sa place
+  }
+  if (s) s.id = 0;
+  if (T.depart) tousPrets(r);
+}
+// un duel dont l'hôte est muet (jeu fermé en arrière-plan, réseau coupé) ne doit pas bloquer le tournoi
+setInterval(() => {
+  const t = Date.now();
+  for (const r of [...rooms.values()]) if (r.tour) for (const d of r.tour.duels) if (!d.fini && t - d.vu > SILENCE) { d.host.send({ t: 'forfait', perdu: true }); forfait(r, d); }
+}, 5000).unref();
+
 function leaveRoom(c) {
   const r = c.room;
   if (!r) return;
   c.room = null;
   r.players = r.players.filter(p => p !== c);
+  if (r.tour && !r.players.length) clearTimeout(r.tour.minuteur);
+  else if (r.tour && r.playing) { // le tournoi continue sans lui, même si c'était l'hôte du salon
+    if (r.host === c) r.host = r.players[0];
+    quitteTour(r, c);
+    broadcast(r, { t: 'chat', sys: true, txt: c.name + ' a quitté le tournoi' });
+    return sendRoom(r);
+  }
   if (r.host === c || !r.players.length) {
     // l'hôte part : le salon ferme pour tout le monde
     rooms.delete(r.code);
@@ -205,7 +325,8 @@ function handle(c, m, raw) {
     case 'create': {
       leaveRoom(c);
       setProfile(c, m);
-      const room = { code: newCode(), host: c, players: [c], playing: false, cfg: { mode: 'ffa', stocks: 3, time: 0, exp: false, stage: 'random' } };
+      const room = { code: newCode(), host: c, players: [c], playing: false, tour: null, cfg: { mode: Object.hasOwn(PLACES, m.mode) ? m.mode : 'ffa', stocks: m.mode === 'tournoi' ? 2 : 3, time: m.mode === 'tournoi' ? 180 : 0, exp: false, bots: true, camps: 0, stage: 'random' } };
+      c.camp = 0;
       rooms.set(room.code, room);
       c.room = room;
       sendRoom(room);
@@ -218,10 +339,13 @@ function handle(c, m, raw) {
       const room = rooms.get(code);
       if (!room) essais.set(c.ip, { n: (E ? E.n : 0) + 1 });
       if (!room) return c.send({ t: 'err', code: 'nope', txt: 'Aucun salon avec ce code.' });
-      if (room.players.length >= MAX_PLAYERS) return c.send({ t: 'err', code: 'full', txt: 'Ce salon est complet (4 joueurs).' });
-      if (room.playing) return c.send({ t: 'err', code: 'busy', txt: 'Un combat est en cours dans ce salon. Réessaie à la fin.' });
+      if (room.players.length >= PLACES[room.cfg.mode]) return c.send({ t: 'err', code: 'full', txt: 'Ce salon est complet (' + PLACES[room.cfg.mode] + ' joueurs).' });
+      if (room.playing) return c.send({ t: 'err', code: 'busy', txt: (room.tour ? 'Un tournoi' : 'Un combat') + ' est en cours dans ce salon. Réessaie à la fin.' });
       leaveRoom(c);
       setProfile(c, m);
+      const nc = room.cfg.camps || 2, parCamp = Array(nc).fill(0);
+      for (const p of room.players) parCamp[p.camp % nc]++;
+      c.camp = parCamp.indexOf(Math.min(...parCamp)); // arrive dans l'équipe la moins nombreuse
       room.players.push(c);
       c.room = room;
       broadcast(room, { t: 'chat', sys: true, txt: c.name + ' a rejoint le salon' });
@@ -237,15 +361,23 @@ function handle(c, m, raw) {
       break;
     case 'cfg': {
       if (!r || r.host !== c || r.playing || !m.cfg) return;
-      const k = m.cfg;
+      const k = m.cfg, mode = Object.hasOwn(PLACES, k.mode) ? k.mode : 'ffa';
+      if (r.players.length > PLACES[mode]) return c.send({ t: 'err', code: 'trop', txt: 'Vous êtes trop nombreux pour ce mode (' + PLACES[mode] + ' joueurs maximum).' });
+      const avant = r.cfg.camps;
       r.cfg = {
-        mode: k.mode === 'teams' ? 'teams' : 'ffa',
+        mode, bots: k.bots !== false, camps: mode === 'melee' && [2, 3, 4].includes(k.camps) ? k.camps : 0,
         stocks: Math.max(1, Math.min(5, Math.round(+k.stocks || 3))),
         time: [0, 120, 180, 300, 480].includes(+k.time) ? +k.time : 0,
         exp: !!k.exp,
         stage: typeof k.stage === 'string' && TOYS.test(k.stage) ? k.stage : 'random'
       };
+      if (r.cfg.camps && r.cfg.camps !== avant) r.players.forEach((p, i) => { p.camp = i % r.cfg.camps; });
       sendRoom(r);
+      break;
+    }
+    case 'camp': { // l'hôte place un joueur dans une équipe
+      const p = r && r.host === c && !r.playing && r.cfg.camps && r.players.find(x => x.id === m.id);
+      if (p && Number.isInteger(m.camp) && m.camp >= 0 && m.camp < r.cfg.camps) { p.camp = m.camp; sendRoom(r); }
       break;
     }
     case 'chat': {
@@ -255,24 +387,48 @@ function handle(c, m, raw) {
       break;
     }
     case 'start': // l'hôte lance : la config complète du combat part chez tout le monde
-      if (!r || r.host !== c || r.playing) return;
+      if (!r || r.host !== c || r.playing || !m.cfg || typeof m.cfg !== 'object') return;
+      if (r.cfg.mode === 'tournoi') { if (r.players.length > 1) creeTour(r, m.cfg); return; }
       {
         const cfg = configCombat(r, m.cfg);
         if (!cfg) return;
+        if (r.cfg.camps) c.send({ t: 'start', role: 'hote', cfg }); // les équipes des bots sont décidées ici
         r.playing = true;
         for (const p of r.players) if (p !== c && cfg.players.some(q => q.netId === p.id)) p.send({ t: 'start', cfg });
         // parti juste avant le départ : l'hôte met un bot à sa place
-        for (const q of m.cfg.players) if (q && Number.isInteger(q.netId) && !r.players.some(p => p.id === q.netId)) c.send({ t: 'gone', id: q.netId });
+        for (const q of m.cfg.players) if (q && q.netId > 0 && Number.isInteger(q.netId) && !r.players.some(p => p.id === q.netId)) c.send({ t: 'gone', id: q.netId });
       }
       sendRoom(r);
       break;
+    case 'pret': if (r && r.tour && r.tour.depart) { r.tour.prets.add(c.id); tousPrets(r); } break;
+    case 'voir': { // regarder un duel du tournoi (k = -1 : arrêter)
+      if (!r || !r.tour || c.duel) return;
+      quitteVue(c);
+      const d = r.tour.duels[m.k];
+      if (!d || d.fini) return;
+      d.vues.add(c); c.vue = d;
+      c.send({ t: 'start', role: 'vue', cfg: d.cfg });
+      d.host.send({ t: 'vus', n: d.vues.size });
+      break;
+    }
+    case 'salon': if (r && r.host === c && r.tour && !r.playing) { r.tour = null; sendRoom(r); } break; // retour au salon après un tournoi
     case 's':   // état du combat (hôte -> invités), relayé tel quel
     case 'end': // fin du combat
+      if (r && r.tour && r.playing) {
+        const d = c.duel;
+        if (!d || d.host !== c || d.fini) return;
+        d.vu = Date.now();
+        if (m.t === 's' && !m.F) return; // personne ne regarde : simple signe de vie
+        for (const p of [d.guest, ...d.vues]) if (p) p.sendRaw(raw, m.t === 's');
+        if (m.t === 'end') finDuel(r, d, Array.isArray(m.w) && m.w[0] === 1 ? 1 : 0);
+        return;
+      }
       if (!r || r.host !== c || !r.playing) return;
       if (m.t === 'end') { r.playing = false; broadcast(r, raw, c); sendRoom(r); }
       else broadcast(r, raw, c, true);
       break;
     case 'in':  // touches d'un invité -> hôte
+      if (r && r.tour) { const d = c.duel; if (d && d.guest === c) d.host.sendRaw('{"t":"in","id":' + c.id + ',"k":' + ((+m.k) | 0) + '}'); return; }
       if (r && r.playing && r.host !== c) r.host.sendRaw('{"t":"in","id":' + c.id + ',"k":' + ((+m.k) | 0) + '}');
       break;
     case 'ping': c.send({ t: 'pong', at: +m.at || 0 }); break;

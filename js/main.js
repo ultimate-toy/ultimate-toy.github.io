@@ -621,6 +621,7 @@
       document.body.classList.remove('ingame');
       this.showTouch(false);
       // en ligne : quitter le combat = quitter le salon (s'il s'agit de l'hôte, le salon ferme)
+      if (cfg && cfg.spec) return UT.Net.finVue();
       if (cfg && cfg.net) { UT.Net.role = null; UT.Net.leave(); UT.Audio.music('menu'); UT.Menu.showOnline(); return; }
       if (cfg && cfg.kind === 'tournament') { UT.Menu.showTournament(); return; }
       if (cfg && cfg.back) cfg.back(); else UT.Menu.showMain();

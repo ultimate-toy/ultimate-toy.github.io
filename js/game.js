@@ -2,8 +2,8 @@
 //  ULTIMATE TOY - Un combat : règles, coups, caméra, interface
 // ============================================================
 (function () {
-  const PCOLORS = ['#ff4d5e', '#3fa9ff', '#4ee06a', '#ffd23f'];
-  const TEAMCOLORS = ['#ff4d5e', '#3fa9ff'];
+  const PCOLORS = ['#ff4d5e', '#3fa9ff', '#4ee06a', '#ffd23f', '#b07cff', '#ff8a3c', '#35e0d8', '#ff8fd0'];
+  const TEAMCOLORS = ['#ff4d5e', '#3fa9ff', '#4ee06a', '#ffd23f'], TEAMS = ['Rouge', 'Bleue', 'Verte', 'Jaune'];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // halo de couleur dessiné une seule fois par couleur (au lieu d'un dégradé recréé à chaque image)
   const halos = {};
@@ -374,12 +374,17 @@
     // ---------------- Caméra ----------------
     // le Toy à suivre : celui du joueur, s'il est seul devant cet écran. À plusieurs, ou pendant un Toy Mouv, on cadre tout le monde
     suivi() {
-      if (UT.Save.data.settings.suivre === false) return null;
+      const grand = this.stage.grande; // très grande arène : toujours suivre quelqu'un, sinon tout devient minuscule
+      if (UT.Save.data.settings.suivre === false && !grand) return null;
       let moi = null;
       for (const f of this.fighters) {
         if (f.move && f.move.mouv && !f.out) return null;
         if (!f.human || !f.ctrl || f.ctrl.type === 'net') continue;
         if (moi) return null; moi = f;
+      }
+      if (grand && (!moi || moi.out)) { // éliminé : on regarde un Toy encore en jeu
+        if (!this._vu || this._vu.out) this._vu = this.fighters.find(f => !f.out);
+        moi = this._vu;
       }
       return moi && !moi.out && !(moi.respawnT > 0) ? moi : null;
     }
@@ -692,18 +697,45 @@
       ctx.strokeStyle = 'rgba(255,0,0,0.6)'; ctx.strokeRect(b.l, b.t, b.r - b.l, b.b - b.t);
     }
 
+    // carte réduite d'un adversaire en mêlée : portrait, nom, vies, points de vie
+    petiteCarte(ctx, f, x, y, s) {
+      const cw = 108 * s, ch = 70 * s, k = f.out ? 0 : UT.hpOf(f) / UT.maxHpOf(f);
+      ctx.save();
+      ctx.globalAlpha = f.out ? 0.4 : 1;
+      ctx.fillStyle = 'rgba(10,14,40,0.78)'; ctx.strokeStyle = f.pcolor; ctx.lineWidth = 3 * s;
+      ctx.beginPath(); ctx.moveTo(x + 8 * s, y); ctx.lineTo(x + cw, y); ctx.lineTo(x + cw - 8 * s, y + ch); ctx.lineTo(x, y + ch); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const px = x + 28 * s, py = y + 25 * s, tr = f.flashT > 0 ? (Math.random() - 0.5) * 5 * s : 0;
+      ctx.fillStyle = UT.dmgColor(f.damage); ctx.beginPath(); ctx.arc(px + tr, py, 20 * s, 0, Math.PI * 2); ctx.fill();
+      UT.Assets.portrait(ctx, f.portraitId || f.charId, px + tr, py, 17 * s);
+      ctx.textAlign = 'left'; ctx.fillStyle = f.or ? '#ffd23f' : '#fff'; ctx.font = `900 ${12 * s}px "Lilita One", "Arial Black", sans-serif`;
+      let nom = f.name; while (nom.length > 2 && ctx.measureText(nom).width > 46 * s) nom = nom.slice(0, -1);
+      ctx.fillText(nom, x + 53 * s, y + 16 * s);
+      if (f.out) { ctx.fillStyle = '#ff6b6b'; ctx.fillText('K.O.', x + 53 * s, y + 35 * s); }
+      else for (let i = 0; i < Math.min(f.stocks, 5); i++) {
+        ctx.fillStyle = f.pcolor; ctx.strokeStyle = UT.Draw.OUT; ctx.lineWidth = 1.5 * s;
+        ctx.beginPath(); ctx.arc(x + (57 + i * 9.5) * s, y + 34 * s, 4 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      const bx = x + 9 * s, by = y + 53 * s, bw = 86 * s, bh = 9 * s;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(bx - 2 * s, by - 2 * s, bw + 4 * s, bh + 4 * s);
+      ctx.fillStyle = k > 0.6 ? '#3fd463' : k > 0.3 ? '#f2b824' : '#e8394a'; ctx.fillRect(bx, by, bw * k, bh);
+      ctx.restore();
+    }
+
     drawHUD(ctx, W, H) {
       const n = this.fighters.length;
-      const s = clamp(W / 1100, 0.6, 1.1);
-      const cw = 190 * s, ch = 70 * s, gap = 12 * s;
-      const total = n * cw + (n - 1) * gap;
+      // mêlée générale : ma carte en grand, les autres en petit
+      const foule = n > 4, MOI = foule && this.fighters.find(f => f.human && f.ctrl && f.ctrl.type === 'p1');
+      const s = foule ? Math.min(1.1, W * 0.97 / (n * 108 + (MOI ? 82 : 0) + (n - 1) * 8)) : clamp(W / 1100, 0.6, 1.1);
+      const cw = 190 * s, ch = 70 * s, gap = (foule ? 8 : 12) * s;
+      const total = foule ? n * 108 * s + (MOI ? 82 * s : 0) + (n - 1) * gap : n * cw + (n - 1) * gap;
       let x0 = (W - total) / 2;
       const y0 = 12 * s + (UT.App && UT.App.touchOn ? 0 : 0);
       const showPct = UT.Save.data.settings.showPct || this.training;
       ctx.textBaseline = 'middle';
       for (let i = 0; i < n; i++) {
         const f = this.fighters[i];
-        const x = x0 + i * (cw + gap), y = y0;
+        const y = y0; let x = x0 + i * (cw + gap);
+        if (foule) { x = x0; x0 += (f === MOI ? cw : 108 * s) + gap; if (f !== MOI) { this.petiteCarte(ctx, f, x, y, s); continue; } }
         ctx.save();
         ctx.globalAlpha = f.out ? 0.45 : 1;
         // panneau
@@ -837,5 +869,5 @@
 
   UT.Match = Match;
   UT.PCOLORS = PCOLORS;
-  UT.TEAMCOLORS = TEAMCOLORS;
+  UT.TEAMCOLORS = TEAMCOLORS; UT.TEAMS = TEAMS;
 })();

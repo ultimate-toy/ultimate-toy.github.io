@@ -654,6 +654,7 @@ canvas.toy-pic { animation: toyBreath 3.8s ease-in-out var(--td, 0s) infinite; t
 .hcard.cyan { --c: #22b8ee; --c2: #1388d2; }
 .hcard.violet { --c: #8d5ff7; --c2: #6b40d8; }
 .hcard.green { --c: #2fc57b; --c2: #179b5d; }
+.hcard.gold { --c: #ffb52e; --c2: #dd7f12; }
 
 /* grande carte « Jouer » */
 .hcard.hero { grid-row: span 2; --c: #ffc62e; --c2: #ff8d1c; }
@@ -1524,3 +1525,42 @@ html.compact .jb-carte .st-foot .btn { min-height: 42px; }
 .pseudo-or { background: linear-gradient(90deg, #ff9a2e, #ff5fa8, #b07cff, #35c8ff, #ff9a2e) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: pseudoOr 4s linear infinite; }
 @keyframes pseudoOr { from { background-position: 200% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .pseudo-or { animation: none; } }
+
+/* ---------- Mêlée générale (8 Toys) et tournoi en ligne (32 joueurs) ---------- */
+.pslots.huit { grid-template-rows: 1fr 1fr; }
+.pslots.huit .stage { min-height: 0; }
+.pslots.inscrits { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-content: start; overflow-y: auto; }
+.inscrit { display: flex; align-items: center; gap: 8px; padding: 5px 8px; min-width: 0; background: #1b2358; border: 3px solid #120d1a; border-left: 7px solid var(--tc); box-shadow: 3px 3px 0 #120d1a; }
+.inscrit canvas { width: 44px !important; height: 44px !important; flex-shrink: 0; }
+.inscrit > div { min-width: 0; line-height: 1.15; }
+.inscrit b, .inscrit small { overflow: hidden; text-overflow: ellipsis; }
+.inscrit > div > small { display: block; opacity: .8; }
+.inscrit.me { border-color: #ffd23f; }
+.inscrit.vide { grid-column: 1 / -1; border: 3px dashed rgba(255, 255, 255, .28); background: none; box-shadow: none; padding: 9px 12px; }
+.versus.vs8 .vs-row { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 5px; background: #120d1a; }
+.versus.vs8 .vs-p { margin: 0; clip-path: none; }
+.versus.vs8 .vs-p canvas.big { width: min(calc(var(--vw) * 17), calc(var(--vh) * 34)); top: 42%; }
+.versus.vs8 .vs-mid { top: 50%; }
+.versus.vs8 .vs-p .vn { bottom: 13%; } .versus.vs8 .vs-p .vp { bottom: 2%; }
+.versus.vs8 .vs-p .vtag { top: 3%; }
+.net-tour .tour-etat { text-align: center; font-size: 17px; padding: 2px 0 8px; } .net-tour .tour-etat b { font-family: var(--display); color: var(--gold); font-size: 21px; }
+.bracket.tour { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 210px); grid-template-rows: auto; align-items: stretch; justify-content: safe center; gap: 18px; margin: 0; flex: 1; min-height: 0; overflow: auto; }
+.bracket.tour .bcol { gap: 6px; min-width: 0; }
+.bracket.tour .bt { text-align: center; font-family: var(--display); color: var(--gold); position: sticky; top: 0; z-index: 1; background: #120d1a; padding: 3px; }
+.bracket.tour .bc { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 7px; }
+.bracket.tour .bm { position: relative; min-width: 0; background: #1b2358; border: 3px solid #120d1a; border-radius: 0; box-shadow: 3px 3px 0 #120d1a; padding: 4px 8px; }
+.bracket.tour .bm.direct { border-color: #ffd23f; }
+.bracket.tour .bm .p { min-width: 0; } .bracket.tour .bm .p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bracket.tour .bm .p small { opacity: .75; white-space: nowrap; }
+.bracket.tour.grand .bm { padding: 2px 7px; font-size: 13px; } .bracket.tour.grand .bm .p { padding: 0; }
+.bracket.tour .voir { width: 100%; margin-top: 3px; padding: 3px; border: 0; cursor: pointer; font-family: var(--display); font-size: 13px; background: #ffd23f; color: #120d1a; }
+.net-tour .content { display: flex; flex-direction: column; position: relative; }
+.versus.vs8 .vs-stage { display: none; }
+html.compact .net-tour .tour-etat { font-size: 14px; padding: 0 0 4px; } html.compact .net-tour .tour-etat b { font-size: 17px; }
+html.compact .net-tour .footer { position: absolute; right: 14px; bottom: 6px; margin: 0; padding: 0; z-index: 2; }
+html.compact .net-tour .footer .btn { font-size: 15px; padding: 7px 14px; min-height: 0; }
+/* résultats à 8 : les boutons restent visibles sous le classement */
+.res-side .footer { position: sticky; bottom: 0; z-index: 2; padding: 8px 0; background: linear-gradient(0deg, #0b1238 75%, transparent); }
+.pslots.huit .searching2 { font-size: 13px; padding: 4px; min-height: 0; }
+.pslots.huit .pslot { min-height: 0; overflow: hidden; }
+.pslot .camp { margin: 0 5px 5px; padding: 3px 4px; border: 2px solid #120d1a; background: var(--tc); color: #120d1a; font-family: var(--display); font-size: 13px; text-align: center; white-space: nowrap; }
+.pslot button.camp { cursor: pointer; } .pslot button.camp:hover, .pslot button.camp.focus { outline: 3px solid #fff; }
