@@ -248,10 +248,13 @@ window.UT = window.UT || {};
       this.data = defaults();
       this.save();
     },
-    owns(kind, id) { return this.data.owned[kind].includes(id) || (kind === 'legends' && !!UT.ESSAI_TOYS && UT.ESSAI_TOYS.includes(id)); }, // ESSAI_TOYS : nouveaux Toys, sur l'ordinateur de développement
-    canAfford(price, cur) { return (cur === 'coins' ? this.data.coins : this.data.gold) >= price; },
+    // compte du créateur (reconnu par Clerk, voir js/compte.js) : tout est ouvert, sans rien écrire dans la sauvegarde
+    admin() { return !!UT.Compte && UT.Compte.brille(); },
+    owns(kind, id) { return this.admin() || this.data.owned[kind].includes(id) || (kind === 'legends' && !!UT.ESSAI_TOYS && UT.ESSAI_TOYS.includes(id)); }, // ESSAI_TOYS : nouveaux Toys, sur l'ordinateur de développement
+    canAfford(price, cur) { return this.admin() || (cur === 'coins' ? this.data.coins : this.data.gold) >= price; },
     pay(price, cur) {
       if (!this.canAfford(price, cur)) return false;
+      if (this.admin()) return true;
       if (cur === 'coins') this.data.coins -= price; else this.data.gold -= price;
       this.save();
       return true;

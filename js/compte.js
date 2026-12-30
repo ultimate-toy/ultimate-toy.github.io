@@ -18,7 +18,7 @@ window.UT = window.UT || {};
 
   // lien entre cet appareil et le compte : { id, vu : version en ligne déjà reçue, emp : empreinte de la progression à ce moment }
   const lien = () => { try { return JSON.parse(localStorage.getItem(LIEN)) || {}; } catch (e) { return {}; } };
-  const note = o => { brille = !!o && o.id === PATRON; try { o ? localStorage.setItem(LIEN, JSON.stringify(o)) : localStorage.removeItem(LIEN); } catch (e) { /* stockage bloqué */ } };
+  const note = o => { brille = !!o && o.id === PATRON; if (brille && UT.Toyran && UT.Save.data) UT.Toyran.sync(); try { o ? localStorage.setItem(LIEN, JSON.stringify(o)) : localStorage.removeItem(LIEN); } catch (e) { /* stockage bloqué */ } };
 
   brille = lien().id === PATRON;
 

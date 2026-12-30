@@ -19,8 +19,9 @@
     return d.story;
   }
   const fightDone = c => data().done.includes(c.id);
+  const vu = c => fightDone(c) || UT.Save.admin(); // combat gagné, ou compte du créateur
   const stepDone = s => data().steps.includes(s.id);
-  const stepOpen = i => !STEPS[i].bientot && (i === 0 || data().libre || stepDone(STEPS[i - 1])); // libre : tous les chapitres prêts sont ouverts (pour essayer)
+  const stepOpen = i => !STEPS[i].bientot && (i === 0 || data().libre || UT.Save.admin() || stepDone(STEPS[i - 1])); // libre : tous les chapitres prêts sont ouverts (pour essayer)
   const nextFight = s => s.combats.find(c => !fightDone(c)) || null;
   const perso = id => UT.PNJ[id] || UT.CHARS[id]; // un Toy, ou quelqu'un qui parle seulement (Aubin)
   const nameOf = who => COPY.test(who) ? (/^[AEIOU]/i.test(UT.CHARS[who.slice(6)].name) ? 'Copie d\'' : 'Copie de ') + UT.CHARS[who.slice(6)].name : perso(who).name;
@@ -135,31 +136,31 @@
     info.appendChild(el('p', '', s.resume));
     const list = el('div', 'st-fights');
     s.combats.forEach((c, k) => {
-      const ok = fightDone(c), can = ok || c === nx;
+      const ok = fightDone(c), can = vu(c) || c === nx;
       const b = el('button', 'st-f' + (ok ? ' ok' : can ? ' now' : ' lock'), `<b>${ok ? '✔' : k + 1}</b><span>${can ? c.titre : '???'}</span>`);
       b.dataset.key = 'sf' + c.id;
       if (can) on(b, () => { UT.Audio.play('select'); play(sel, k); });
       else b.disabled = true;
       list.appendChild(b);
     });
-    if (s.combats.some(c => [].concat(c.scene || []).includes('jeu:bassgo') && fightDone(c))) { // on les a rencontrés : on peut rejouer avec eux
+    if (s.combats.some(c => [].concat(c.scene || []).includes('jeu:bassgo') && vu(c))) { // on les a rencontrés : on peut rejouer avec eux
       const b = el('button', 'st-f ok', '<b>★</b><span>Les jeux de Bass &amp; Go</span>'); b.dataset.key = 'sfbg';
       on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.music('menu'); map(); }; UT.JeuxBassGo.lance({ suite: r, retour: r }); }); list.appendChild(b);
     }
-    if (s.combats.some(c => c.scene === 'picasso' && fightDone(c))) { // on peut refaire la course
+    if (s.combats.some(c => c.scene === 'picasso' && vu(c))) { // on peut refaire la course
       const t = data().picasso, b = el('button', 'st-f ok', `<b>★</b><span>La course en Picasso${t ? ` · ${String(t).replace('.', ',')} s` : ''}</span>`); b.dataset.key = 'sfpic';
       on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.music('menu'); map(); }; UT.Picasso.lance({ suite: r, retour: r }); }); list.appendChild(b);
     }
-    for (const [id, titre, apres, unite] of UT.MiniJeux.liste) if (s.combats.some(c => c.id === apres && fightDone(c))) { // les mini-jeux du chapitre
+    for (const [id, titre, apres, unite] of UT.MiniJeux.liste) if (s.combats.some(c => c.id === apres && vu(c))) { // les mini-jeux du chapitre
       const m = (data().mini || {})[id], b = el('button', 'st-f ok', `<b>★</b><span>${titre}${unite && m !== undefined ? ` · ${m}${unite}` : ''}</span>`); b.dataset.key = 'sf' + id;
       on(b, () => { UT.Audio.play('select'); const r = () => { UT.Audio.play('voix_'); UT.Audio.music('menu'); map(); }; UT.MiniJeux.lance(id, { suite: r, retour: r }); }); list.appendChild(b);
     }
-    if (s.debloque && stepDone(s)) { // l'histoire est finie : on peut revoir le générique
+    if (s.debloque && (stepDone(s) || UT.Save.admin())) { // l'histoire est finie : on peut revoir le générique
       const b = el('button', 'st-f ok', '<b>★</b><span>Le générique de fin</span>'); b.dataset.key = 'sfgen';
       on(b, () => { UT.Audio.play('select'); generique(() => { UT.Audio.music('menu'); map(); }); }); list.appendChild(b);
     }
-    if (s.debloque && stepDone(s)) { // la fin secrète, ou ce qu'il reste à faire pour l'ouvrir
-      const [n, t] = UT.FinSecrete.compte(st), ok = n === t, b = el('button', 'st-f secret' + (ok ? st.secret ? ' ok' : ' now' : ' lock'), `<b>${ok ? '★' : '?'}</b><span>${ok ? 'Le masque n\'a pas fini' : `Fin secrète : gagne toute la Finale en Tyran (${n}/${t})`}</span>`);
+    if (s.debloque && (stepDone(s) || UT.Save.admin())) { // la fin secrète, ou ce qu'il reste à faire pour l'ouvrir
+      const [n, t] = UT.FinSecrete.compte(st), ok = n === t || UT.Save.admin(), b = el('button', 'st-f secret' + (ok ? st.secret ? ' ok' : ' now' : ' lock'), `<b>${ok ? '★' : '?'}</b><span>${ok ? 'Le masque n\'a pas fini' : `Fin secrète : gagne toute la Finale en Tyran (${n}/${t})`}</span>`);
       b.dataset.key = 'sfsec'; if (ok) on(b, () => { UT.Audio.play('select'); play(sel, 'secret'); }); else b.disabled = true; list.appendChild(b);
     }
     info.appendChild(list);
