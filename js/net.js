@@ -63,7 +63,7 @@
     if (![8, 16, 32].includes(N) || T.tab.length !== nb + 1) return null;
     const place = i => Number.isInteger(i) && i >= 0 && i < N ? i : null;
     return {
-      num: T.num | 0, bots: Math.round(nb(T.bots, 0, N, 0)), round: Math.max(0, Math.min(nb - 1, T.round | 0)), fin: place(T.fin), dans: nb0(T.dans), prets: Array.isArray(T.prets) ? T.prets.slice(0, 32) : [],
+      num: T.num | 0, bots: Math.min(N, nb0(T.bots)), round: Math.max(0, Math.min(nb - 1, T.round | 0)), fin: place(T.fin), dans: nb0(T.dans), prets: Array.isArray(T.prets) ? T.prets.slice(0, 32) : [],
       cours: Array.from({ length: N / 2 }, (_, k) => !!(Array.isArray(T.cours) && T.cours[k])),
       tab: T.tab.map((L, r) => Array.from({ length: N >> r }, (_, k) => place(Array.isArray(L) ? L[k] : null))),
       slots: T.slots.map(s => Object.assign(joueurSain(s), { id: s && s.id | 0 }))
