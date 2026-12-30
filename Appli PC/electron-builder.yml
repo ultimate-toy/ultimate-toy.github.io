@@ -2,7 +2,7 @@ appId: io.github.ultimate-toy
 productName: Ultimate Toy
 copyright: Elsaho
 directories: { output: sortie, buildResources: icone }
-files: [principal.js, pont.js, maj.js, icone/icon.png, package.json, "!node_modules/**"]
+files: [principal.js, pont.js, maj.js, attente.html, icone/icon.png, package.json, "!node_modules/**"]
 extraResources: [{ from: jeu, to: jeu }]
 electronLanguages: [fr, en-US]
 compression: normal

@@ -51,16 +51,33 @@ function ouvre() {
   W.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
   W.on('will-navigate', (e, url) => { let q; try { q = new URL(url); } catch (x) { /* adresse illisible */ } if (!q || q.host !== SITE) { e.preventDefault(); dehors(url); } });
   fen.on('closed', () => { fen = null; });
-  fen.loadURL(ADRESSE);
+  fen.loadFile(path.join(__dirname, 'attente.html')).catch(() => { });
 }
+// La mise à jour se fait AVANT d'entrer dans le jeu : tout le monde joue à la dernière version.
+// Sans Internet, ou si plus rien n'arrive, le jeu s'ouvre quand même et la suite se télécharge pendant la partie.
+const SANS_REPONSE = 8000, BLOQUE = 20000;
+async function metAJour(cree) {
+  let vie = Date.now(), delai = SANS_REPONSE, dedans = false;
+  const essai = MAJ.verifie((n, total) => {
+    vie = Date.now(); delai = BLOQUE;
+    if (!dedans && fen) fen.webContents.executeJavaScript('window.avance && avance(' + n + ',' + total + ')').catch(() => { });
+  }).catch(e => ({ etat: 'plus tard', raison: String(e.message || e) }));
+  const r = await Promise.race([essai, new Promise(z => { const h = setInterval(() => { if (Date.now() - vie > delai) { clearInterval(h); z(null); } }, 250); essai.then(() => clearInterval(h)); })]);
+  dedans = true;
+  if (r && r.etat === 'prete') MAJ = cree();
+  if (!r) essai.then(q => { note(q); if (q.etat === 'prete' && fen) fen.webContents.executeJavaScript("window.UT && UT.Menu && UT.Menu.toast && UT.Menu.toast('Mise à jour prête : ferme le jeu et relance-le')").catch(() => { }); });
+  note(r || { etat: 'trop long' });
+}
+const note = r => { if (process.env.UT_ESSAI) fs.appendFileSync(path.join(process.env.UT_ESSAI, 'maj.json'), JSON.stringify({ ...r, joue: MAJ.version }) + '\n'); };
 app.on('second-instance', () => { if (fen) { if (fen.isMinimized()) fen.restore(); fen.focus(); } });
 app.on('window-all-closed', () => app.quit());
 ipcMain.on('quitter', () => app.quit());
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   const cherche = (u, o) => net.fetch(u, { ...o, bypassCustomProtocolHandlers: true });
-  MAJ = require('./maj.js')(JEU, path.join(app.getPath('userData'), 'maj'), cherche);
+  const cree = () => require('./maj.js')(JEU, path.join(app.getPath('userData'), 'maj'), cherche);
+  MAJ = cree();
   protocol.handle('https', req => {
     const u = new URL(req.url);
     if (u.host === SITE) return fichier(req, u.pathname);
@@ -72,11 +89,8 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((w, p, ok) => ok(permis.has(p)));
   powerSaveBlocker.start('prevent-display-sleep');
   ouvre();
-  // un peu après le lancement, pour ne pas gêner le démarrage
-  setTimeout(async () => {
-    let r; try { r = await MAJ.verifie(); } catch (e) { r = { etat: 'plus tard', raison: String(e.message || e) }; }
-    if (process.env.UT_ESSAI) fs.writeFileSync(path.join(process.env.UT_ESSAI, 'maj.json'), JSON.stringify(r));
-    if (r.etat === 'prete' && fen) fen.webContents.executeJavaScript("window.UT && UT.Menu && UT.Menu.toast && UT.Menu.toast('Mise à jour prête : elle sera là au prochain lancement')").catch(() => { });
-  }, 8000);
+  await metAJour(cree);
+  if (!fen) return;
+  fen.loadURL(ADRESSE);
   if (process.env.UT_ESSAI && !app.isPackaged) require('./essai.js')(fen);
 });

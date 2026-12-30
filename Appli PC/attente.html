@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Ultimate Toy</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1030;color:#fff;font-family:"Lilita One","Arial Black",sans-serif;overflow:hidden;cursor:default;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh}
+img{height:26vh}
+#t{font-size:3.4vh;text-align:center}
+#b{width:min(46vw,620px);height:3.2vh;background:#1c2560;border:4px solid #120d1a;border-radius:8px;overflow:hidden;visibility:hidden}
+#p{height:100%;width:0;background:#ffd23f}
+#n{font-size:2.2vh;color:#aeb8ea;min-height:2.8vh}
+</style></head><body>
+<img src="icone/icon.png" alt=""><div id="t">Recherche de mise à jour…</div><div id="b"><div id="p"></div></div><div id="n"></div>
+<script>
+window.avance = (n, total) => {
+  t.textContent = 'Mise à jour du jeu…'; b.style.visibility = 'visible'; p.style.width = (total ? n / total * 100 : 100) + '%'; document.getElementById('n').textContent = n + ' / ' + total;
+};
+</script></body></html>

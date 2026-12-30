@@ -1,5 +1,5 @@
 // Mises à jour : l'appli compare ses fichiers à ceux du dépôt public du jeu, télécharge seulement ce qui a changé,
-// vérifie chaque fichier (empreinte git), et s'en sert au lancement suivant. Sans Internet, elle joue avec ce qu'elle a.
+// et vérifie chaque fichier (empreinte git). principal.js le fait avant d'ouvrir le jeu. Sans Internet, elle joue avec ce qu'elle a.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const API = 'https://api.github.com/repos/ultimate-toy/ultimate-toy.github.io', BRUT = 'https://raw.githubusercontent.com/ultimate-toy/ultimate-toy.github.io/';
 const DU_JEU = p => /^(index\.html|manifest\.json|(js|css|assets)\/.+)$/.test(p) && !/\/sources\//.test(p) && !p.includes('..');
