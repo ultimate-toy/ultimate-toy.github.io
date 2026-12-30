@@ -1564,3 +1564,6 @@ html.compact .net-tour .footer .btn { font-size: 15px; padding: 7px 14px; min-he
 .pslots.huit .pslot { min-height: 0; overflow: hidden; }
 .pslot .camp { margin: 0 5px 5px; padding: 3px 4px; border: 2px solid #120d1a; background: var(--tc); color: #120d1a; font-family: var(--display); font-size: 13px; text-align: center; white-space: nowrap; }
 .pslot button.camp { cursor: pointer; } .pslot button.camp:hover, .pslot button.camp.focus { outline: 3px solid #fff; }
+.pslot.robot { justify-content: center; } .pslot.robot .bot-nom { flex: 1; display: grid; place-items: center; font-family: var(--display); font-size: 17px; opacity: .85; }
+.pslot .camp.niv { background: #2b3580; color: #fff; }
+.rules .gains { font-weight: 900; margin: 0 0 7px; } .rules .gains b { color: var(--gold); font-size: 18px; } .rules .gains small { display: block; opacity: .75; font-weight: 700; }

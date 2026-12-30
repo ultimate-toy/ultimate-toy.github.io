@@ -43,12 +43,15 @@
   };
   // modes d'un salon : nom et nombre de joueurs
   const MODES = { ffa: ['Chacun pour soi', 4], teams: ['Équipes (2v2)', 4], melee: ['Mêlée générale', 8], tournoi: ['Tournoi', 32] };
+  const NIVEAUX = ['Aucun', 'Facile', 'Moyen', 'Difficile', 'Expert', 'Légende'];
+  // prime du champion : réduite selon la part de bots au départ du tournoi
+  const primeDe = T => { const k = UT.Melee.part(T.bots, T.slots.length); return [Math.round(600 * k), Math.round(100 * k)]; };
   const reglesSaines = c => ({ mode: a(MODES, c.mode) ? c.mode : 'ffa', stocks: Math.round(nb(c.stocks, 1, 5, 3)), time: TEMPS.includes(c.time) ? c.time : 0 });
   function salonSain(m) {
     const c = m.cfg && typeof m.cfg === 'object' ? m.cfg : {}, q = separe(c.stage);
     return {
       code: String(m.code || '').replace(/[^A-Z0-9]/g, '').slice(0, 4), host: m.host | 0, playing: !!m.playing,
-      cfg: Object.assign(reglesSaines(c), { exp: !!c.exp, bots: c.bots !== false, camps: [2, 3, 4].includes(c.camps) ? c.camps : 0, stage: UT.STAGE_ORDER.includes(q.stage) ? q.stage : 'random', musique: q.musique }),
+      cfg: Object.assign(reglesSaines(c), { exp: !!c.exp, bots: Array.from({ length: 8 }, (_, i) => { const b = Array.isArray(c.bots) && Array.isArray(c.bots[i]) ? c.bots[i] : []; return [Math.round(nb(b[0], 0, 5, 3)), Math.round(nb(b[1], 0, 3, 0))]; }), niv: Math.round(nb(c.niv, 0, 5, 0)), camps: [2, 3, 4].includes(c.camps) ? c.camps : 0, stage: UT.STAGE_ORDER.includes(q.stage) ? q.stage : 'random', musique: q.musique }),
       tour: tourSain(m.tour),
       players: (Array.isArray(m.players) ? m.players : []).slice(0, 32).map(p => Object.assign(joueurSain(p), { id: p && p.id | 0, camp: Math.round(nb(p && p.camp, 0, 3, 0)) }))
     };
@@ -60,7 +63,7 @@
     if (![8, 16, 32].includes(N) || T.tab.length !== nb + 1) return null;
     const place = i => Number.isInteger(i) && i >= 0 && i < N ? i : null;
     return {
-      num: T.num | 0, round: Math.max(0, Math.min(nb - 1, T.round | 0)), fin: place(T.fin), dans: nb0(T.dans), prets: Array.isArray(T.prets) ? T.prets.slice(0, 32) : [],
+      num: T.num | 0, bots: Math.round(nb(T.bots, 0, N, 0)), round: Math.max(0, Math.min(nb - 1, T.round | 0)), fin: place(T.fin), dans: nb0(T.dans), prets: Array.isArray(T.prets) ? T.prets.slice(0, 32) : [],
       cours: Array.from({ length: N / 2 }, (_, k) => !!(Array.isArray(T.cours) && T.cours[k])),
       tab: T.tab.map((L, r) => Array.from({ length: N >> r }, (_, k) => place(Array.isArray(L) ? L[k] : null))),
       slots: T.slots.map(s => Object.assign(joueurSain(s), { id: s && s.id | 0 }))
@@ -226,7 +229,7 @@
       const c = combatSain(cfg);
       c.players = c.players.map(p => {
         const base = { char: p.char, skin: p.skin, name: p.name, team: p.team, tag: p.tag, emote: p.emote, ko: p.ko, or: p.or };
-        if (p.bot) return Object.assign(base, { kind: 'bot', level: c.tour ? Math.max(2, Math.min(4, p.lvl)) : 3 });
+        if (p.bot) return Object.assign(base, { kind: 'bot', level: Math.min(5, p.lvl) });
         return p.netId === this.id ? Object.assign(base, { kind: 'human', ctrlType: 'p1' }) : Object.assign(base, { kind: 'remote', netId: p.netId });
       });
       c.net = role; c.spec = !!spec;
@@ -249,7 +252,7 @@
       const T = this.room.tour;
       if (!T || T.fin === null || T.slots[T.fin].id !== this.id || this._prime === T.num) return;
       this._prime = T.num;
-      const d = S(); d.gold += 600; d.coins += 100; d.stats.tournaments++; UT.Save.save();
+      const [or, pieces] = primeDe(T), d = S(); d.gold += or; d.coins += pieces; d.stats.tournaments++; UT.Save.save();
     },
 
     // branché par le constructeur du combat
@@ -555,7 +558,8 @@
     right.appendChild(chat);
 
     const isHost = () => R() && R().host === Net.id;
-    const colorOf = i => R().cfg.camps ? (R().players[i] ? UT.TEAMCOLORS[R().players[i].camp % R().cfg.camps] : '#8088b8') : R().cfg.mode === 'teams' ? UT.TEAMCOLORS[i % 2] : UT.PCOLORS[i % 8];
+    const campDe = i => (R().players[i] ? R().players[i].camp : R().cfg.bots[i][1]) % R().cfg.camps;
+    const colorOf = i => R().cfg.camps ? (R().players[i] || R().cfg.bots[i][0] ? UT.TEAMCOLORS[campDe(i)] : '#8088b8') : R().cfg.mode === 'teams' ? UT.TEAMCOLORS[i % 2] : UT.PCOLORS[i % 8];
     const places = () => MODES[R().cfg.mode][1], tournoi = () => R().cfg.mode === 'tournoi';
 
     function renderInfo() {
@@ -571,8 +575,18 @@
         const p = R().players[i];
         const card = el('div', 'pslot' + (p && p.id === Net.id ? ' me' : '') + (p ? '' : ' empty'));
         card.style.setProperty('--tc', colorOf(i));
+        const b0 = R().cfg.bots[i];
+        if (!p && places() > 4) { // un bot : l'hôte règle sa difficulté et son camp
+          card.classList.add('robot'); card.classList.toggle('empty', !b0[0]);
+          const regle = (j, v) => { const L = R().cfg.bots.map(x => x.slice()); L[i][j] = v; UT.Audio.play('select'); sendCfg({ bots: L }); };
+          const bouton = (cls, txt, titre, fn) => { const x = el(isHost() ? 'button' : 'div', 'camp ' + cls, txt + (isHost() ? ' ›' : '')); if (isHost()) { x.title = titre; x.dataset.key = cls + '-' + i; on(x, fn); } card.appendChild(x); };
+          card.appendChild(el('div', 'bot-nom', b0[0] ? 'Bot' : 'Place libre'));
+          bouton('niv', b0[0] ? NIVEAUX[b0[0]] : 'Aucun', 'Difficulté du bot', () => regle(0, (b0[0] + 1) % 6));
+          if (R().cfg.camps && b0[0]) bouton('eq', UT.TEAMS[campDe(i)], 'Changer d\'équipe', () => regle(1, (campDe(i) + 1) % R().cfg.camps));
+          slotsEl.appendChild(card); continue;
+        }
         if (!p) {
-          card.appendChild(el('div', 'searching2', places() > 4 ? (R().cfg.bots ? 'Bot' : 'Libre') : `<div class="ring"></div>En attente…<br><small>Code <b>#${esc(R().code)}</b></small>`));
+          card.appendChild(el('div', 'searching2', `<div class="ring"></div>En attente…<br><small>Code <b>#${esc(R().code)}</b></small>`));
           slotsEl.appendChild(card); continue;
         }
         const tag = (p.id === R().host ? 'HÔTE' : 'J' + (i + 1)) + (p.id === Net.id ? ' · TOI' : '');
@@ -640,14 +654,23 @@
       return w;
     }
     const sendCfg = patch => { if (!R()) return; const c = Object.assign({}, R().cfg, patch); c.stage = joint(c.stage, c.musique); Net.send({ t: 'cfg', cfg: c }); };
+    // part des gains : plus il y a de bots, moins la partie rapporte
+    function gainsSalon() {
+      const n = R().players.length;
+      if (tournoi()) { const N = n > 16 ? 32 : n > 8 ? 16 : 8; return UT.Melee.part(N - n, N); }
+      const b = R().cfg.bots.filter((x, i) => i >= n && x[0]).length; return UT.Melee.part(b, n + b);
+    }
     function renderRules() {
       const c = R().cfg;
+      const memeNiv = () => { const L = c.bots.slice(R().players.length).map(b => b[0]); return L.every(v => v === L[0]) ? L[0] || 0 : -1; };
       rules.innerHTML = '<h4>Règles</h4>';
+      if (places() > 4) rules.appendChild(el('div', 'gains', `Gains <b>${Math.round(gainsSalon() * 100)} %</b><small>plus il y a de bots, moins ça rapporte</small>`));
       if (isHost()) {
         const g = el('div', 'hostopts');
         g.appendChild(stepper('r-mode', 'Mode', Object.keys(MODES).map(k => [k, MODES[k][0]]), () => c.mode, v => sendCfg(Object.assign({ mode: v }, v === 'tournoi' ? { stocks: 2, time: 180 } : c.mode === 'tournoi' ? { stocks: 3, time: 0 } : {}))));
         if (c.mode === 'melee') g.appendChild(stepper('r-camps', 'Camps', [[0, 'Chacun pour soi'], [2, '2 équipes'], [3, '3 équipes'], [4, '4 équipes']], () => c.camps, v => sendCfg({ camps: +v })));
-        if (c.mode === 'melee') g.appendChild(stepper('r-bots', 'Bots', [[1, 'Compléter à 8'], [0, 'Aucun']], () => c.bots ? 1 : 0, v => sendCfg({ bots: +v === 1 })));
+        if (c.mode === 'melee') g.appendChild(stepper('r-bots', 'Bots', (memeNiv() < 0 ? [[-1, 'Au choix']] : []).concat([[0, 'Aucun'], ...[1, 2, 3, 4, 5].map(n => [n, 'Tous : ' + NIVEAUX[n]])]), memeNiv, v => { if (+v >= 0) sendCfg({ bots: c.bots.map(b => [+v, b[1]]) }); }));
+        if (c.mode === 'tournoi') g.appendChild(stepper('r-niv', 'Bots', [[0, 'De plus en plus forts'], ...[1, 2, 3, 4, 5].map(n => [n, NIVEAUX[n]])], () => c.niv, v => sendCfg({ niv: +v })));
         g.appendChild(stepper('r-stocks', 'Vies', [1, 2, 3, 4, 5].map(n => [n, n + (n > 1 ? ' vies' : ' vie')]), () => c.stocks, v => sendCfg({ stocks: +v })));
         g.appendChild(stepper('r-time', 'Temps', [[0, 'Illimité'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [480, '8 min']], () => c.time, v => sendCfg({ time: +v })));
         g.appendChild(stepper('r-exp', 'Règles', [[0, 'Normales'], [1, 'Expé 🧪']], () => c.exp ? 1 : 0, v => sendCfg({ exp: +v === 1 })));
@@ -715,10 +738,9 @@
         rewardMul: 1.5,
         players: r.players.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, team: teams ? i % 2 : i, tag: 'J' + (i + 1) }))
       };
-      if (c.mode === 'melee' && c.bots) cfg.players.push(...UT.Melee.bots(8 - cfg.players.length, r.players));
-      if (c.camps && !(c.bots && r.players.length < 8) && new Set(r.players.map(p => p.camp % c.camps)).size < 2) return M().toast('Il faut au moins 2 équipes différentes');
+      if (c.mode === 'melee') cfg.bots = UT.Melee.bots(8, r.players); // leurs noms et leurs Toys
       Net.send({ t: 'start', cfg });
-      if (c.camps) return; // le serveur renvoie le combat avec les équipes
+      if (c.mode === 'melee') return; // le serveur renvoie le combat avec les bots et les équipes
       Net.launch(cfg, 'host');
     }
 
@@ -773,7 +795,7 @@
       const vivant = enLice(T), k = meilleur(T);
       if (T.fin !== null) {
         const s = T.slots[T.fin];
-        etat.innerHTML = T.fin === moi ? '<b>Tu es le champion du tournoi !</b> +600 or et +100 Toy Coins' : `<b>${esc(s.name)}</b> gagne le tournoi avec ${UT.CHARS[s.char].name} !`;
+        etat.innerHTML = T.fin === moi ? `<b>Tu es le champion du tournoi !</b> +${primeDe(T)[0]} or et +${primeDe(T)[1]} Toy Coins` : `<b>${esc(s.name)}</b> gagne le tournoi avec ${UT.CHARS[s.char].name} !`;
         if (R().host === Net.id) { const b = on(el('button', 'btn huge go', 'Retour au salon'), () => Net.send({ t: 'salon' })); foot.appendChild(b); }
         else foot.appendChild(el('div', 'grow', '<small>L\'hôte peut relancer un tournoi depuis le salon.</small>'));
         return;

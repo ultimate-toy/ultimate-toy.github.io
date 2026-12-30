@@ -67,5 +67,8 @@
       }
     });
   }
-  UT.Melee = { PLACES, bots, solo, charge() { im('4a'); im('4a-suite'); for (const o of OBJETS) im(o[0]); } };
+  // Plus il y a de bots, moins la partie rapporte : 100 % entre vrais joueurs, 30 % si tous les autres sont des bots.
+  const part = (nbBots, total) => 1 - 0.7 * Math.min(1, nbBots / Math.max(1, total - 1));
+  const gains = cfg => cfg.net || cfg.stage === 'grande' ? part(cfg.players.filter(p => p.kind === 'bot').length, cfg.players.length) : 1;
+  UT.Melee = { PLACES, part, gains, bots, solo, charge() { im('4a'); im('4a-suite'); for (const o of OBJETS) im(o[0]); } };
 })();

@@ -172,23 +172,22 @@ function broadcast(r, obj, except, image) {
 function configCombat(r, k) {
   const c = r.cfg, vus = new Set(), L = [];
   for (const q of k && Array.isArray(k.players) ? k.players.slice(0, PLACES[c.mode]) : []) {
-    if (!q || typeof q !== 'object') continue;
+    if (!q || typeof q !== 'object' || (c.mode === 'melee' && !(q.netId > 0))) continue;
     const p = r.players.find(x => x.id === q.netId);
     if (p) { if (!vus.has(p)) { vus.add(p); L.push(p); } }
-    else if (Number.isInteger(q.netId) && (q.netId > 0 || c.bots)) L.push(robot(q)); // un bot, ou quelqu'un parti juste avant le départ
+    else if (q.netId > 0 && Number.isInteger(q.netId)) L.push(Object.assign(robot(q), { lvl: 3, camp: L.length % (c.camps || 2) })); // un bot, ou quelqu'un parti juste avant le départ
   }
   if (!vus.has(r.host)) return null;
   const eq = c.mode === 'melee' ? c.camps : 0;
-  if (eq) { // les bots vont dans l'équipe la moins nombreuse
-    const n = Array(eq).fill(0);
-    for (const p of L) if (!p.bot) n[p.camp % eq]++;
-    for (const p of L) if (p.bot) { p.camp = n.indexOf(Math.min(...n)); n[p.camp]++; }
-    if (n.filter(Boolean).length < 2) return null;
+  if (c.mode === 'melee') { // les bots réglés par l'hôte, sur les places libres
+    const noms = Array.isArray(k.bots) ? k.bots : [];
+    for (let i = L.length; i < 8; i++) if (c.bots[i][0]) L.push(Object.assign(robot(noms[i] && typeof noms[i] === 'object' ? noms[i] : { name: 'Bot ' + (i + 1) }), { lvl: c.bots[i][0], camp: c.bots[i][1] }));
   }
+  if (L.length < 2 || eq && new Set(L.map(p => p.camp % eq)).size < 2) return null;
   const stage = typeof k.stage === 'string' && TOYS.test(k.stage) ? k.stage : 'jade';
   return {
     mode: eq ? 'teams' : c.mode, stocks: c.stocks, time: c.time, stage: c.mode === 'melee' ? 'grande' + (/__[a-z0-9]+$/.exec(stage) || [''])[0] : stage, experimental: c.exp, kind: 'online', rewardMul: 1.5,
-    players: L.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, bot: p.bot, team: eq ? p.camp % eq : c.mode === 'teams' ? i % 2 : i, tag: 'J' + (i + 1) }))
+    players: L.map((p, i) => ({ netId: p.id, char: p.char, skin: p.skin, name: p.name, emote: p.emote, ko: p.ko, or: p.or, bot: p.bot, lvl: p.bot ? p.lvl : undefined, team: eq ? p.camp % eq : c.mode === 'teams' ? i % 2 : i, tag: 'J' + (i + 1) }))
   };
 }
 function sendRoom(r) {
@@ -196,6 +195,11 @@ function sendRoom(r) {
   for (const p of r.players) p.send(Object.assign({ you: p.id }, st));
 }
 // ---------------- Bots et tournoi ----------------
+// mêlée : une case par place, [difficulté de 0 (pas de bot) à 5, camp] ; un joueur qui arrive prend la place du bot
+const casesBots = L => Array.from({ length: 8 }, (_, i) => {
+  const b = Array.isArray(L) && Array.isArray(L[i]) ? L[i] : [];
+  return [Number.isInteger(b[0]) && b[0] >= 0 && b[0] <= 5 ? b[0] : 3, Number.isInteger(b[1]) && b[1] >= 0 && b[1] <= 3 ? b[1] : i % 2];
+});
 function robot(q) {
   const ok = (v, d) => typeof v === 'string' && TOYS.test(v) ? v : d, char = ok(q.char, 'elsaho');
   return { id: 0, bot: true, or: false, name: cleanName(q.name), char, skin: ok(q.skin, char + '_base'), emote: '', ko: '' };
@@ -207,7 +211,7 @@ let numTour = 1;
 const ordre = n => n === 1 ? [0] : [...ordre(n / 2).map(i => i * 2), ...ordre(n / 2).map(i => i * 2 + 1)];
 function etatTour(T) {
   return {
-    num: T.num, round: T.round, tab: T.tab, fin: T.fin, dans: T.depart ? Math.max(0, Math.ceil((T.depart - Date.now()) / 1000)) : 0,
+    num: T.num, bots: T.bots, round: T.round, tab: T.tab, fin: T.fin, dans: T.depart ? Math.max(0, Math.ceil((T.depart - Date.now()) / 1000)) : 0,
     prets: [...T.prets], cours: T.duels.map(d => !!d && !d.fini),
     slots: T.slots.map(s => ({ id: s.id, name: s.name, char: s.char, or: s.or }))
   };
@@ -223,7 +227,7 @@ function creeTour(r, m) {
     slots[place] = p ? { id: p.id, name: p.name, char: p.char, skin: p.skin, emote: p.emote, ko: p.ko, or: p.or } : robot(bots[i] || { name: 'Bot ' + (i + 1) });
   });
   r.playing = true;
-  r.tour = { num: numTour++, round: 0, slots, tab, fin: null, depart: 0, prets: new Set(), duels: [], arenes: [0, 1, 2, 3, 4].map(i => typeof arenes[i] === 'string' && TOYS.test(arenes[i]) ? arenes[i] : 'jade') };
+  r.tour = { num: numTour++, bots: N - L.length, round: 0, slots, tab, fin: null, depart: 0, prets: new Set(), duels: [], arenes: [0, 1, 2, 3, 4].map(i => typeof arenes[i] === 'string' && TOYS.test(arenes[i]) ? arenes[i] : 'jade') };
   lanceTour(r);
 }
 const joueurDe = (r, s) => s.id ? r.players.find(p => p.id === s.id) : null;
@@ -238,7 +242,7 @@ function lanceTour(r) {
     if (!host) { d.fini = true; T.tab[T.round + 1][k] = places[crypto.randomInt(2)]; continue; } // deux bots : tiré au sort
     d.cfg = {
       mode: 'ffa', stocks: r.cfg.stocks, time: r.cfg.time || 300, stage: T.arenes[T.round], experimental: r.cfg.exp, kind: 'online', rewardMul: 1.5, tour: T.round + 1,
-      players: S.map((s, i) => ({ netId: s.id, char: s.char, skin: s.skin, name: s.name, emote: s.emote, ko: s.ko, or: s.or, bot: !s.id, lvl: Math.max(2, 6 - T.tab.length + T.round), team: i, tag: 'J' + (i + 1) }))
+      players: S.map((s, i) => ({ netId: s.id, char: s.char, skin: s.skin, name: s.name, emote: s.emote, ko: s.ko, or: s.or, bot: !s.id, lvl: r.cfg.niv || Math.max(2, 6 - T.tab.length + T.round), team: i, tag: 'J' + (i + 1) }))
     };
     for (const p of [d.host, d.guest]) if (p) { quitteVue(p); p.duel = d; }
   }
@@ -325,7 +329,7 @@ function handle(c, m, raw) {
     case 'create': {
       leaveRoom(c);
       setProfile(c, m);
-      const room = { code: newCode(), host: c, players: [c], playing: false, tour: null, cfg: { mode: Object.hasOwn(PLACES, m.mode) ? m.mode : 'ffa', stocks: m.mode === 'tournoi' ? 2 : 3, time: m.mode === 'tournoi' ? 180 : 0, exp: false, bots: true, camps: 0, stage: 'random' } };
+      const room = { code: newCode(), host: c, players: [c], playing: false, tour: null, cfg: { mode: Object.hasOwn(PLACES, m.mode) ? m.mode : 'ffa', stocks: m.mode === 'tournoi' ? 2 : 3, time: m.mode === 'tournoi' ? 180 : 0, exp: false, bots: casesBots(), niv: 0, camps: 0, stage: 'random' } };
       c.camp = 0;
       rooms.set(room.code, room);
       c.room = room;
@@ -343,9 +347,7 @@ function handle(c, m, raw) {
       if (room.playing) return c.send({ t: 'err', code: 'busy', txt: (room.tour ? 'Un tournoi' : 'Un combat') + ' est en cours dans ce salon. Réessaie à la fin.' });
       leaveRoom(c);
       setProfile(c, m);
-      const nc = room.cfg.camps || 2, parCamp = Array(nc).fill(0);
-      for (const p of room.players) parCamp[p.camp % nc]++;
-      c.camp = parCamp.indexOf(Math.min(...parCamp)); // arrive dans l'équipe la moins nombreuse
+      c.camp = room.cfg.camps ? room.cfg.bots[room.players.length][1] % room.cfg.camps : 0; // prend la place (et le camp) du bot
       room.players.push(c);
       c.room = room;
       broadcast(room, { t: 'chat', sys: true, txt: c.name + ' a rejoint le salon' });
@@ -365,13 +367,14 @@ function handle(c, m, raw) {
       if (r.players.length > PLACES[mode]) return c.send({ t: 'err', code: 'trop', txt: 'Vous êtes trop nombreux pour ce mode (' + PLACES[mode] + ' joueurs maximum).' });
       const avant = r.cfg.camps;
       r.cfg = {
-        mode, bots: k.bots !== false, camps: mode === 'melee' && [2, 3, 4].includes(k.camps) ? k.camps : 0,
+        mode, bots: casesBots(k.bots), niv: [1, 2, 3, 4, 5].includes(k.niv) ? k.niv : 0, camps: mode === 'melee' && [2, 3, 4].includes(k.camps) ? k.camps : 0,
         stocks: Math.max(1, Math.min(5, Math.round(+k.stocks || 3))),
         time: [0, 120, 180, 300, 480].includes(+k.time) ? +k.time : 0,
         exp: !!k.exp,
         stage: typeof k.stage === 'string' && TOYS.test(k.stage) ? k.stage : 'random'
       };
       if (r.cfg.camps && r.cfg.camps !== avant) r.players.forEach((p, i) => { p.camp = i % r.cfg.camps; });
+      if (r.cfg.camps !== avant) r.cfg.bots.forEach((b, i) => { b[1] = i % (r.cfg.camps || 2); });
       sendRoom(r);
       break;
     }
@@ -391,8 +394,8 @@ function handle(c, m, raw) {
       if (r.cfg.mode === 'tournoi') { if (r.players.length > 1) creeTour(r, m.cfg); return; }
       {
         const cfg = configCombat(r, m.cfg);
-        if (!cfg) return;
-        if (r.cfg.camps) c.send({ t: 'start', role: 'hote', cfg }); // les équipes des bots sont décidées ici
+        if (!cfg) return c.send({ t: 'err', code: 'camps', txt: r.cfg.camps ? 'Il faut au moins 2 équipes différentes.' : 'Il faut au moins 2 Toys.' });
+        if (r.cfg.mode === 'melee') c.send({ t: 'start', role: 'hote', cfg }); // les bots sont ajoutés ici
         r.playing = true;
         for (const p of r.players) if (p !== c && cfg.players.some(q => q.netId === p.id)) p.send({ t: 'start', cfg });
         // parti juste avant le départ : l'hôte met un bot à sa place
