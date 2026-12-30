@@ -654,17 +654,10 @@
       return w;
     }
     const sendCfg = patch => { if (!R()) return; const c = Object.assign({}, R().cfg, patch); c.stage = joint(c.stage, c.musique); Net.send({ t: 'cfg', cfg: c }); };
-    // part des gains : plus il y a de bots, moins la partie rapporte
-    function gainsSalon() {
-      const n = R().players.length;
-      if (tournoi()) { const N = n > 16 ? 32 : n > 8 ? 16 : 8; return UT.Melee.part(N - n, N); }
-      const b = R().cfg.bots.filter((x, i) => i >= n && x[0]).length; return UT.Melee.part(b, n + b);
-    }
     function renderRules() {
       const c = R().cfg;
       const memeNiv = () => { const L = c.bots.slice(R().players.length).map(b => b[0]); return L.every(v => v === L[0]) ? L[0] || 0 : -1; };
       rules.innerHTML = '<h4>Règles</h4>';
-      if (places() > 4) rules.appendChild(el('div', 'gains', `Gains <b>${Math.round(gainsSalon() * 100)} %</b><small>plus il y a de bots, moins ça rapporte</small>`));
       if (isHost()) {
         const g = el('div', 'hostopts');
         g.appendChild(stepper('r-mode', 'Mode', Object.keys(MODES).map(k => [k, MODES[k][0]]), () => c.mode, v => sendCfg(Object.assign({ mode: v }, v === 'tournoi' ? { stocks: 2, time: 180 } : c.mode === 'tournoi' ? { stocks: 3, time: 0 } : {}))));
