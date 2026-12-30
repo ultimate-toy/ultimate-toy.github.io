@@ -1249,6 +1249,7 @@
     if (UT.Audio.dansManette) toggle('Son dans la manette <small>(si ton casque est branché dessus)</small>', 'sonManette', UT.Audio.choisitSortie);
     p.appendChild(el('h4', '', 'Jeu'));
     toggle('Tremblement de l\'écran', 'shake');
+    toggle('La caméra suit ton Toy', 'suivre');
     toggle('Arènes vivantes <small>(vague, gabians, ballons…)</small>', 'arenes');
     toggle('Afficher les PV en chiffres', 'showPct');
     toggle('Sauter avec « haut »', 'tapJump');

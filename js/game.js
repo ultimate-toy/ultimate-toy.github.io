@@ -372,6 +372,17 @@
     }
 
     // ---------------- Caméra ----------------
+    // le Toy à suivre : celui du joueur, s'il est seul devant cet écran. À plusieurs, ou pendant un Toy Mouv, on cadre tout le monde
+    suivi() {
+      if (UT.Save.data.settings.suivre === false) return null;
+      let moi = null;
+      for (const f of this.fighters) {
+        if (f.move && f.move.mouv && !f.out) return null;
+        if (!f.human || !f.ctrl || f.ctrl.type === 'net') continue;
+        if (moi) return null; moi = f;
+      }
+      return moi && !moi.out && !(moi.respawnT > 0) ? moi : null;
+    }
     updateCamera() {
       const b = this.stage.blast;
       let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, n = 0;
@@ -395,6 +406,17 @@
       // laisse de la place en haut pour l'interface
       const hud = 90 * (this.W / (UT.Screen.w || this.W)) / z;
       let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 - 20 - hud * 0.5;
+      const MOI = this.suivi();
+      if (MOI) { // au centre, un peu tourné vers l'adversaire le plus proche ; la vue s'élargit pour le garder à l'écran
+        let v = null, d = 1e9;
+        for (const f of this.fighters) if (f !== MOI && !f.out && !(f.respawnT > 0) && !(this.cfg.mode === 'teams' && f.team === MOI.team)) { const q = Math.hypot(f.x - MOI.x, f.y - MOI.y); if (q < d) { d = q; v = f; } }
+        // s'il sort du terrain, la caméra s'arrête au bord et ne le suit pas dehors
+        const x = clamp(MOI.x, m.x, m.x + m.w), y = clamp(MOI.y, b.t + 320, this.stage.camBas || m.y), dx = v ? v.x - x : 0, dy = v ? clamp(v.y, b.t + 200, b.b - 100) - y : 0;
+        const larg = clamp(Math.abs(dx) * 1.5 + 560, 1200, 1700), haut = clamp(Math.abs(dy) * 1.4 + 480, 640, 900);
+        z = Math.min(this.W / larg, this.H / haut);
+        cx = x + clamp(dx * 0.28, -240, 240); cy = y - 95 + clamp(dy * 0.25, -110, 110) - 45 * (this.W / (UT.Screen.w || this.W)) / z;
+        if (this.stage.camBas) cy = Math.max(cy, this.stage.camBas + 40 - this.H / 2 / z);
+      }
       const FV = this.finT > 0 && this.fighters[this.finV];
       if (FV) { // gros plan sur le dernier coup
         const FA = this.fighters[this.finA], pres = FA && Math.abs(FA.x - FV.x) < 520;
