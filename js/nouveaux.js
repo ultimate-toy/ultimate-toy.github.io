@@ -66,13 +66,33 @@
     ctx.save(); ctx.beginPath(); ctx.rect(p.x - 200, y - 400, 400, 402); ctx.clip();
     dv(ctx, p2, p.x, y + 2, 176, { bottom: true, sy: Math.max(0.03, (k < 1 ? k * 1.15 : 1 + 0.03 * Math.sin(t * 0.5)) * f), sx: 0.7 + 0.3 * k }); ctx.restore();
   } };
+  // son rire : une onde ronde qui part de lui et touche tout le monde autour
+  const ECLAT = { vie: 19, plein: 18, r0: 40, r: 430 };
+  const rayon = t => { const u = clamp(t / ECLAT.plein, 0, 1); return ECLAT.r0 + (ECLAT.r - ECLAT.r0) * (1 - (1 - u) * (1 - u)); };
+  function ondeRire(g, p) {
+    const o = p.owner; if (!o || o.out || o.respawnT > 0 || p.t >= ECLAT.vie) { p.dead = true; return; }
+    p.x = o.x; p.y = o.y - 70; p.r = rayon(p.t);
+    if (p.t > ECLAT.plein) return;
+    for (const v of g.fighters) {
+      if (!foes(g, o, v) || !la(v)) continue;
+      p.hitCD.set(v.id, 1e9); // l'onde touche ici, pas comme un projectile
+      if (p.vus.includes(v.id) || !v.canBeHit()) continue;
+      const b = v.hurtbox(); if (Math.hypot(clamp(p.x, b.x, b.x + b.w) - p.x, clamp(p.y, b.y, b.y + b.h) - p.y) > p.r) continue;
+      p.vus.push(v.id); g.hitFighter(o, v, p.h, Math.sign(v.x - o.x) || o.facing, v.x, v.centerY, true);
+    }
+  }
+  D.eclat = { devant(ctx, p) {
+    const fr = eff('tige', 1); if (!fr) return;
+    const R = rayon(p.t), s = 46 + R * 0.27, a = clamp((ECLAT.vie - p.t) / 5, 0, 1);
+    for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4; dv(ctx, fr, p.x + Math.cos(w) * (R - s / 2), p.y + Math.sin(w) * (R - s / 2), s, { rot: w, alpha: a }); }
+  } };
   attaques(tige, {
     nspec: { total: 50, repos: 90, keepOnLand: true, noGrav: [0, 14], kf: [[0, 'castWind'], [12, 'cast'], [36, 'cast'], [50, 'idle']],
       pose: suite('sneutral', [[0, 0], [6, 1], [12, 2], [17, 3], [22, 2], [27, 3], [32, 2], [38, 4], [45, 5]]),
       onFrame(me, g, f) {
         if (f === 1) pose(me);
         if (f === 11) { son('laugh'); g.fx.dit(me, 'KRkrkrrkrrr !', '#2b8a1e'); }
-        if (f === 13 || f === 21 || f === 29) lance(me, g, 'rire', 46, -92, { vx: me.facing * 640, r: 36, life: 27, ghost: true, noTrail: true, h: coup(f === 29 ? 4 : 2.6, f === 29 ? 560 : 360, f === 29 ? 3 : 0, 24, { fixed: f !== 29 }) });
+        if (f === 13 || f === 21 || f === 29) lance(me, g, 'eclat', 0, -70, { r: 40, life: 60, fixe: true, ghost: true, noTrail: true, vus: [], tick: ondeRire, h: coup(f === 29 ? 4 : 2.6, f === 29 ? 560 : 360, f === 29 ? 3 : 0, 24, { fixed: f !== 29 }) });
       } },
     sspec: { total: 40, repos: 30, keepOnLand: true, noGrav: [0, 14], kf: [[0, 'castWind'], [13, 'cast'], [26, 'cast'], [40, 'idle']],
       pose: suite('sside', [[0, 0], [5, 1], [10, 2], [15, 4], [33, 5]]),
@@ -110,8 +130,38 @@
           tick(g2, q) { if (q.t === 20) { g2.fx.vfx(q.owner, 'terre', q.x, q.y + 46, 130, { bottom: true, life: 22 }); son('boiscasse', 0.6); son('feuilles'); g2.shake(4); } if (q.t > 30) q.inerte = true; },
           h: coup(10, 560, 6.5, 86) });
       } }
-  }, { nspec: 'trois vagues de rire qui repoussent', sspec: 'la tige revient : rattrape-la pour la relancer tout de suite', uspec: 'ses jambes s\'allongent, il frappe d\'en haut', dspec: 'une tige pousse sous l\'ennemi et le lance en l\'air' });
-  UT.donneLourd(tige, { nom: 'Bras Élastique', dit: 'KRkrkrrkrrr !', hits: [B(82, -58, 124, 52)], lache() { son('elastique'); son('whip'); } });
+  }, { nspec: 'trois vagues de rire qui partent très vite tout autour de lui et repoussent', sspec: 'la tige revient : rattrape-la pour la relancer tout de suite', uspec: 'ses jambes s\'allongent, il frappe d\'en haut', dspec: 'une tige pousse sous l\'ennemi et le lance en l\'air' });
+  UT.donneLourd(tige, { nom: 'Bras Élastique', dit: 'KRkrkrrkrrr !', hits: [B(86, -72, 132, 50, { loin: 170 })], lache() { son('elastique'); son('whip'); },
+    touche(a, v, g, k) { g.fx.vfx(a, 'punch', v.x, v.centerY, 120 + 60 * k, { life: 14 }); } });
+  // Son bras s'allonge pour de vrai : on garde son dessin (bras tendu) et on étire seulement la manche, entre l'épaule et le bracelet.
+  // Plus il a chargé, plus le bras va loin. PAS : longueur ajoutée par image, en points du dessin (deux points = un point du jeu).
+  const PAS = 40, bras = [];
+  function etire(n) {
+    const f = S.get('tige', 'light', 1), T = S.chars.tige; if (!f || !T.anims.light) return false;
+    if (bras.src !== f) {
+      bras.length = 0; bras.src = f; bras.h = [112, 148];
+      try { // les lignes du dessin où passe le bras (la casquette, l'épi et la chaussure ne bougent pas)
+        const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 1; c.height = f.h; q.drawImage(f.c, 170, 0, 1, f.h, 0, 0, 1, f.h);
+        const d = q.getImageData(0, 0, 1, f.h).data; let y0 = -1, y1 = 0; for (let y = 0; y < f.h; y++) if (d[y * 4 + 3] > 20) { if (y0 < 0) y0 = y; y1 = y + 1; }
+        if (y0 > 60 && y1 - y0 < 60) bras.h = [y0, y1];
+      } catch (e) { /* image protégée : valeurs par défaut */ }
+    }
+    for (let i = bras.length; i <= n; i++) {
+      const c = document.createElement('canvas'), x = c.getContext('2d'), L = i * PAS, a = 118, b = 188, [y0, y1] = bras.h; // a : début de la manche tendue, b : juste avant le bracelet
+      c.width = f.w + L; c.height = f.h; x.imageSmoothingQuality = 'high';
+      x.drawImage(f.c, 0, 0, b, f.h, 0, 0, b, f.h); x.clearRect(a, y0, b - a, y1 - y0);
+      x.drawImage(f.c, a, y0, b - a, y1 - y0, a, y0, b - a + L, y1 - y0); x.drawImage(f.c, b, 0, f.w - b, f.h, b + L, 0, f.w - b, f.h);
+      c._big = c._huge = c; c._hdLock = true; bras.push(Object.assign({}, f, { c, hd: c, w: c.width }));
+    }
+    T.anims.bras = bras; return true;
+  }
+  const LO = tige.moves.lourd, posePoing = LO.pose, GOL = LO.go;
+  LO.pose = (t, f) => {
+    if (t < GOL + 2 || t >= GOL + 17) return posePoing(t, f);
+    const k = f && f.petK ? clamp((f.petK - GOL) / LO.plein, 0, 1) : 0, u = t < GOL + 5 ? (t - GOL - 1) / 4 : t < GOL + 10 ? 1 : 1 - (t - GOL - 9) / 8;
+    const n = Math.max(0, Math.round((100 + 340 * k) * u / PAS));
+    return etire(n) ? ['bras', n] : posePoing(t, f);
+  };
   tige.pouvoir = { nom: 'Élastique', info: 'ses coups de poing et de pied portent plus loin' };
   P.EFFET.tige = ['MORT DE RIRE !', (a, v) => { P.plus(v, 3); P.sonne(v, 40); v.rireT = 38; son('laugh'); }];
   tige.bot = (me, t, g, b) => {

@@ -13,7 +13,8 @@
   // la force dépend du temps d'attente : dégâts de 1 à 1,9 et projection de 1 à 1,3
   UT.chargeCoup = function (me, h) {
     const k = force(me);
-    return Object.assign({}, h, { dmg: h.dmg * (1 + 0.9 * k), kb: h.kb * (1 + 0.3 * k), kg: h.kg * (1 + 0.3 * k), w: h.w * (1 + (h.large || 0) * k), noGuard: h.noGuard || (h.perce && k >= 1) });
+    const loin = (h.loin || 0) * k; // bras qui s'allonge : la portée grandit devant lui avec la charge
+    return Object.assign({}, h, { x: h.x + loin / 2, dmg: h.dmg * (1 + 0.9 * k), kb: h.kb * (1 + 0.3 * k), kg: h.kg * (1 + 0.3 * k), w: h.w * (1 + (h.large || 0) * k) + loin, noGuard: h.noGuard || (h.perce && k >= 1) });
   };
   const jet = (me, g, type, dx, dy, o) => g.spawnProj(Object.assign({ owner: me, type, x: me.x + me.facing * dx, y: me.y + dy, vx: 0, vy: 0, r: 22, life: 60, color: me.pal.energy, color2: me.pal.energy2 }, o));
   const tir = (dmg, kb, kg, ang) => ({ f: [0, 0], x: 0, y: 0, w: 0, h: 0, dmg, kb, kg, ang });
