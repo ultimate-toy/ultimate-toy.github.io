@@ -102,7 +102,7 @@
         }
         const k = clamp((me.petK - ECLAT.arme) / ECLAT.charge, 0, 1), rond = me.petK >= ECLAT.mini;
         if (f === ECLAT.arme) { me.petT = 0; me.cd.nspec = Math.round(80 + 50 * k); }
-        if (f === 11) { son('laugh'); g.fx.dit(me, 'KRkrkrrkrrr !', '#2b8a1e'); }
+        if (f === 9) { son('rire_tige', rond ? 1 : 0.85); g.fx.dit(me, 'KRkrkrrkrrr !', '#2b8a1e'); }
         if (f !== 13 && f !== 21 && f !== 29) return;
         const h = coup(f === 29 ? 4 : 2.6, f === 29 ? 560 : 360, f === 29 ? 3 : 0, 24, { fixed: f !== 29 });
         if (rond) lance(me, g, 'eclat', 0, -70, { r: ECLAT.r0, wave: Math.round(ECLAT.r1 + (ECLAT.r2 - ECLAT.r1) * k), life: 60, fixe: true, ghost: true, noTrail: true, vus: [], tick: ondeRire, h });
@@ -177,7 +177,7 @@
     return etire(n) ? ['bras', n] : posePoing(t, f);
   };
   tige.pouvoir = { nom: 'Élastique', info: 'ses coups de poing et de pied portent plus loin' };
-  P.EFFET.tige = ['MORT DE RIRE !', (a, v) => { P.plus(v, 3); P.sonne(v, 40); v.rireT = 38; son('laugh'); }];
+  P.EFFET.tige = ['MORT DE RIRE !', (a, v) => { P.plus(v, 3); P.sonne(v, 40); v.rireT = 38; son('rire_tige', 0.7); }];
   tige.bot = (me, t, g, b) => {
     if (b.pret('dspec') && t.grounded && b.ax > 120 && b.ax < 400 && b.r < 0.014 * b.k) return 'dspec';
     if (b.pret('sspec') && !vivant(me.baton) && b.ax > 150 && b.ax < 480 && b.ay < 70 && b.r < 0.02 * b.k) return 'sspec';
@@ -219,7 +219,7 @@
         if (f > DM.danse && f < DM.inspire && f % (vite ? 12 : 18) === 0) for (const v of L) { v.facing = -v.facing; ronge(me, v, g, 0.47); }
         if (f === DM.inspire) son('voix_'); // la chanson s'arrête juste avant le rire
         if (f !== DM.rire) return;
-        son('laugh'); son('beam'); g.shake(22); g.flash = 4; g.fx.dit(me, 'KRkrkrrkrrr !!!', '#2b8a1e', 1.5);
+        son('rire_tige_long', 1); son('beam'); g.shake(22); g.flash = 4; g.fx.dit(me, 'KRkrkrrkrrr !!!', '#2b8a1e', 1.5);
         for (const d of [-1, 1]) g.fx.add({ type: 'mouv', id: 'tige', i: 1, x: me.x + d * 270, y: me.y - 80, size: 460, life: 30, flip: d });
         for (const v of L) { v.danseT = 0; v.dizzyT = 0; g.hitFighter(me, v, HM(0, 0, 0, 0, 0, 0, 15, 580, 7.5, 38), Math.sign(v.x - me.x) || me.facing, v.x, v.centerY, true); g.fx.add({ type: 'mouv', id: 'tige', i: 2, x: v.x, y: v.y - 60, size: 280, life: 26 }); }
       }
@@ -725,6 +725,8 @@
   Object.assign(M.LETTRES, { tige: [V, J, R], rayan: [N, CY, ['#74bcff', '#3568f5']], hac3ne: [['#ffffff', '#ffd6c8'], CY, R], senju: [V, ['#ffb067', '#b0561e'], J] });
   for (const id of NOUVEAUX) C[id].moves.mouv = Object.assign(M.DEF[id].move, { id: 'mouv' });
   // Rayan et Senju sont voulus un peu plus forts que Toumi et Yac6 : ce sont leurs versions évoluées
+  // son vrai rire : la fin de l'enregistrement pour ses attaques, un passage plus long pour son Toy Mouv
+  UT.Audio.ajouteBruits({ rire_tige: ['assets/sons/rire-tige.m4a?v=1', 'laugh'], rire_tige_long: ['assets/sons/rire-tige-long.m4a?v=1', 'laugh'] });
   UT.Audio.VOIX.push('tige'); // l'extrait de la chanson pendant son Toy Mouv
   Object.assign(UT.EQ, { tige: 1.03, rayan: 1.26, hac3ne: 1.09, senju: 1.12 });
   // les deux « deuxièmes versions » coûteront des Toy Coins ; prix pas encore choisi

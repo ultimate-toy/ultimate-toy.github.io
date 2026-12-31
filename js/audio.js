@@ -23,7 +23,7 @@ UT.Audio = (function () {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyVolumes(); chargeBruits(); chargeVoix(); cuisine(); choisitSortie();
+    applyVolumes(); chargeBruits(); chargeVoix(); cuisine(); if (aCharger) { enregistre(aCharger); aCharger = null; } choisitSortie();
   }
 
   // Une manette PS4 / PS5 branchée devient la sortie audio de Windows : le jeu paraît muet.
@@ -250,6 +250,16 @@ UT.Audio = (function () {
     const L = f(ctx.sampleRate), suite = () => { const e = L.shift(); if (!e) return; const x = e[1](), b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.getChannelData(0).set(x); (maison[e[0]] = maison[e[0]] || []).push(b); setTimeout(suite, 60); };
     setTimeout(suite, 300);
   }
+  // bruits enregistrés, un fichier chacun : { nom: [adresse, bruit de secours si le fichier manque] }
+  const SECOURS = {};
+  function enregistre(L) {
+    for (const n in L) {
+      SECOURS[n] = L[n][1];
+      fetch(L[n][0]).then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); }).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { maison[n] = [b]; }).catch(() => { });
+    }
+  }
+  let aCharger = null;
+  function ajouteBruits(L) { if (ctx) enregistre(L); else aCharger = Object.assign(aCharger || {}, L); }
   function tireMaison(n, vol) {
     const V = maison[n], t = ctx.currentTime; if (t - (quand[n] || -1) < 0.03) return; quand[n] = t;
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = V[Math.floor(Math.random() * V.length)]; s.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = vol || 1; s.connect(g); g.connect(sfxG); s.start(t);
@@ -257,6 +267,7 @@ UT.Audio = (function () {
   function play(name, p) {
     if (!ctx) return;
     if (maison[name]) return tireMaison(name, p);
+    if (SECOURS[name]) return play(SECOURS[name]);
     if (name.startsWith('voix_')) return parle(name.slice(5), p);
     if (name === 'victory' && !p && fanfare()) return;
     if (name === 'victory' && p === 2) return; // fin triste : pas un bruit
@@ -423,5 +434,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { fabrique, VOIX, choisitSortie, parManette, get sortieId() { return sortieId; }, get dansManette() { return dansManette; }, CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { fabrique, ajouteBruits, VOIX, choisitSortie, parManette, get sortieId() { return sortieId; }, get dansManette() { return dansManette; }, CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();
