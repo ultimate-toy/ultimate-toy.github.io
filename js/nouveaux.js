@@ -665,6 +665,9 @@
   for (const id of NOUVEAUX) { UT.Catalog.skins.push({ id: id + '_base', char: id, name: 'Classique', price: 0, cur: 'gold', pal: {} }); UT.CHAR_ORDER.push(id); }
   if (ESSAI) UT.ESSAI_TOYS = NOUVEAUX;
 
+  // Skin dessiné à l'essai : le costume de Manoxlababy (seule la planche 01 est faite, le reste montre la tenue classique)
+  if (ESSAI) { UT.Catalog.skins.push({ id: 'yohan_costume', char: 'yohan', name: 'Costume', price: 0, cur: 'gold', pal: {} }); S.DESSINES.yohan_costume = 'yohan'; }
+
   UT.Nouveaux = {
     ids: NOUVEAUX,
     // par-dessus les Toys : le bloc de glace autour d'un ennemi gelé

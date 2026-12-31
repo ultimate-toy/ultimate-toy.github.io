@@ -1227,6 +1227,38 @@
       const m = UT.App && UT.App.match; if (m) for (const f of m.fighters) if (f.charId === id) S.prepareMouv(id, f.skinId);
     }).catch(e => { delete formes[k]; console.warn('Poses de ' + id + ' indisponibles', e); }));
   };
+  // Skins dessinés (vraies images, pas une couleur) : assets/sprites/skin-<tenue>.json + planches, chargés quand on en a besoin.
+  // Fabriqués par Bande-annonce/outils/skins-import. Chaque pose garde le même point d'appui que l'originale ;
+  // une pose qui manque montre la tenue classique.
+  S.DESSINES = {}; // tenue -> id du Toy
+  const dessines = {};
+  S.chargeDessin = function (skin) {
+    const id = S.DESSINES[skin];
+    return dessines[skin] || (dessines[skin] = fetch('assets/sprites/skin-' + skin + '.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('' + r.status); return r.json(); }).then(async D => {
+      const L = await Promise.all(D.files.map(f => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'assets/sprites/' + f + '?v=' + D.v; })));
+      while (!S.ready || !S.chars[id]) await new Promise(r => setTimeout(r, 200));
+      const R = {};
+      for (const [anim, k, f, x, y, w, h, ax, ay, ref] of D.frames) {
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(L[f], x, y, w, h, 0, 0, w, h);
+        (R[anim] = R[anim] || [])[k] = { c: peinte(c), w, h, ax, ay, ref };
+      }
+      return (dessines[skin].R = R);
+    }).catch(e => { setTimeout(() => { delete dessines[skin]; }, 5000); console.warn('Skin ' + skin + ' indisponible', e); }));
+  };
+  // la même pose dans la tenue dessinée (ou la pose normale)
+  function habille(charId, fr, skin) {
+    if (!skin || S.DESSINES[skin] !== charId) return fr;
+    const p = S.chargeDessin(skin), R = p.R; if (!R) return fr;
+    if (!p.m) p.m = new Map();
+    let q = p.m.get(fr);
+    if (q === undefined) {
+      q = null;
+      const A = S.chars[charId].anims;
+      for (const a in R) { const i = A[a] ? A[a].indexOf(fr) : -1, n = i >= 0 && R[a][i]; if (n) { const z = fr.h / n.ref; q = Object.assign({}, fr, { c: n.c, hd: null, skins: null, brut: true, w: n.w * z, h: n.h * z, ax: n.ax * z, ay: n.ay * z }); break; } }
+      if (q || fr.c) p.m.set(fr, q);
+    }
+    return q || fr;
+  }
   // mémoire occupée par les images des Toys (en Mo), pour vérifier
   S.memMo = function () {
     const seen = new Set(); let px = 0;
@@ -1347,14 +1379,16 @@
     const garde = new Set(liste.map(q => q[1]));
     for (const id in S.chars) for (const a in S.chars[id].anims) for (const fr of S.chars[id].anims[a]) if (fr && fr.skins) for (const k in fr.skins) if (!garde.has(k)) delete fr.skins[k];
     for (const k of tenues.keys()) if (!garde.has(k.split(':')[1])) tenues.delete(k);
-    if (!ouvrier) return Promise.resolve();
-    return Promise.all(liste.map(([id, skin]) => {
+    for (const k in dessines) if (!garde.has(k)) delete dessines[k];
+    const D = liste.filter(q => S.DESSINES[q[1]]).map(q => S.chargeDessin(q[1]));
+    if (!ouvrier) return Promise.all(D);
+    return Promise.all(D.concat(liste.map(([id, skin]) => {
       const C = S.chars[id], fx = SKIN_FX[skin], k = id + ':' + skin;
       if (!C || !C.src || !fx) return null;
       if (!tenues.has(k)) tenues.set(k, envoie({ planches: C.src.urls, frames: C.src.data, K: S.res, fx }, null, (i, b) => { const fr = C.src.list[i]; fr.skins = fr.skins || {}; if (!fr.skins[skin]) fr.skins[skin] = peinte(b); }));
       S.prepareMouv(id, skin);
       return tenues.get(k);
-    }));
+    })));
   };
   // idem pour les poses du Toy Mouv (planche à part, chargée au début du combat)
   S.prepareMouv = function (id, skin) {
@@ -1460,6 +1494,7 @@
   S.draw = function (ctx, charId, fr, o) {
     if (!fr) return false;
     const C = S.chars[charId];
+    fr = habille(charId, fr, o.skin);
     const sc = C.scale * (o.scale || 1) * (fr.ds || 1);
     ctx.save();
     ctx.translate(o.x, o.y);
