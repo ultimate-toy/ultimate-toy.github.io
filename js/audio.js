@@ -213,7 +213,7 @@ UT.Audio = (function () {
   const VOIX = ['tkn', 'nasta', 'chanson'], voix = {}; // chanson : l'air que Dadil chante dans l'histoire
   let voixActive = null, voulue = null; // voulue : une boucle demandée avant que son fichier soit arrivé
   function chargeVoix() {
-    for (const id of VOIX) fetch('assets/sons/voix-' + id + (id === 'tige' ? '.m4a' : '.mp3') + '?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+    for (const id of VOIX) fetch('assets/sons/voix-' + id + (id === 'tige' || id === 'hac3ne' ? '.m4a' : '.mp3') + '?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
       .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; if (voulue && voulue[0] === id) parle(...voulue); }).catch(() => { });
   }
   function taisVoix() { voulue = null; if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }

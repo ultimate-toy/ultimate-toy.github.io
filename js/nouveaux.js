@@ -462,7 +462,7 @@
     if (b.pret('nspec') && (ami || (me.damage > 25 && b.ax > 300)) && b.r < 0.02 * b.k) { me.petT = 30 + Math.random() * 50; return 'nspec'; }
     return null;
   };
-  const TO = { lance: 48, casse: 64, saute: 116, total: 142 };
+  const TO = { lance: 48, casse: 64, saute: 312, total: 340 }; // l'explosion tombe à la fin de sa phrase chantée (6,4 s, lancée pendant l'annonce du nom)
   const mHac = {
     name: 'Tourment Olfactif',
     desc: 'Il jette ses trois parfums d\'un coup. Le mélange est atroce : un nuage attire les ennemis, les ralentit et les empoisonne, puis il explose.',
@@ -487,12 +487,13 @@
             const T = p.t + TO.lance, o = p.owner; if (T >= TO.saute) { if (T === TO.saute) finir(o, g2, p); return; }
             if (T === TO.casse) { son('verre'); son('jet'); g2.shake(12); }
             if (T < TO.casse) return;
+            if (T === TO.casse + 40 && !p.pris) { p.t = TO.saute - 14 - TO.lance; if (o && o.move && o.move.id === 'mouv') o.moveT = TO.saute - 15; son('voix_'); return; } // personne dans le nuage : on n'attend pas la fin
             for (const v of g2.fighters) {
               if (!la(v) || v === o || !foes(g2, o, v) || !v.canBeHit() || v.setState === undefined) continue; const dx = p.x - v.x, dy = p.y + 40 - v.y;
               if (Math.abs(dx) > 270 || Math.abs(dy) > 220) continue;
-              ralentit(o, v); if (!(v.poisonT > 100)) empoisonne(o, v, g2);
+              p.pris = true; ralentit(o, v); if (!(v.poisonT > 100)) empoisonne(o, v, g2);
               v.vx += clamp(dx, -120, 120) * 0.55; v.vy += clamp(dy, -120, 120) * 0.45; // aspiré vers le milieu
-              if ((T - TO.casse) % 13 === 4) { if (v.state !== 'dizzy') { v.hitstun = 16; v.move = null; v.setState('hitstun'); } ronge(o, v, g2, 1.8); son('bulles'); }
+              if ((T - TO.casse) % 13 === 4) { if (v.state !== 'dizzy') { v.hitstun = 16; v.move = null; v.setState('hitstun'); } ronge(o, v, g2, 0.18); if ((T - TO.casse) % 26 === 4) son('bulles'); }
             }
           } });
         }
@@ -726,8 +727,8 @@
   for (const id of NOUVEAUX) C[id].moves.mouv = Object.assign(M.DEF[id].move, { id: 'mouv' });
   // Rayan et Senju sont voulus un peu plus forts que Toumi et Yac6 : ce sont leurs versions évoluées
   // son vrai rire : la fin de l'enregistrement pour ses attaques, un passage plus long pour son Toy Mouv
-  UT.Audio.ajouteBruits({ rire_tige: ['assets/sons/rire-tige.m4a?v=1', 'laugh'], rire_tige_long: ['assets/sons/rire-tige-long.m4a?v=1', 'laugh'] });
-  UT.Audio.VOIX.push('tige'); // l'extrait de la chanson pendant son Toy Mouv
+  UT.Audio.ajouteBruits({ rire_tige: ['assets/sons/rire-tige.m4a?v=2', 'laugh'], rire_tige_long: ['assets/sons/rire-tige-long.m4a?v=2', 'laugh'] });
+  UT.Audio.VOIX.push('tige', 'hac3ne'); // l'extrait de la chanson pendant son Toy Mouv
   Object.assign(UT.EQ, { tige: 1.03, rayan: 1.26, hac3ne: 1.09, senju: 1.12 });
   // les deux « deuxièmes versions » coûteront des Toy Coins ; prix pas encore choisi
   Object.assign(UT.Catalog.legends, { tige: { cur: 'gold', bientot: true }, rayan: { cur: 'coins', bientot: true }, hac3ne: { cur: 'gold', bientot: true }, senju: { cur: 'coins', bientot: true } });
