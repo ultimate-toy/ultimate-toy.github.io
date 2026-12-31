@@ -1,5 +1,5 @@
 // Planches modèles pour les skins : 12 poses par image, à la taille exacte du jeu.
-// Lancer depuis « Appli PC » : npx electron ../Bande-annonce/outils/skins-modeles   -> promt/<nom du Toy>/modele-NN.webp et promt/_reperes/<toy>.json
+// Lancer depuis « Appli PC » : npx electron ../Bande-annonce/outils/skins-modeles   -> assets/Toy/<dossier>/skins/modele-NN.webp et promt/_reperes/<toy>.json
 const { app, BrowserWindow } = require('electron'), fs = require('fs'), path = require('path'), http = require('http');
 const R = path.join(__dirname, '..', '..', '..'), OUT = path.join(R, 'promt');
 app.setPath('userData', path.join(app.getPath('temp'), 'ut-modeles'));
@@ -36,6 +36,6 @@ app.whenReady().then(() => srv.listen(0, '127.0.0.1', async () => {
   try { await w.loadURL('http://127.0.0.1:' + srv.address().port + '/'); r = await w.webContents.executeJavaScript(CODE); } catch (e) { fs.writeFileSync(path.join(OUT, 'erreur.txt'), '' + (e.stack || e)); return app.exit(1); }
   fs.mkdirSync(path.join(OUT, '_reperes'), { recursive: true });
   const bilan = [];
-  for (const t of r) { const d = path.join(OUT, "_modeles", t.nom); fs.mkdirSync(d, { recursive: true }); t.img.forEach((u, i) => fs.writeFileSync(path.join(d, 'modele-' + String(i + 1).padStart(2, '0') + '.webp'), Buffer.from(u.split(',')[1], 'base64'))); fs.writeFileSync(path.join(OUT, '_reperes', t.id + '.json'), JSON.stringify({ colonnes: ['anim', 'image', 'planche', 'case', 'x', 'y', 'w', 'h', 'ax', 'ay', 'reduction'], poses: t.P })); bilan.push([t.id, t.nom, t.n, t.img.length, t.petit, t.manque]); }
+  for (const t of r) { const d = path.join(R, 'assets', 'Toy', require('./dossiers.js')[t.id], 'skins'); fs.mkdirSync(d, { recursive: true }); t.img.forEach((u, i) => fs.writeFileSync(path.join(d, 'modele-' + String(i + 1).padStart(2, '0') + '.webp'), Buffer.from(u.split(',')[1], 'base64'))); fs.writeFileSync(path.join(OUT, '_reperes', t.id + '.json'), JSON.stringify({ colonnes: ['anim', 'image', 'planche', 'case', 'x', 'y', 'w', 'h', 'ax', 'ay', 'reduction'], poses: t.P })); bilan.push([t.id, t.nom, t.n, t.img.length, t.petit, t.manque]); }
   fs.writeFileSync(path.join(OUT, '_reperes', 'bilan.json'), JSON.stringify(bilan)); app.exit(0);
 }));

@@ -2,7 +2,7 @@
 
 La tête et les poses ne changent pas. Seule la tenue change, et elle peut être totalement différente.
 
-1. Ouvre le dossier du Toy dans `assets/Toy`, puis `PROMPT-SKIN.md`.
+1. Ouvre le dossier du Toy dans `assets/Toy`, puis son dossier `skins` : le message (`PROMPT-SKIN.md`) et les planches modèles sont ensemble.
 2. Choisis Codex ou ChatGPT et copie le **message 1** pour faire la planche 01.
 3. **Arrête-toi là et envoie-moi la planche 01** : je l'essaie dans le jeu.
 4. Si elle est bonne, fais les autres avec le **message 2**.
@@ -29,4 +29,4 @@ Pour dépenser moins : ouvre une nouvelle discussion toutes les 2 ou 3 planches,
 - **La tenue est rose ou magenta :** dis-le-moi avant, je te ferai un fond vert.
 - **Yac6 :** son golem de bois n'est pas compris, il garde son apparence actuelle.
 
-Les vraies poses sont dans `promt/_modeles`. Le dossier `promt/_reperes` sert à les vérifier : n'y touche pas.
+Le dossier `promt/_reperes` sert à les vérifier : n'y touche pas.

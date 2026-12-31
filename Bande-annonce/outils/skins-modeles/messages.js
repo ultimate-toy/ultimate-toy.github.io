@@ -1,5 +1,5 @@
-// Écrit assets/Toy/<dossier>/PROMPT-SKIN.md et assets/Toy/LISEZ-MOI-SKINS.md (après main.js) : node Bande-annonce/outils/skins-modeles/messages.js
-// Méthode : on modifie la vraie planche de poses (promt/_modeles), on ne décrit plus les poses en texte (poses.js garde ces textes).
+// Écrit assets/Toy/<dossier>/skins/PROMPT-SKIN.md et assets/Toy/LISEZ-MOI-SKINS.md (après main.js) : node Bande-annonce/outils/skins-modeles/messages.js
+// Méthode : on modifie la vraie planche de poses (modele-NN.webp), on ne décrit plus les poses en texte (poses.js garde ces textes).
 const fs = require('fs'), P = 'promt/', B = JSON.parse(fs.readFileSync(P + '_reperes/bilan.json'));
 const TETE = {
   elsaho: 'grosse coiffure afro noire, barbe noire', nasta: 'grosse coiffure afro noire, grand sourire, sans barbe', banane: 'longs cheveux bouclés bruns aux pointes blondes, fine moustache et petit bouc',
@@ -9,8 +9,7 @@ const TETE = {
 };
 const PLUS = { mtn: 'Sa cape fait partie de l\'ancienne tenue.', dadil: 'Son sac en bandoulière fait partie de l\'ancienne tenue.', toumi: 'Sa capuche fait partie de l\'ancienne tenue, pas de la tête.' };
 const THEME = { run: 'course', light: 'coups rapides', heavy: 'coup puissant', air: 'attaque en l\'air', idle: 'repos', walk: 'marche', dash: 'élan', turn: 'demi-tour', jump: 'saut', fall: 'chute', land: 'atterrissage', crouch: 'accroupi', guard: 'garde', hurt: 'touché', sneutral: 'spé neutre', sside: 'spé côté', sup: 'spé haut', sdown: 'spé bas', throw: 'projection', ko: 'K.O.', taunt: 'provocation', mouv: 'Toy Mouv', duo: 'attaque en duo', charge: 'coup chargé' };
-// dossier de chaque Toy dans assets/Toy
-const D = { elsaho: 'Elsaho', nasta: 'sunday requiem', banane: 'banane avion', dadil: 'dadil', branlyx: 'branlyx', mtn: 'unity legendaire', yohan: 'manoxlababy', bena: 'bena', tyzus: 'tyzus', toumi: 'toumi', yac6: 'yac6', ngako: 'ngako', tkn: 'tkn' }, A = 'assets/Toy/';
+const D = require('./dossiers.js'), A = 'assets/Toy/'; // tout est dans assets/Toy/<dossier>/skins
 const num = x => String(x).padStart(2, '0');
 const garde = id => `Ce qui ne change PAS, dans chaque case :
 - la tête, le visage et les cheveux (${TETE[id]})
@@ -28,9 +27,9 @@ for (const [id, nom, n, pl] of B) {
   const R = JSON.parse(fs.readFileSync(P + '_reperes/' + id + '.json')).poses, pl2 = {};
   for (const p of R) (pl2[p[2]] = pl2[p[2]] || []).push(p[0]);
   const nums = Object.keys(pl2); total += nums.length;
-  if (nums.length !== pl || nums.some(x => !fs.existsSync(P + '_modeles/' + nom + '/modele-' + num(x) + '.webp'))) throw Error('planches de ' + nom);
+  if (nums.length !== pl || nums.some(x => !fs.existsSync(A + D[id] + '/skins/modele-' + num(x) + '.webp'))) throw Error('planches de ' + nom);
   if (!fs.existsSync(A + D[id])) throw Error('dossier ' + D[id]);
-  fs.writeFileSync(A + D[id] + '/PROMPT-SKIN.md', `# ${nom} : faire un nouveau skin
+  fs.writeFileSync(A + D[id] + '/skins/PROMPT-SKIN.md', `# ${nom} : faire un nouveau skin
 
 **${pl} planches** (${n} poses). On part des vraies poses du jeu : seule la tenue change.
 Choisis **Codex** ou **ChatGPT**, pas besoin des deux.
@@ -44,26 +43,20 @@ Dépôt \`ultimate-toy/ultimate-toy.github.io\`, branche **\`dev\`**. Remplace \
 Joins **seulement la photo de la tenue**.
 
 \`\`\`text
-Lis AGENTS.md, puis fais un skin pour ${nom} avec la tenue de l'image jointe. Nom de la tenue : essai-1.
-Fais seulement la planche 01. Modifie promt/_modeles/${nom}/modele-01.webp : ne redessine pas les poses de mémoire. N'ouvre pas les autres planches.
-${HABITS}
-
-${garde(id)}
-
-${change(id)}
-
-Compare chaque pose à l'originale avec promt/_reperes/${id}.json et refais seulement celles qui sont ratées.
-Range le résultat dans promt/${nom}/skins/essai-1/01.png, montre-le-moi et attends mon accord.
+Lis AGENTS.md. Skin pour ${nom}, tenue de l'image jointe, nom : essai-1.
+Fais seulement la planche 01, à partir de assets/Toy/${D[id]}/skins/modele-01.webp. Vérificateur : ${id}.
+Tête à garder : ${TETE[id]}.${PLUS[id] ? ' ' + PLUS[id] : ''}
+Montre-la-moi et attends mon accord.
 \`\`\`
 
 ## Message 2 : les planches suivantes
 
 Quand la 01 est bonne. Change les deux numéros à chaque fois : 02 et 03, puis 04 et 05…
+Ouvre une **nouvelle discussion** toutes les 2 à 4 planches : une longue discussion coûte plus cher.
 
 \`\`\`text
-Continue le skin essai-1 de ${nom}, en suivant AGENTS.md. Fais les planches 02 et 03, l'une après l'autre, avec les mêmes règles.
-Pour la tenue, regarde promt/${nom}/skins/essai-1/01.png : elle doit être exactement la même. N'ouvre que les planches modèles 02 et 03.
-Vérifie chaque pose, refais seulement les ratées, puis montre-moi le résultat.
+Lis AGENTS.md. Continue le skin essai-1 de ${nom} : planches 02 et 03. Vérificateur : ${id}.
+Tenue à recopier : assets/Toy/${D[id]}/skins/essai-1/01.png.${PLUS[id] ? ' ' + PLUS[id] : ''}
 \`\`\`
 
 # Avec ChatGPT
@@ -71,7 +64,7 @@ Vérifie chaque pose, refais seulement les ratées, puis montre-moi le résultat
 ## Message 1 : la planche 01
 
 Joins **2 images, dans cet ordre** :
-1. \`promt/_modeles/${nom}/modele-01.webp\`
+1. \`assets/Toy/${D[id]}/skins/modele-01.webp\`
 2. la photo de la tenue
 
 \`\`\`text
@@ -124,14 +117,14 @@ Ne touche pas aux autres cases. Image finale : 1536 x 1024, fond magenta pur #FF
 |---|---|---|---|
 ${nums.map(x => `| ☐ | \`${num(x)}\` | ${pl2[x].length} | ${[...new Set(pl2[x].map(a => THEME[a]))].join(', ')} |`).join('\n')}
 
-Range tout dans \`promt/${nom}/skins/<nom de la tenue>/\`, puis dis-moi le nom de la tenue.
+Range tout dans \`assets/Toy/${D[id]}/skins/<nom de la tenue>/\`, puis dis-moi le nom de la tenue.
 `);
 }
 fs.writeFileSync(A + 'LISEZ-MOI-SKINS.md', `# Faire un skin
 
 La tête et les poses ne changent pas. Seule la tenue change, et elle peut être totalement différente.
 
-1. Ouvre le dossier du Toy dans \`assets/Toy\`, puis \`PROMPT-SKIN.md\`.
+1. Ouvre le dossier du Toy dans \`assets/Toy\`, puis son dossier \`skins\` : le message (\`PROMPT-SKIN.md\`) et les planches modèles sont ensemble.
 2. Choisis Codex ou ChatGPT et copie le **message 1** pour faire la planche 01.
 3. **Arrête-toi là et envoie-moi la planche 01** : je l'essaie dans le jeu.
 4. Si elle est bonne, fais les autres avec le **message 2**.
@@ -146,6 +139,6 @@ ${B.map(b => `| ${b[1]} | \`${D[b[0]]}\` | ${b[3]} |`).join('\n')}
 - **La tenue est rose ou magenta :** dis-le-moi avant, je te ferai un fond vert.
 - **Yac6 :** son golem de bois n'est pas compris, il garde son apparence actuelle.
 
-Les vraies poses sont dans \`promt/_modeles\`. Le dossier \`promt/_reperes\` sert à les vérifier : n'y touche pas.
+Le dossier \`promt/_reperes\` sert à les vérifier : n'y touche pas.
 `);
 console.log('Toys', B.length, 'planches', total);
