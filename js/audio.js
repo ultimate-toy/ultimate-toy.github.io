@@ -211,7 +211,7 @@ UT.Audio = (function () {
   // un fichier par Toy : assets/sons/voix-<id>.mp3. Pour en ajouter une : le fichier, puis l'id dans cette liste.
   // Fichier changé : augmenter le ?v= plus bas, sinon les téléphones gardent l'ancien un moment.
   const VOIX = ['tkn', 'nasta', 'chanson'], voix = {}; // chanson : l'air que Dadil chante dans l'histoire
-  const M4A = new Set(['tige', 'tkn2']), VARIANTES = {}, derniereVoix = {}; // VARIANTES : { tkn: ['tkn2'] } = d'autres voix pour le même Toy Mouv, jamais deux fois la même de suite
+  const M4A = new Set(['tige']), VARIANTES = {}, derniereVoix = {}; // VARIANTES : { tkn: ['tkn2'] } = d'autres voix pour le même Toy Mouv, jamais deux fois la même de suite
   function choisitVoix(id) {
     if (!VARIANTES[id]) return id;
     const V = [id].concat(VARIANTES[id]).filter(n => voix[n]), L = V.length > 1 ? V.filter(n => n !== derniereVoix[id]) : V;
