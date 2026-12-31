@@ -104,6 +104,17 @@
     }
     const L = fx.light && hexRGB(fx.light), R = fx.red && hexRGB(fx.red), K = fx.cloth && hexRGB(fx.cloth), P = fx.pink && hexRGB(fx.pink), O = fx.orange && hexRGB(fx.orange), Y = fx.raye && hexRGB(fx.raye);
     const hh = Math.max(1, fr.ay - fr.top);
+    // cheveux bruns et habit noir : la teinte moyenne autour de chaque point sombre dit si c'est une mèche (on n'y touche pas)
+    let meche = null;
+    if (K && fx.brun) {
+      const Q = CW + 1, A = new Float32Array(Q * (CH + 1)), N = new Float32Array(Q * (CH + 1)), z = Math.max(2, Math.round(5 * SK));
+      for (let y = 0; y < CH; y++) for (let xx = 0, a = 0, n = 0; xx < CW; xx++) {
+        const o = (y * CW + xx) * 4, m = Math.max(d[o], d[o + 1], d[o + 2]);
+        if (d[o + 3] > 200 && m < 95 && m > 14) { a += (d[o] - d[o + 2]) / m; n++; }
+        const i = (y + 1) * Q + xx + 1; A[i] = A[i - Q] + a; N[i] = N[i - Q] + n;
+      }
+      meche = (xx, y) => { const a = Math.max(0, xx - z), b = Math.min(CW, xx + z + 1), c = Math.max(0, y - z) * Q, e = Math.min(CH, y + z + 1) * Q; return A[e + b] - A[e + a] - A[c + b] + A[c + a] > fx.brun * (N[e + b] - N[e + a] - N[c + b] + N[c + a]); };
+    }
     for (let y = 0; y < CH; y++) {
       const ry = (y / SK - fr.top) / hh;           // 0 = haut de la tête, 1 = pieds
       const body = ry > (fr.pic && fx.haut || 0.3) && ry < 0.92; // haut : grandes illustrations où le vêtement monte plus haut que 0.3
@@ -121,7 +132,7 @@
         else if (L && lum > 150 && sat < 0.22 && ry < (fx.lightMax || 0.72)) { T = L; k = lum / 255; }
         else if (fx.uni && lum > 48 && ry < 0.72 && sat > 0.28 && (g > r * 1.08 || b > r * 1.08 || (g > r * 0.8 && b < g * 0.7))) { T = L; k = 0.8; }
         else if (R && sat > 0.55 && r > g * 2.4 && r > b * 2 && lum < 170) { T = R; k = Math.min(1, lum / 110); }
-        else if (K && (!fx.moitie || (xx / SK < fr.ax) === (ry < 0.66)) && (!fx.moitie || ry > 0.6 || r - b < 10) && mx < 95 && lum > 14 && sat < 0.5 && ry < (fx.clothMax || 1) && ry > (fx.clothMin || 0)) { T = K; k = 0.35 + 0.65 * lum / 95; }
+        else if (K && (!fx.moitie || (xx / SK < fr.ax) === (ry < 0.66)) && (!fx.moitie || ry > 0.6 || r - b < 10) && mx < 95 && lum > 14 && sat < 0.5 && ry < (fx.clothMax || 1) && ry > (fx.clothMin || 0) && !(meche && meche(xx, y))) { T = K; k = 0.35 + 0.65 * lum / 95; }
         if (!T) continue;
         if (fx.bande && ry > fx.bande[0] && ry < fx.bande[1]) { T = fx.bandeCol || [44, 42, 50]; if (fx.bandeCol) k = 0.8; }
         if (Y) { if (ry < 0.43) continue; if (Math.floor(ry * 17) % 2) T = Y; } // pas sur les dents

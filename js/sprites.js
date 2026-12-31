@@ -1338,9 +1338,9 @@
     bena_imprevisible: { cloth: '#e0a028', clothMin: 0.4, moitie: true }, // une moitié dorée, une moitié noire, inversées en bas
     branlyx_granddog: { pink: '#93592f', light: '#93592f' },
     mtn_sansreine: { red: '#2f2a38', light: '#918c96', lightMax: 0.95 },
-    yohan_or: { cloth: '#c9a227', clothMin: 0.3 },
-    yohan_perdu: { cloth: '#8a1430', clothMin: 0.3 },
-    yohan_blanc: { cloth: '#e9e6f2', clothMin: 0.3 },
+    yohan_or: { cloth: '#c9a227', clothMin: 0.3, brun: 0.31 },
+    yohan_perdu: { cloth: '#8a1430', clothMin: 0.3, brun: 0.31 },
+    yohan_blanc: { cloth: '#e9e6f2', clothMin: 0.3, brun: 0.31 },
     bena_noir: { light: '#3a3540' },
     bena_azur: { red: '#2a7bd8' },
     tyzus_violet: { cloth: '#5b2a9a', clothMin: 0.3 },
