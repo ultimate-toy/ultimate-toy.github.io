@@ -22,7 +22,7 @@
 
   // ---------------- Elsaho : Erreur de Dev ----------------
   // rayon de code géant ; les ennemis touchés ont leurs commandes inversées ; le décor « bugue »
-  const EF = { beam: 34, full: 42, end: 98, total: 118, len: 1150, hx: 96, hy: -96 };
+  const EF = { beam: 34, full: 42, end: 142, total: 162, len: 1150, hx: 96, hy: -96 };
   const elsaho = {
     name: 'Erreur de Dev',
     desc: 'Rayon de code géant. Les ennemis touchés ont leurs commandes inversées pendant 3 secondes.',
@@ -41,8 +41,8 @@
       vel: [{ f: [1, 10], vx: 0, vy: -230 }, { f: [11, EF.end + 4], vx: 0, vy: 0 }],
       frame: f => f < 10 ? 0 : f < 20 ? 1 : f < EF.beam ? 2 : f < EF.end + 5 ? 3 + (Math.floor(f / 5) % 2) : 5,
       hits: [
-        H(EF.full, 90, 580, EF.hy, 1010, 170, 4, 180, 0, 38, { fixed: true, every: 7, tag: 1, onHit: bug }),
-        H(91, 97, 580, EF.hy, 1010, 180, 12, 560, 7.5, 32, { tag: 2, onHit(a, v, g) { bug(a, v, g); boom(g, a, v); } })
+        H(EF.full, EF.end - 8, 580, EF.hy, 1010, 170, 4, 180, 0, 38, { fixed: true, every: 14, tag: 1, onHit: bug }),
+        H(EF.end - 7, EF.end - 1, 580, EF.hy, 1010, 180, 12, 560, 7.5, 32, { tag: 2, onHit(a, v, g) { bug(a, v, g); boom(g, a, v); } })
       ],
       onFrame(me, g, f) {
         if (f === EF.beam) UT.Audio.play('proj');
@@ -100,7 +100,7 @@
 
   // ---------------- Nasta : Milky Bang ----------------
   // boule de lait géante lancée comme une boule de feu : elle traverse tout, frappe fort et ralentit
-  const MB = { go: 44, total: 88, r: 105, y: -78 };
+  const MB = { go: 78, fin: 112, total: 128, r: 105, y: -78 };
   const nasta = {
     name: 'Milky Bang',
     desc: 'Énorme boule de lait qui traverse l\'arène. Les ennemis touchés sont ralentis pendant 4 secondes.',
@@ -119,17 +119,28 @@
     ai: (me, dx, dy) => Math.abs(dx) > 80 && Math.abs(dx) < 900 && Math.abs(dy) < 110,
     move: {
       total: MB.total, keepOnLand: true, noGrav: [1, MB.go + 22], intang: [1, MB.go + 22], hits: [],
-      kf: [[0, 'castWind'], [MB.go, 'cast'], [70, 'cast'], [MB.total, 'idle']],
+      kf: [[0, 'castWind'], [MB.go, 'cast'], [MB.fin - 4, 'cast'], [MB.total, 'idle']],
       vel: [{ f: [1, 10], vx: 0, vy: -230 }, { f: [11, MB.go + 22], vx: 0, vy: 0 }],
-      frame: f => f < 14 ? 0 : f < 26 ? 1 : f < MB.go ? 2 : f < 74 ? 3 + (Math.floor(f / 5) % 2) : 5,
+      frame: f => f < 14 ? 0 : f < 26 ? 1 : f < MB.go ? 2 : f < MB.fin ? 3 + (Math.floor(f / 5) % 2) : 5,
       onFrame(me, g, f) {
         if (f === 27) UT.Audio.play('special');
+        if (f > 34 && f < MB.go && f % 10 === 0) g.shake(2 + (f - 34) / 9);
         if (f !== MB.go) return;
         g.spawnProj({ owner: me, type: 'mouv', mouv: true, x: me.x + me.facing * 95, y: me.y + MB.y, vx: me.facing * 920, vy: 0,
           r: MB.r, life: 110, hits: 99, color: '#ffffff', color2: me.pal.energy,
           h: H(0, 0, 0, 0, 0, 0, 30, 620, 8, 36, { onHit: milk }) });
         UT.Audio.play('beam'); g.shake(14); g.flash = 3;
       }
+    },
+    front(ctx, f) { // la boule qui grossit
+      const t = f.moveT - 26, fr = M.fx('nasta', 0); if (t < 0 || f.moveT >= MB.go || !fr) return;
+      const e = clamp(t / (MB.go - 26), 0, 1), k = MB.r * 5.6 / fr.w * (0.16 + 0.44 * e), w = 1 + Math.sin(t * 0.55) * 0.05, r = fr.w * 0.17;
+      ctx.save(); ctx.translate(f.x + f.facing * (52 + r * k), f.y + MB.y); ctx.scale(f.facing * k * w, k / w);
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); // sans la traînée : elle n'apparaît qu'au lancer
+      for (const [c, l] of [[INK, 11], ['#8a2be2', 6]]) { ctx.lineWidth = l / k; ctx.strokeStyle = c; ctx.stroke(); }
+      ctx.clip();
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
+      ctx.drawImage(fr.c, -fr.w * 0.81, -fr.h * 0.47, fr.w, fr.h); ctx.restore();
     },
     proj(ctx, p) {
       const i = p.t > 12 ? 1 : 0, fr = M.fx('nasta', i);
@@ -428,7 +439,7 @@
   // ---------------- Branlyx : Dog Mouv Ultime ----------------
   // il siffle, crie « Gabriella, j'arrive ! » : une meute de chiots déboule, puis un chien doré géant croque tout.
   // Les ennemis touchés sont charmés : ils marchent vers lui pendant 2 s sans pouvoir attaquer.
-  const DM = { cry: 28, pups: 46, dog: 76, total: 112, charm: 120, y: -72 };
+  const DM = { cry: 28, pups: 50, dog: 104, fin: 138, total: 152, charm: 120, y: -72 };
   const branlyx = {
     name: 'Dog Mouv Ultime',
     desc: 'Une meute de chiots, puis un chien doré géant. Les ennemis touchés sont charmés : ils marchent vers lui pendant 2 secondes.',
@@ -444,10 +455,10 @@
     px: 400,
     ai: (me, dx, dy) => Math.abs(dx) > 70 && Math.abs(dx) < 900 && Math.abs(dy) < 110,
     move: {
-      total: DM.total, keepOnLand: true, noGrav: [1, 98], intang: [1, DM.pups], hits: [],
-      kf: [[0, 'castWind'], [DM.pups, 'cast'], [98, 'cast'], [DM.total, 'idle']],
-      vel: [{ f: [1, 10], vx: 0, vy: -230 }, { f: [11, 98], vx: 0, vy: 0 }],
-      frame: f => f < 12 ? 0 : f < DM.cry ? 1 : f < DM.pups ? 2 : f < 100 ? 3 + (Math.floor(f / 6) % 2) : 5,
+      total: DM.total, keepOnLand: true, noGrav: [1, DM.fin], intang: [1, DM.dog - 26], hits: [],
+      kf: [[0, 'castWind'], [DM.pups, 'cast'], [DM.fin, 'cast'], [DM.total, 'idle']],
+      vel: [{ f: [1, 10], vx: 0, vy: -230 }, { f: [11, DM.fin], vx: 0, vy: 0 }],
+      frame: f => f < 12 ? 0 : f < DM.cry ? 1 : f < DM.pups ? 2 : f < DM.fin + 2 ? 3 + (Math.floor(f / 6) % 2) : 5,
       onFrame(me, g, f) {
         if (f === 14) UT.Audio.play('whistle');
         if (f === DM.cry) UT.Audio.play('special');
@@ -482,8 +493,8 @@
     // le cri, dans une bulle de BD
     front(ctx, f) {
       const t = f.moveT - DM.cry;
-      if (t < 0 || t > 62) return;
-      bubble(ctx, f.x + f.facing * 105, f.y - 212 + Math.sin(t * 0.9) * (t < 24 ? 2 : 0), 'Gabriella, j\'arrive !', pop(t, 62), '#e0266f', -f.facing);
+      if (t < 0 || t > 84) return;
+      bubble(ctx, f.x + f.facing * 105, f.y - 212 + Math.sin(t * 0.9) * (t < 24 ? 2 : 0), 'Gabriella, j\'arrive !', pop(t, 84), '#e0266f', -f.facing);
     }
   };
   // taille d'une bulle à l'image t : elle jaillit, puis se referme à la fin
@@ -676,7 +687,7 @@
   // ---------------- Manoxlababy : Fimbu ----------------
   // coup de fouet d'énergie : l'ennemi est assommé 2 s. Si le coup touche, petite danse et tout le terrain crie.
   // Si le coup rate (ou s'il est bloqué), pas de danse : il se remet tout de suite en garde.
-  const FB = { wind: 30, hit: 42, out: 58, end: 102, total: 112, stun: 120 };
+  const FB = { wind: 30, hit: 42, out: 58, end: 154, total: 164, stun: 120 };
   const DANCE = []; // petits sauts en rythme
   for (let f = FB.out; f < FB.end; f += 12) DANCE.push({ f: [f, f + 5], vx: 0, vy: -170 }, { f: [f + 6, f + 11], vx: 0, vy: 170 });
   const yohan = {

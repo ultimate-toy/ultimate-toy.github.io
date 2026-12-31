@@ -121,7 +121,7 @@
   };
 
   // Toy Mouv : La Danse du Mali
-  const DM = { danse: 34, inspire: 122, rire: 136, total: 164, pas: 12 };
+  const DM = { danse: 34, inspire: 256, rire: 270, total: 302, pas: 12 }; // la danse dure autant que l'extrait de la chanson (5,6 s, lancé pendant l'annonce du nom)
   const dansants = (me, g) => (me.figs || []).filter(v => la(v) && v.state === 'dizzy' && v.danseT > 0);
   const mTige = {
     name: 'J\'aime ma pays', // le nom voulu par le créateur, écrit exactement comme ça
@@ -143,13 +143,14 @@
       } })],
       onFrame(me, g, f) {
         if (f === 1) me.figs = [];
-        if (f >= 14 && f < DM.inspire && f % DM.pas === 2) { // le djembé : grave, aigu, aigu
-          const n = Math.floor(f / DM.pas); son(n % 3 ? 'djembeton' : 'djembe', 0.6); g.shake(n % 3 ? 2 : 5);
+        const vite = f >= 158, pas = vite ? 8 : DM.pas; // le rythme accélère sur la fin
+        if (f >= 14 && f < DM.inspire && f % pas === (vite ? 6 : 2)) { // le djembé : grave, aigu, aigu
+          const n = Math.floor(f / pas); son(n % 3 ? 'djembeton' : 'djembe', 0.6); g.shake(n % 3 ? 2 : 5);
           if (n % 3 === 0) { const y = solDe(me, g); for (const d of [-1, 1]) g.fx.add({ type: 'mouv', id: 'tige', i: 0, x: me.x + d * (150 + (n % 2) * 120), y: y - 26, size: 210, life: 20, flip: d }); }
         }
         const L = dansants(me, g);
         if (f === DM.danse + 8 && !L.length) { son('voix_'); g.fx.text('PERSONNE NE DANSE…', me.x, me.y - 190, '#ffffff'); me.moveT = DM.rire + 9; return; }
-        if (f > DM.danse && f < DM.inspire && f % 18 === 0) for (const v of L) { v.facing = -v.facing; ronge(me, v, g, 1.4); }
+        if (f > DM.danse && f < DM.inspire && f % (vite ? 12 : 18) === 0) for (const v of L) { v.facing = -v.facing; ronge(me, v, g, 0.47); }
         if (f === DM.inspire) son('voix_'); // la chanson s'arrête juste avant le rire
         if (f !== DM.rire) return;
         son('laugh'); son('beam'); g.shake(22); g.flash = 4; g.fx.dit(me, 'KRkrkrrkrrr !!!', '#2b8a1e', 1.5);
