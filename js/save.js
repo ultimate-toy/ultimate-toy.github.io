@@ -250,7 +250,7 @@ window.UT = window.UT || {};
     },
     // compte du créateur (reconnu par Clerk, voir js/compte.js) : tout est ouvert, sans rien écrire dans la sauvegarde
     admin() { return !!UT.Compte && UT.Compte.brille(); },
-    owns(kind, id) { return this.admin() || this.data.owned[kind].includes(id) || (kind === 'legends' && !!UT.ESSAI_TOYS && UT.ESSAI_TOYS.includes(id)); }, // ESSAI_TOYS : nouveaux Toys, sur l'ordinateur de développement
+    owns(kind, id) { return this.admin() || this.data.owned[kind].includes(id) || (!!UT.ESSAI_TOYS && UT.ESSAI_TOYS.includes(id)); }, // ESSAI_TOYS : tout ce qui est débloqué sur l'ordinateur de développement
     canAfford(price, cur) { return this.admin() || (cur === 'coins' ? this.data.coins : this.data.gold) >= price; },
     pay(price, cur) {
       if (!this.canAfford(price, cur)) return false;

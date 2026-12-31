@@ -663,7 +663,8 @@
   // les deux « deuxièmes versions » coûteront des Toy Coins ; prix pas encore choisi
   Object.assign(UT.Catalog.legends, { tige: { cur: 'gold', bientot: true }, rayan: { cur: 'coins', bientot: true }, hac3ne: { cur: 'gold', bientot: true }, senju: { cur: 'coins', bientot: true } });
   for (const id of NOUVEAUX) { UT.Catalog.skins.push({ id: id + '_base', char: id, name: 'Classique', price: 0, cur: 'gold', pal: {} }); UT.CHAR_ORDER.push(id); }
-  if (ESSAI) UT.ESSAI_TOYS = NOUVEAUX;
+  // sur l'ordinateur de développement : tous les Toys et les skins à l'essai sont utilisables, sans toucher à la sauvegarde
+  if (ESSAI) UT.ESSAI_TOYS = UT.CHAR_ORDER.concat('yohan_gentleman');
 
   // Skin dessiné à l'essai : Manoxlababy en costume, avec ses locks (prix choisi par le créateur : 350 Toy Coins)
   if (ESSAI) { UT.Catalog.skins.push({ id: 'yohan_gentleman', char: 'yohan', name: 'Gentleman Edition', price: 350, cur: 'coins', splash: 'assets/sprites/skin-yohan_gentleman-menu.webp', pal: { shirt: '#23234a', shirtDark: '#15152e', energy: '#e8b04a', energy2: '#fff0c8' } }); S.DESSINES.yohan_gentleman = 'yohan'; }
