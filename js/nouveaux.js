@@ -727,7 +727,7 @@
   // Rayan et Senju sont voulus un peu plus forts que Toumi et Yac6 : ce sont leurs versions évoluées
   // son vrai rire : la fin de l'enregistrement pour ses attaques, un passage plus long pour son Toy Mouv
   UT.Audio.ajouteBruits({ rire_tige: ['assets/sons/rire-tige.m4a?v=2', 'laugh'], rire_tige_long: ['assets/sons/rire-tige-long.m4a?v=2', 'laugh'] });
-  UT.Audio.VOIX.push('tige'); // l'extrait de la chanson pendant son Toy Mouv
+  UT.Audio.VOIX.push('tige', 'tkn2'); UT.Audio.VARIANTES.tkn = ['tkn2']; // Nadir : une deuxième voix pour La Picasso // l'extrait de la chanson pendant son Toy Mouv
   Object.assign(UT.EQ, { tige: 1.03, rayan: 1.26, hac3ne: 1.09, senju: 1.12 });
   // les deux « deuxièmes versions » coûteront des Toy Coins ; prix pas encore choisi
   Object.assign(UT.Catalog.legends, { tige: { cur: 'gold', bientot: true }, rayan: { cur: 'coins', bientot: true }, hac3ne: { cur: 'gold', bientot: true }, senju: { cur: 'coins', bientot: true } });

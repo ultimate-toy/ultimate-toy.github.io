@@ -211,9 +211,15 @@ UT.Audio = (function () {
   // un fichier par Toy : assets/sons/voix-<id>.mp3. Pour en ajouter une : le fichier, puis l'id dans cette liste.
   // Fichier changé : augmenter le ?v= plus bas, sinon les téléphones gardent l'ancien un moment.
   const VOIX = ['tkn', 'nasta', 'chanson'], voix = {}; // chanson : l'air que Dadil chante dans l'histoire
+  const M4A = new Set(['tige', 'tkn2']), VARIANTES = {}, derniereVoix = {}; // VARIANTES : { tkn: ['tkn2'] } = d'autres voix pour le même Toy Mouv, jamais deux fois la même de suite
+  function choisitVoix(id) {
+    if (!VARIANTES[id]) return id;
+    const V = [id].concat(VARIANTES[id]).filter(n => voix[n]), L = V.length > 1 ? V.filter(n => n !== derniereVoix[id]) : V;
+    return (derniereVoix[id] = L[Math.floor(Math.random() * L.length)] || id);
+  }
   let voixActive = null, voulue = null; // voulue : une boucle demandée avant que son fichier soit arrivé
   function chargeVoix() {
-    for (const id of VOIX) fetch('assets/sons/voix-' + id + (id === 'tige' ? '.m4a' : '.mp3') + '?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
+    for (const id of VOIX) fetch('assets/sons/voix-' + id + (M4A.has(id) ? '.m4a' : '.mp3') + '?v=4').then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); })
       .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko))).then(b => { voix[id] = b; if (voulue && voulue[0] === id) parle(...voulue); }).catch(() => { });
   }
   function taisVoix() { voulue = null; if (voixActive) { baisse(voixActive, 0.25); voixActive = null; monte(0.4); } }
@@ -224,6 +230,7 @@ UT.Audio = (function () {
     const { vite = 1, boucle = null } = p || {};
     taisVoix();
     if (!id) return;
+    id = choisitVoix(id);
     if (!voix[id]) { if (boucle) voulue = [id, p]; return; }
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, moi = voixActive = { src, g, t0: t };
     src.buffer = voix[id]; src.playbackRate.value = vite; src.connect(g); g.connect(voixG);
@@ -434,5 +441,5 @@ UT.Audio = (function () {
   // jeu en arrière-plan (autre onglet, téléphone verrouillé) : plus de son
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { }); });
 
-  return { fabrique, ajouteBruits, VOIX, choisitSortie, parManette, get sortieId() { return sortieId; }, get dansManette() { return dansManette; }, CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
+  return { fabrique, ajouteBruits, VARIANTES, VOIX, choisitSortie, parManette, get sortieId() { return sortieId; }, get dansManette() { return dansManette; }, CHOIX, titreDe, tire, init, resume, play, tamise, volVoix, tempsVoix, music, stopMusic, applyVolumes, get ready() { return !!ctx; }, get piste() { return musicTrack; }, get enCours() { return jingle ? 'victoire' : actif ? actif.f : synth ? 'secours' : null; } };
 })();
