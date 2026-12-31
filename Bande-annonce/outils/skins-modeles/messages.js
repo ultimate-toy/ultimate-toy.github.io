@@ -1,4 +1,5 @@
-// Écrit promt/<nom>/PROMPT.md et promt/LISEZ-MOI.md (après main.js) : node Bande-annonce/outils/skins-modeles/messages.js
+// Écrit assets/Toy/<dossier>/PROMPT-SKIN.md et assets/Toy/LISEZ-MOI-SKINS.md (après main.js) : node Bande-annonce/outils/skins-modeles/messages.js
+// Méthode : on modifie la vraie planche de poses (promt/_modeles), on ne décrit plus les poses en texte (poses.js garde ces textes).
 const fs = require('fs'), P = 'promt/', B = JSON.parse(fs.readFileSync(P + '_reperes/bilan.json'));
 const TETE = {
   elsaho: 'grosse coiffure afro noire, barbe noire', nasta: 'grosse coiffure afro noire, grand sourire, sans barbe', banane: 'longs cheveux bouclés bruns aux pointes blondes, fine moustache et petit bouc',
@@ -7,110 +8,144 @@ const TETE = {
   yac6: 'coiffure afro noire aux côtés courts, gros sourcils, fine moustache et bouc', ngako: 'grand bonnet blanc, petites tresses brunes, lunettes noires', tkn: 'cheveux bruns bouclés, lunettes fines, boucle d\'oreille, barbe courte'
 };
 const PLUS = { mtn: 'Sa cape fait partie de l\'ancienne tenue.', dadil: 'Son sac en bandoulière fait partie de l\'ancienne tenue.', toumi: 'Sa capuche fait partie de l\'ancienne tenue, pas de la tête.' };
-const { C, T: TT } = require('./poses.js');
-const FIN = `Style : cartoon chibi, exactement celui de l'image jointe. Contours noirs épais et réguliers, couleurs franches, ombres nettes en aplats. Pas de rendu 3D, pas de flou, pas de halo, pas de reflets brillants.
-Fond : uni magenta pur #FF00FF partout, sans ombre au sol ni décor. N'utilise jamais ce magenta dans le dessin. Aucun texte, aucun numéro, aucun logo de marque, aucun cadre, aucun trait de grille.`;
 const THEME = { run: 'course', light: 'coups rapides', heavy: 'coup puissant', air: 'attaque en l\'air', idle: 'repos', walk: 'marche', dash: 'élan', turn: 'demi-tour', jump: 'saut', fall: 'chute', land: 'atterrissage', crouch: 'accroupi', guard: 'garde', hurt: 'touché', sneutral: 'spé neutre', sside: 'spé côté', sup: 'spé haut', sdown: 'spé bas', throw: 'projection', ko: 'K.O.', taunt: 'provocation', mouv: 'Toy Mouv', duo: 'attaque en duo', charge: 'coup chargé' };
-let total = 0; const manque = [];
+// dossier de chaque Toy dans assets/Toy
+const D = { elsaho: 'Elsaho', nasta: 'sunday requiem', banane: 'banane avion', dadil: 'dadil', branlyx: 'branlyx', mtn: 'unity legendaire', yohan: 'manoxlababy', bena: 'bena', tyzus: 'tyzus', toumi: 'toumi', yac6: 'yac6', ngako: 'ngako', tkn: 'tkn' }, A = 'assets/Toy/';
+const num = x => String(x).padStart(2, '0');
+const garde = id => `Ce qui ne change PAS, dans chaque case :
+- la tête, le visage et les cheveux (${TETE[id]})
+- la peau, les mains et le geste : mêmes bras, mêmes jambes, même sens du regard
+- la taille du personnage et sa place dans la case, pieds au même endroit
+- les effets autour de lui (éclairs, poussière, objets)
+- le nombre de poses et leur ordre : n'en ajoute pas, n'en enlève pas`;
+const change = id => `Ce qui change : seulement la tenue, du cou jusqu'aux chaussures. Il ne doit rien rester de l'ancienne.${PLUS[id] ? ' ' + PLUS[id] : ''} Elle est identique dans toutes les cases (mêmes habits, mêmes couleurs, mêmes motifs) et elle suit les plis du corps. Une pose vue de dos montre le dos de la tenue. Simplifie les tout petits détails.`;
+const FIN = `Style : exactement celui de la planche. Contours noirs épais, couleurs franches, ombres nettes en aplats. Pas de 3D, de flou, de halo ni de reflets brillants. Aucun texte, aucun logo de marque, aucun cadre.
+Fond : magenta pur #FF00FF partout. N'utilise jamais ce magenta dans la tenue.
+Image finale : 1536 x 1024, comme la planche.`;
+const HABITS = 'Prends seulement les habits, les chaussures et les accessoires, pas la personne ni sa pose.';
+let total = 0;
 for (const [id, nom, n, pl] of B) {
   const R = JSON.parse(fs.readFileSync(P + '_reperes/' + id + '.json')).poses, pl2 = {};
-  const nb = {}; for (const p of R) nb[p[0]] = Math.max(nb[p[0]] || 0, p[1] + 1);
-  for (const a in nb) { const L = (TT[id][a] || C[a] || '').split('|'); if (L.length !== nb[a]) manque.push(id + ' ' + a + ' ' + L.length + '/' + nb[a]); }
-  for (const p of R) (pl2[p[2]] = pl2[p[2]] || []).push([p[0], (TT[id][p[0]] || C[p[0]]).split('|')[p[1]]]);
-  let s = `# ${nom} : faire un nouveau skin
+  for (const p of R) (pl2[p[2]] = pl2[p[2]] || []).push(p[0]);
+  const nums = Object.keys(pl2); total += nums.length;
+  if (nums.length !== pl || nums.some(x => !fs.existsSync(P + '_modeles/' + nom + '/modele-' + num(x) + '.webp'))) throw Error('planches de ' + nom);
+  if (!fs.existsSync(A + D[id])) throw Error('dossier ' + D[id]);
+  fs.writeFileSync(A + D[id] + '/PROMPT-SKIN.md', `# ${nom} : faire un nouveau skin
 
-**${pl + 1} images à générer** : la fiche, puis ${pl} planches (${n} poses en tout).
+**${pl} planches** (${n} poses). On part des vraies poses du jeu : seule la tenue change.
+Choisis **Codex** ou **ChatGPT**, pas besoin des deux.
 
-## Image 0 : la fiche
+# Avec Codex
+
+Dépôt \`ultimate-toy/ultimate-toy.github.io\`, branche **\`dev\`**. Remplace \`essai-1\` par le nom de ta tenue.
+
+## Message 1 : la planche 01
+
+Joins **seulement la photo de la tenue**.
+
+\`\`\`text
+Lis AGENTS.md, puis fais un skin pour ${nom} avec la tenue de l'image jointe. Nom de la tenue : essai-1.
+Fais seulement la planche 01. Modifie promt/_modeles/${nom}/modele-01.webp : ne redessine pas les poses de mémoire. N'ouvre pas les autres planches.
+${HABITS}
+
+${garde(id)}
+
+${change(id)}
+
+Compare chaque pose à l'originale avec promt/_reperes/${id}.json et refais seulement celles qui sont ratées.
+Range le résultat dans promt/${nom}/skins/essai-1/01.png, montre-le-moi et attends mon accord.
+\`\`\`
+
+## Message 2 : les planches suivantes
+
+Quand la 01 est bonne. Change les deux numéros à chaque fois : 02 et 03, puis 04 et 05…
+
+\`\`\`text
+Continue le skin essai-1 de ${nom}, en suivant AGENTS.md. Fais les planches 02 et 03, l'une après l'autre, avec les mêmes règles.
+Pour la tenue, regarde promt/${nom}/skins/essai-1/01.png : elle doit être exactement la même. N'ouvre que les planches modèles 02 et 03.
+Vérifie chaque pose, refais seulement les ratées, puis montre-moi le résultat.
+\`\`\`
+
+# Avec ChatGPT
+
+## Message 1 : la planche 01
 
 Joins **2 images, dans cet ordre** :
-1. \`reference.webp\` (dans ce dossier) : ${nom} aujourd'hui
-2. **l'image de ta tenue**, de préférence en entier avec les chaussures
+1. \`promt/_modeles/${nom}/modele-01.webp\`
+2. la photo de la tenue
 
 \`\`\`text
-Deux images sont jointes.
-- Image 1 : ${nom}, un personnage de mon jeu de combat 2D "Ultimate Toy".
-- Image 2 : sa NOUVELLE TENUE. Prends seulement les habits, les chaussures et les accessoires. Ne prends ni le visage, ni les cheveux, ni la pose de la personne.
+Modifie l'image 1. C'est une planche de poses de ${nom}, un personnage de mon jeu de combat 2D.
+L'image 2 montre sa NOUVELLE TENUE. ${HABITS}
 
-Dessine ${nom} avec sa nouvelle tenue.
+Habille-le avec cette tenue dans toutes les cases. Garde la planche telle quelle pour tout le reste.
 
-Ce qui ne change pas : sa TÊTE, exactement comme sur l'image 1 (${TETE[id]}), sa couleur de peau, et ses proportions chibi : grosse tête, petit corps trapu.
-Ce qui change : toute la tenue, du cou jusqu'aux chaussures. Il ne doit rien rester de l'ancienne.${PLUS[id] ? ' ' + PLUS[id] : ''} Simplifie les tout petits détails : elle sera redessinée dans plus de 100 poses.
+${garde(id)}
 
-Une seule image du personnage, en entier, debout en garde de combat, poings levés, vu de trois quarts, tourné vers la DROITE, pieds à plat. Beaucoup de vide autour de lui.
+${change(id)}
 
-Format carré 1024 x 1024.
-${FIN.replace("celui de l'image jointe", "celui de l'image 1")}
-\`\`\`
-
-Enregistre sous \`fiche.png\`. **Pour toutes les planches qui suivent, joins seulement cette fiche.**
-
-## Le tableau à cocher
-
-| | Planche | Contenu |
-|---|---|---|
-`;
-  const nums = Object.keys(pl2), num = x => String(x).padStart(2, '0'), th = x => [...new Set(pl2[x].map(q => THEME[q[0]]))].join(', ');
-  s += nums.map(x => `| ☐ | \`${num(x)}.png\` | ${th(x)} |`).join('\n') + '\n';
-  for (const x of nums) {
-    const L = pl2[x], v = 12 - L.length; total++;
-    s += `
-## Planche ${num(x)} : ${th(x)}
-
-Joins \`fiche.png\`. Enregistre sous \`${num(x)}.png\`.
-
-\`\`\`text
-Planche de sprites pour "Ultimate Toy", un jeu de combat 2D. Personnage : ${nom}, celui de l'image jointe. Garde EXACTEMENT sa tête (${TETE[id]}), sa tenue, ses chaussures, ses couleurs et ses proportions chibi. Dessine-le dans les poses ci-dessous.
-
-Format : image paysage 1536 x 1024. Grille invisible de 4 colonnes x 3 lignes, soit 12 cases de 384 x 341. Une seule pose par case, lues de gauche à droite, ligne du haut, puis du milieu, puis du bas.
-
-${L.map((q, i) => (i + 1) + '. ' + q[1]).join('\n')}${v ? `
-
-Il n'y a que ${L.length} poses : laisse les ${v} dernières cases vides, avec seulement le fond.` : ''}
-
-Règles :
-- vu de côté ou de trois quarts, il regarde vers la DROITE, sauf si la pose dit autre chose ; caméra fixe, aucun zoom
-- MÊME TAILLE dans toutes les cases : debout, il mesure environ 280 px de haut. Il est plus bas quand il est accroupi ou allongé, jamais rétréci
-- les pieds sont posés sur la même ligne, tout près du bas de la case. En l'air, il garde la même taille, un peu plus haut
-- la tenue est identique dans toutes les cases : mêmes habits, mêmes couleurs, mêmes motifs, mêmes accessoires. Elle suit le corps, se plie et bouge avec lui
-- chaque pose est entière dans sa case, avec au moins 10 px de vide autour, et ne touche jamais la voisine
-- les poses qui se suivent forment une animation fluide : change seulement ce qui est décrit
-- petits effets près du corps seulement, bien nets et opaques ; aucun adversaire
 ${FIN}
 \`\`\`
-`;
-  }
-  s += `
-## Où ranger
 
-Crée un dossier avec le nom du skin ici : \`promt/${nom}/<nom du skin>/\`. Mets dedans \`fiche.png\` et les planches \`01.png\` à \`${pl}.png\`. Ensuite, dis-moi le nom du skin.
-`;
-  fs.writeFileSync(P + nom + '/PROMPT.md', s);
-}
-fs.writeFileSync(P + 'LISEZ-MOI.md', `# Faire un skin avec peu d'images
+Enregistre sous \`01.png\`.
 
-La tête ne change pas, la tenue peut être totalement différente, et toutes les poses sont gardées.
+## Message 2 : toutes les autres planches
 
-1. Ouvre le dossier du Toy, puis \`PROMPT.md\`.
-2. Fais la **fiche** : tu joins \`reference.webp\` et l'image de ta tenue.
-3. Pour chaque planche, tu joins **seulement la fiche**. Le message décrit toutes les poses.
-4. Fais d'abord **la fiche et la planche 01**, et envoie-les-moi : je les essaie dans le jeu avant que tu fasses le reste.
+C'est toujours le même message. Joins **2 images, dans cet ordre** :
+1. la planche modèle suivante : \`modele-02.webp\`, puis \`modele-03.webp\`…
+2. ton \`01.png\` réussi
 
-Fais environ 3 planches par discussion ChatGPT, puis ouvre-en une nouvelle et rejoins la fiche.
+\`\`\`text
+Modifie l'image 1. C'est une planche de poses de ${nom}, un personnage de mon jeu de combat 2D.
+L'image 2 montre le même personnage avec sa NOUVELLE TENUE. Prends seulement la tenue, ne copie pas ses poses.
 
-| Toy | Images par skin |
-|---|---|
-${B.map(b => `| ${b[1]} | ${b[3] + 1} |`).join('\n')}
+Habille-le avec cette tenue dans toutes les cases de l'image 1. Garde la planche telle quelle pour tout le reste.
 
-## Si le résultat ne va pas
+${garde(id)}
 
-- **Il manque une pose, ou il y en a une en trop :** redemande, avec « exactement 12 poses, 4 colonnes x 3 lignes ».
-- **Les tailles changent d'une case à l'autre :** redemande, avec « même taille dans toutes les cases ».
-- **La tête ou la tenue change :** ouvre une nouvelle discussion et rejoins la fiche.
-- **La tenue est rose ou magenta :** dis-le-moi avant, je te ferai un fond vert.
+${change(id)}
 
-Le golem de bois de Yac6 n'est pas compris : il garde son apparence actuelle.
+${FIN}
+\`\`\`
 
-Les dossiers \`_modeles\` et \`_reperes\` sont pour moi : tu n'as rien à en faire.
+# S'il y a une erreur
+
+Joins la planche ratée et la même planche modèle. Écris les cases ratées à la place des points : on compte de gauche à droite, ligne par ligne, de 1 à 12.
+
+\`\`\`text
+L'image 1 est ma planche, l'image 2 est la planche d'origine de ${nom}.
+Corrige seulement les cases … de l'image 1 : elles doivent avoir exactement la même pose, la même tête et la même taille que sur l'image 2, avec la tenue de l'image 1.
+Ne touche pas aux autres cases. Image finale : 1536 x 1024, fond magenta pur #FF00FF.
+\`\`\`
+
+# Le tableau à cocher
+
+| | Planche | Poses | Contenu |
+|---|---|---|---|
+${nums.map(x => `| ☐ | \`${num(x)}\` | ${pl2[x].length} | ${[...new Set(pl2[x].map(a => THEME[a]))].join(', ')} |`).join('\n')}
+
+Range tout dans \`promt/${nom}/skins/<nom de la tenue>/\`, puis dis-moi le nom de la tenue.
 `);
-console.log('planches décrites', total, '| nombres de poses faux :', manque);
+}
+fs.writeFileSync(A + 'LISEZ-MOI-SKINS.md', `# Faire un skin
+
+La tête et les poses ne changent pas. Seule la tenue change, et elle peut être totalement différente.
+
+1. Ouvre le dossier du Toy dans \`assets/Toy\`, puis \`PROMPT-SKIN.md\`.
+2. Choisis Codex ou ChatGPT et copie le **message 1** pour faire la planche 01.
+3. **Arrête-toi là et envoie-moi la planche 01** : je l'essaie dans le jeu.
+4. Si elle est bonne, fais les autres avec le **message 2**.
+
+Pour dépenser moins : ouvre une nouvelle discussion toutes les 2 ou 3 planches, et ne fais refaire que les cases ratées.
+
+| Toy | Dossier | Planches par skin |
+|---|---|---|
+${B.map(b => `| ${b[1]} | \`${D[b[0]]}\` | ${b[3]} |`).join('\n')}
+
+- **Le résultat change encore les poses :** ouvre une nouvelle discussion et recommence avec la planche modèle.
+- **La tenue est rose ou magenta :** dis-le-moi avant, je te ferai un fond vert.
+- **Yac6 :** son golem de bois n'est pas compris, il garde son apparence actuelle.
+
+Les vraies poses sont dans \`promt/_modeles\`. Le dossier \`promt/_reperes\` sert à les vérifier : n'y touche pas.
+`);
+console.log('Toys', B.length, 'planches', total);

@@ -13,15 +13,16 @@ Le créateur te donne le nom du Toy et une image de la tenue. S'il en manque une
 - `promt/_reperes/<id>.json` : la place exacte de chaque pose. `colonnes` donne le sens des nombres (`x, y, w, h` = le cadre de la pose sur la planche, `ax, ay` = le point au sol).
 - `promt/<Toy>/reference.webp` : le Toy aujourd'hui.
 - Noms : `mtn` = Unity Legendary, `yohan` = Manoxlababy, `tkn` = Nadir TKN, `banane` = Banane Avion ; les autres ont leur nom en minuscules.
-- Les `PROMPT.md` décrivent les poses en texte. Cette méthode donne des erreurs : pars des planches modèles.
+- `assets/Toy/<dossier>/PROMPT-SKIN.md` : les messages que le créateur copie. Tu n'as pas besoin de l'ouvrir.
 
 ### Comment faire
 1. Prends la planche modèle **comme image à modifier** et la tenue comme image d'exemple. Change seulement les habits, les chaussures et les accessoires.
 2. Garde pour chaque pose : la tête, les cheveux, la peau, les mains, le geste, la taille, la place dans la case, les effets (éclairs, poussière) et le sens du regard.
-3. Commence par **la planche 01 seulement**, montre-la au créateur et attends son accord avant les autres.
-4. Vérifie chaque pose avec un script, en la comparant à l'originale grâce aux repères : même nombre de poses, même silhouette, même hauteur, pieds au même endroit, pas de membre en trop ou en moins. Regarde aussi le résultat à l'œil.
-5. Si la tête a changé, recolle celle du modèle, sauf si une main ou un effet passe devant.
-6. Refais seulement les poses ratées. Ne livre pas une planche avec des erreurs sans le dire.
+3. N'ouvre que la planche modèle dont tu as besoin, pour ne pas consommer pour rien. Après la 01, prends `01.png` du skin comme exemple de la tenue.
+4. Commence par **la planche 01 seulement**, montre-la au créateur et attends son accord avant les autres.
+5. Vérifie chaque pose avec un script, en la comparant à l'originale grâce aux repères : même nombre de poses, même silhouette, même hauteur, pieds au même endroit, pas de membre en trop ou en moins. Regarde aussi le résultat à l'œil.
+6. Si la tête a changé, recolle celle du modèle, sauf si une main ou un effet passe devant.
+7. Refais seulement les poses ratées. Ne livre pas une planche avec des erreurs sans le dire.
 
 Style : cartoon chibi, contours noirs épais, aplats francs. Pas de 3D, de flou, de halo ni de reflets brillants. Pas de logo de vraie marque. Pas de magenta dans la tenue.
 
