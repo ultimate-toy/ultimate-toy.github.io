@@ -665,8 +665,8 @@
   for (const id of NOUVEAUX) { UT.Catalog.skins.push({ id: id + '_base', char: id, name: 'Classique', price: 0, cur: 'gold', pal: {} }); UT.CHAR_ORDER.push(id); }
   if (ESSAI) UT.ESSAI_TOYS = NOUVEAUX;
 
-  // Skin dessiné à l'essai : le costume de Manoxlababy (seule la planche 01 est faite, le reste montre la tenue classique)
-  if (ESSAI) { UT.Catalog.skins.push({ id: 'yohan_costume', char: 'yohan', name: 'Costume', price: 0, cur: 'gold', pal: {} }); S.DESSINES.yohan_costume = 'yohan'; }
+  // Skin dessiné à l'essai : Manoxlababy en costume, avec ses locks (prix pas encore choisi)
+  if (ESSAI) { UT.Catalog.skins.push({ id: 'yohan_gentleman', char: 'yohan', name: 'Gentleman Edition', price: 0, cur: 'gold', splash: 'assets/sprites/skin-yohan_gentleman-menu.webp', pal: { shirt: '#23234a', shirtDark: '#15152e', energy: '#e8b04a', energy2: '#fff0c8' } }); S.DESSINES.yohan_gentleman = 'yohan'; }
 
   UT.Nouveaux = {
     ids: NOUVEAUX,

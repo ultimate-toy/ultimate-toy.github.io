@@ -17,7 +17,8 @@ const PAGE = async (planches, poses) => {
       for (const c of [0, 1, 2]) d[i * 4 + c] = Math.max(0, Math.min(255, (d[i * 4 + c] - (1 - a) * (c === 1 ? 0 : 255)) / a)); d[i * 4 + 3] = a * 255;
     }
     // restes de rose enfermés dans le dessin (entre deux mèches) : ils prennent la couleur sombre du dessin
-    for (let i = 0; i < n; i++) if (d[i * 4 + 3]) { const m = mag(i), g = d[i * 4 + 1]; if (m > 14) { d[i * 4] = Math.min(d[i * 4], g + 10); d[i * 4 + 2] = Math.min(d[i * 4 + 2], g + 10); } }
+    for (let i = 0; i < n; i++) if (d[i * 4 + 3]) { const m = mag(i), g = d[i * 4 + 1]; if (m > 14 && Math.abs(d[i * 4] - d[i * 4 + 2]) < 45 && Math.max(d[i * 4], d[i * 4 + 2]) < 170) { // jamais les effets violets
+      d[i * 4] = Math.min(d[i * 4], g + 10); d[i * 4 + 2] = Math.min(d[i * 4 + 2], g + 10); } }
     // taches isolées du fond (moins de 40 points)
     const vu = new Uint8Array(n);
     for (let s = 0; s < n; s++) if (!vu[s] && d[s * 4 + 3]) { const L = [s]; vu[s] = 1; for (let k = 0; k < L.length; k++) { const i = L[k], x = i % W; for (const j of [x && i - 1, x < W - 1 && i + 1, i - W, i + W]) if (j > 0 && j < n && !vu[j] && d[j * 4 + 3]) { vu[j] = 1; L.push(j); } } if (L.length < 40) for (const i of L) d[i * 4 + 3] = 0; }
@@ -41,7 +42,10 @@ const PAGE = async (planches, poses) => {
   const T = 2048, out = []; let cx = 2, cy = 2, rang = 0, f = 0; F.sort((a, b) => b.h - a.h);
   for (const q of F) { if (cx + q.w + 2 > T) { cx = 2; cy += rang + 2; rang = 0; } if (cy + q.h + 2 > T) { f++; cx = cy = 2; rang = 0; } q.f = f; q.x = cx; q.y = cy; cx += q.w + 2; rang = Math.max(rang, q.h); }
   for (let n = 0; n <= f; n++) { const L = F.filter(q => q.f === n), c = document.createElement('canvas'); c.width = T; c.height = Math.max(...L.map(q => q.y + q.h)) + 2; const x = c.getContext('2d'); for (const q of L) x.drawImage(q.cv, q.x, q.y); out.push(c.toDataURL('image/webp', 0.93)); }
-  return { img: out, frames: F.map(q => [q.anim, q.k, q.f, q.x, q.y, q.w, q.h, q.ax, q.ay, q.ref]), bilan };
+  // image provisoire pour les menus, tirée de la pose de repos (à remplacer par une vraie grande illustration)
+  let menu = null; const I = F.find(q => q.anim === 'idle' && !q.k);
+  if (I) { const c = document.createElement('canvas'); c.width = I.w * 3; c.height = I.h * 3; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(I.cv, 0, 0, c.width, c.height); menu = c.toDataURL('image/webp', 0.92); }
+  return { menu, img: out, frames: F.map(q => [q.anim, q.k, q.f, q.x, q.y, q.w, q.h, q.ax, q.ay, q.ref]), bilan };
 };
 app.whenReady().then(async () => {
   try {
@@ -49,8 +53,9 @@ app.whenReady().then(async () => {
     const N = fs.readdirSync(path.join(d, tenue)).filter(f => /^\d\d\.png$/.test(f)).sort(), P = N.map(f => [+f.slice(0, 2), u(path.join(d, tenue, f)), u(path.join(d, 'modele-' + f.slice(0, 2) + '.webp'))]);
     const poses = JSON.parse(fs.readFileSync(path.join(R, 'promt', '_reperes', id + '.json'))).poses;
     const w = new BrowserWindow({ show: false }); await w.loadURL('about:blank');
-    const r = await w.webContents.executeJavaScript('(' + PAGE + ')(' + JSON.stringify(P) + ',' + JSON.stringify(poses) + ')'), nom = 'skin-' + id + '_' + tenue, S = path.join(R, 'assets', 'sprites');
+    const r = await w.webContents.executeJavaScript('(' + PAGE + ')(' + JSON.stringify(P) + ',' + JSON.stringify(poses) + ')'), nom = 'skin-' + id + '_' + tenue.match(/^[a-z0-9]+/)[0], /* identifiant sans tiret : règle du serveur en ligne */ S = path.join(R, 'assets', 'sprites');
     r.img.forEach((b, i) => fs.writeFileSync(path.join(S, nom + '-' + i + '.webp'), Buffer.from(b.split(',')[1], 'base64')));
+    if (r.menu) fs.writeFileSync(path.join(S, nom + '-menu.webp'), Buffer.from(r.menu.split(',')[1], 'base64'));
     fs.writeFileSync(path.join(S, nom + '.json'), JSON.stringify({ v: Date.now().toString(36), files: r.img.map((_, i) => nom + '-' + i + '.webp'), frames: r.frames }));
     dit(r.frames.length + ' poses sur ' + poses.length + ' ; décalages corrigés [planche, case, x, y, % pareil] :\n' + r.bilan.map(b => b.join(' ')).join(' | ')); app.exit(0);
   } catch (e) { dit('' + (e.stack || e)); app.exit(1); }

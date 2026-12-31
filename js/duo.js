@@ -313,6 +313,18 @@
   // Un tapis de lutte géant sort du sol. Manoxlababy attrape les ennemis au lasso, les fait tourner dans une tornade
   // et les lance en l'air ; Bena saute, les attrape au vol et les plaque sur le tapis. Puis ils dansent.
   const FT = { place: 14, lance: 40, aller: 18, lasso: 38, tour: 78, monte: 44, saut: 46, prise: 62, chute: 70, sol: 82, fini: 160, danse: 168, total: 224, X: 300, R: 100, haut: 440, souffle: 350 };
+  // avec le skin Gentleman, la corde est dorée : le lasso aussi
+  let lassoOr = null;
+  const enOr = fr => {
+    if (lassoOr) return lassoOr;
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = fr.c.width; c.height = fr.c.height; x.drawImage(fr.c, 0, 0);
+    const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let o = 0; o < d.length; o += 4) if (d[o + 3] && d[o + 2] > d[o] + 12) {
+      const l = (d[o] + d[o + 1] + d[o + 2]) / 765, k = l < 0.5 ? l * 2 : l * 2 - 1, [A, B] = l < 0.5 ? [[40, 22, 6], [226, 160, 52]] : [[226, 160, 52], [255, 246, 214]];
+      for (const i of [0, 1, 2]) d[o + i] = A[i] + (B[i] - A[i]) * k;
+    }
+    x.putImageData(im, 0, 0); return (lassoOr = c);
+  };
   ATT.fimbu = {
     chef: 'yohan', poses: ['yohan', 'bena'], ecart: 100, avant: 520, nuit: 180, px: 330, carte: 3,
     pieds: [[176, 176, 146], [142, 81, 133]],
@@ -326,11 +338,12 @@
     proj(ctx, p) {
       if (p.wave === 8) { // le lasso : la corde part de ses mains
         const fr = IMG('fimbu-1'), o = p.owner, d = p.dir, k = 0.66; if (!fr) return false;
+        const or = o.skinId === 'yohan_gentleman';
         const x0 = o.x + d * 66, y0 = o.y - 160, x1 = p.x - d * fr.w * 0.70 * k, y1 = p.y + fr.h * 0.12 * k;
         ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        if ((x1 - x0) * d > 0) for (const [c, w] of [['#17325f', 13], ['#4fb3ee', 8], ['#c9efff', 2.5]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.45, y0 - 70 + Math.sin(p.t * 0.9) * 18, x1, y1); ctx.stroke(); }
+        if ((x1 - x0) * d > 0) for (const [c, w] of or ? [['#2a1706', 13], ['#e2a034', 8], ['#fff0c8', 2.5]] : [['#17325f', 13], ['#4fb3ee', 8], ['#c9efff', 2.5]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.45, y0 - 70 + Math.sin(p.t * 0.9) * 18, x1, y1); ctx.stroke(); }
         ctx.translate(p.x, p.y); ctx.scale(d * k, k); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
-        ctx.drawImage(fr.c, -fr.w * 0.715, -fr.h * 0.53); ctx.restore(); return true;
+        ctx.drawImage(or ? enOr(fr) : fr.c, -fr.w * 0.715, -fr.h * 0.53, fr.w, fr.h); ctx.restore(); return true;
       }
       const fr = IMG('fimbu-2'), k = clamp(p.t / 10, 0, 1) * clamp((FT.prise - p.t) / 12, 0, 1); if (!fr || k <= 0) return true; // la tornade
       UT.Sprites.drawVfx(ctx, fr, p.x + Math.sin(p.t * 0.35) * 10, p.y + 118, 400 * (0.7 + 0.3 * k), { bottom: true, flip: Math.floor(p.t / 5) % 2 ? -1 : 1, sx: 0.92 + 0.1 * Math.sin(p.t * 0.6), sy: k });
