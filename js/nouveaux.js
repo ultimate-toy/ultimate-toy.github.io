@@ -66,12 +66,13 @@
     ctx.save(); ctx.beginPath(); ctx.rect(p.x - 200, y - 400, 400, 402); ctx.clip();
     dv(ctx, p2, p.x, y + 2, 176, { bottom: true, sy: Math.max(0.03, (k < 1 ? k * 1.15 : 1 + 0.03 * Math.sin(t * 0.5)) * f), sx: 0.7 + 0.3 * k }); ctx.restore();
   } };
-  // son rire : une onde ronde qui part de lui et touche tout le monde autour
-  const ECLAT = { vie: 19, plein: 18, r0: 40, r: 430 };
-  const rayon = t => { const u = clamp(t / ECLAT.plein, 0, 1); return ECLAT.r0 + (ECLAT.r - ECLAT.r0) * (1 - (1 - u) * (1 - u)); };
+  // son rire chargé (il garde la touche appuyée) : une onde ronde qui part de lui et touche tout le monde autour.
+  // Plus il a chargé, plus elle va loin et vite. wave : le rayon à la fin (envoyé aussi aux autres joueurs en ligne)
+  const ECLAT = { arme: 8, mini: 16, charge: 40, vie: 19, plein: 18, r0: 40, r1: 260, r2: 500 };
+  const rayon = p => { const u = clamp(p.t / ECLAT.plein, 0, 1); return ECLAT.r0 + ((p.wave || ECLAT.r1) - ECLAT.r0) * (1 - (1 - u) * (1 - u)); };
   function ondeRire(g, p) {
     const o = p.owner; if (!o || o.out || o.respawnT > 0 || p.t >= ECLAT.vie) { p.dead = true; return; }
-    p.x = o.x; p.y = o.y - 70; p.r = rayon(p.t);
+    p.x = o.x; p.y = o.y - 70; p.r = rayon(p);
     if (p.t > ECLAT.plein) return;
     for (const v of g.fighters) {
       if (!foes(g, o, v) || !la(v)) continue;
@@ -83,16 +84,29 @@
   }
   D.eclat = { devant(ctx, p) {
     const fr = eff('tige', 1); if (!fr) return;
-    const R = rayon(p.t), s = 46 + R * 0.27, a = clamp((ECLAT.vie - p.t) / 5, 0, 1);
+    const R = rayon(p), s = 46 + R * 0.27, a = clamp((ECLAT.vie - p.t) / 5, 0, 1);
     for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4; dv(ctx, fr, p.x + Math.cos(w) * (R - s / 2), p.y + Math.sin(w) * (R - s / 2), s, { rot: w, alpha: a }); }
   } };
   attaques(tige, {
     nspec: { total: 50, repos: 90, keepOnLand: true, noGrav: [0, 14], kf: [[0, 'castWind'], [12, 'cast'], [36, 'cast'], [50, 'idle']],
-      pose: suite('sneutral', [[0, 0], [6, 1], [12, 2], [17, 3], [22, 2], [27, 3], [32, 2], [38, 4], [45, 5]]),
+      pose: suite('sneutral', [[0, 0], [3, 1], [12, 2], [17, 3], [22, 2], [27, 3], [32, 2], [38, 4], [45, 5]]),
+      plein: ECLAT.charge, onStart(me) { me.petK = 0; },
+      dessous(ctx, f, g) { tige.moves.lourd.dessous(ctx, f, g); }, // l'énergie remonte du sol pendant qu'il charge
       onFrame(me, g, f) {
         if (f === 1) pose(me);
+        if (f < ECLAT.arme) { // il retient son rire
+          me.petK++; if (me.petK > 8) me.vx *= 0.8;
+          if (me.petK === ECLAT.arme + ECLAT.charge) { g.fx.ring(me.x, me.y - 60, '#ffffff', 110); g.shake(4); son('parry'); }
+          if (f === ECLAT.arme - 1 && tient(me) && me.petK < ECLAT.arme + ECLAT.charge + 45) me.moveT = 4;
+          return;
+        }
+        const k = clamp((me.petK - ECLAT.arme) / ECLAT.charge, 0, 1), rond = me.petK >= ECLAT.mini;
+        if (f === ECLAT.arme) { me.petT = 0; me.cd.nspec = Math.round(80 + 50 * k); }
         if (f === 11) { son('laugh'); g.fx.dit(me, 'KRkrkrrkrrr !', '#2b8a1e'); }
-        if (f === 13 || f === 21 || f === 29) lance(me, g, 'eclat', 0, -70, { r: 40, life: 60, fixe: true, ghost: true, noTrail: true, vus: [], tick: ondeRire, h: coup(f === 29 ? 4 : 2.6, f === 29 ? 560 : 360, f === 29 ? 3 : 0, 24, { fixed: f !== 29 }) });
+        if (f !== 13 && f !== 21 && f !== 29) return;
+        const h = coup(f === 29 ? 4 : 2.6, f === 29 ? 560 : 360, f === 29 ? 3 : 0, 24, { fixed: f !== 29 });
+        if (rond) lance(me, g, 'eclat', 0, -70, { r: ECLAT.r0, wave: Math.round(ECLAT.r1 + (ECLAT.r2 - ECLAT.r1) * k), life: 60, fixe: true, ghost: true, noTrail: true, vus: [], tick: ondeRire, h });
+        else lance(me, g, 'rire', 46, -92, { vx: me.facing * 640, r: 36, life: 27, ghost: true, noTrail: true, h });
       } },
     sspec: { total: 40, repos: 30, keepOnLand: true, noGrav: [0, 14], kf: [[0, 'castWind'], [13, 'cast'], [26, 'cast'], [40, 'idle']],
       pose: suite('sside', [[0, 0], [5, 1], [10, 2], [15, 4], [33, 5]]),
@@ -130,7 +144,7 @@
           tick(g2, q) { if (q.t === 20) { g2.fx.vfx(q.owner, 'terre', q.x, q.y + 46, 130, { bottom: true, life: 22 }); son('boiscasse', 0.6); son('feuilles'); g2.shake(4); } if (q.t > 30) q.inerte = true; },
           h: coup(10, 560, 6.5, 86) });
       } }
-  }, { nspec: 'trois vagues de rire qui partent très vite tout autour de lui et repoussent', sspec: 'la tige revient : rattrape-la pour la relancer tout de suite', uspec: 'ses jambes s\'allongent, il frappe d\'en haut', dspec: 'une tige pousse sous l\'ennemi et le lance en l\'air' });
+  }, { nspec: 'trois vagues de rire qui repoussent ; reste appuyé : le rire part loin et vite tout autour de lui', sspec: 'la tige revient : rattrape-la pour la relancer tout de suite', uspec: 'ses jambes s\'allongent, il frappe d\'en haut', dspec: 'une tige pousse sous l\'ennemi et le lance en l\'air' });
   UT.donneLourd(tige, { nom: 'Bras Élastique', dit: 'KRkrkrrkrrr !', hits: [B(86, -72, 132, 50, { loin: 170 })], lache() { son('elastique'); son('whip'); },
     touche(a, v, g, k) { g.fx.vfx(a, 'punch', v.x, v.centerY, 120 + 60 * k, { life: 14 }); } });
   // Son bras s'allonge pour de vrai : on garde son dessin (bras tendu) et on étire seulement la manche, entre l'épaule et le bracelet.
@@ -167,7 +181,9 @@
   tige.bot = (me, t, g, b) => {
     if (b.pret('dspec') && t.grounded && b.ax > 120 && b.ax < 400 && b.r < 0.014 * b.k) return 'dspec';
     if (b.pret('sspec') && !vivant(me.baton) && b.ax > 150 && b.ax < 480 && b.ay < 70 && b.r < 0.02 * b.k) return 'sspec';
-    return b.pret('nspec') && b.ax < 230 && b.ay < 60 && b.r < 0.012 * b.k ? 'nspec' : null;
+    if (!b.pret('nspec') || b.r > 0.012 * b.k) return null;
+    if (b.ax > 180 && b.ax < 420 && b.ay < 200) { me.petT = 14 + Math.random() * 40; return 'nspec'; } // il charge son rire
+    return b.ax < 230 && b.ay < 60 ? 'nspec' : null;
   };
 
   // Toy Mouv : La Danse du Mali
