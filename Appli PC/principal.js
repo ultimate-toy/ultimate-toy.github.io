@@ -36,6 +36,17 @@ async function police(req) {
   } catch (e) { return new Response('', { status: 504 }); }
 }
 
+// Une demande relayée par l'appli perd son origine, et le service de comptes la refuse (« Origin header missing ») : on la remet.
+// Le jeu parle au nom du site ; le contrôle anti-robot de Cloudflare, dans son cadre, parle en son nom.
+function relais(req, u) {
+  const origine = u.host === 'challenges.cloudflare.com' ? 'https://' + u.host : 'https://' + SITE;
+  if (req.headers.has('origin') || (req.method === 'GET' && !/\.clerk\.accounts\.dev$/.test(u.host))) return net.fetch(req, { bypassCustomProtocolHandlers: true });
+  const h = new Headers(req.headers); h.set('Origin', origine);
+  const o = { method: req.method, headers: h, bypassCustomProtocolHandlers: true, credentials: req.credentials, redirect: req.redirect, signal: req.signal };
+  if (req.body) { o.body = req.body; o.duplex = 'half'; }
+  return net.fetch(req.url, o);
+}
+
 let fen = null;
 function ouvre() {
   fen = new BrowserWindow({
@@ -82,7 +93,7 @@ app.whenReady().then(async () => {
     const u = new URL(req.url);
     if (u.host === SITE) return fichier(req, u.pathname);
     if (u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com') return police(req);
-    return net.fetch(req, { bypassCustomProtocolHandlers: true });
+    return relais(req, u);
   });
   // le jeu n'a besoin que du plein écran, de l'écran allumé et de copier un texte
   const permis = new Set(['fullscreen', 'clipboard-sanitized-write', 'screen-wake-lock', 'pointerLock']);

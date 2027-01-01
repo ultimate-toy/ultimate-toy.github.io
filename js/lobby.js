@@ -222,6 +222,7 @@
     pc.appendChild(el('div', '', `<div class="nm">${UT.Compte.nom(S().name, true)}</div><div class="lv">NIVEAU ${UT.Save.level()}</div><div class="xp"><b style="width:${Math.round(UT.Save.levelProgress() * 100)}%"></b></div>`));
     on(pc, () => M().showSettings());
     top.appendChild(pc);
+    if (!UT.Compte.lie()) { const b = el('button', 'btn blue hub-compte', 'Se connecter'); on(b, () => { UT.Audio.play('select'); UT.Compte.show(hub); }); top.appendChild(b); } // joueur sans compte : il peut en prendre un quand il veut
     top.appendChild(el('div', 'spacer'));
     top.appendChild(el('div', 'wallet', M().walletHTML()));
     s.appendChild(top);

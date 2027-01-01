@@ -58,6 +58,7 @@ window.UT = window.UT || {};
       continue: { title: 'Encore une chose', subtitle: 'Complète pour continuer', actionText: 'Déjà un compte ?', actionLink: 'Se connecter' }
     },
     unstable__errors: {
+      passwordComplexity: { sentencePrefix: 'Ton mot de passe doit avoir', minimumLength: 'au moins {{length}} caractères', maximumLength: 'moins de {{length}} caractères', requireLowercase: 'une minuscule', requireUppercase: 'une majuscule', requireNumbers: 'un chiffre', requireSpecialCharacter: 'un caractère spécial' },
       form_identifier_not_found: 'Aucun compte trouvé avec cet identifiant.', form_password_incorrect: 'Mot de passe incorrect.',
       form_code_incorrect: 'Code incorrect.', form_identifier_exists__email_address: 'Cette adresse a déjà un compte.',
       form_identifier_exists__username: 'Ce pseudo est déjà pris.', form_password_pwned: 'Ce mot de passe est trop connu : choisis-en un autre.',
@@ -99,41 +100,70 @@ window.UT = window.UT || {};
     await C.user.update({ unsafeMetadata: { v: 1, t: vu, s } });
     note({ id: C.user.id, vu, emp: empreinte(t) });
   }
-  async function recoit(m) {
-    const d = await ouvre(m.s);
+  // range une progression sur cet appareil (les réglages de l'appareil restent)
+  function pose(d, l) {
     if (!d || typeof d !== 'object' || !d.owned) throw new Error('sauvegarde illisible');
     d.settings = UT.Save.data.settings; d.profile = 'account';
     localStorage.setItem(SAUVE, JSON.stringify(d));
     UT.Save.load();
     if (UT.Toyran) UT.Toyran.sync();
-    note({ id: C.user.id, vu: m.t, emp: empreinte(progression()) });
+    note({ id: C.user.id, vu: l.vu, emp: l.emp === undefined ? empreinte(progression()) : l.emp });
   }
-  const resume = d => `Niveau ${Math.floor((+d.xp || 0) / 500) + 1} · ${((d.owned && d.owned.legends) || []).length} Toys · ${+d.gold || 0} or`;
-  // deux progressions différentes : c'est le joueur qui choisit
-  function choix(la) {
-    return new Promise(ok => UT.Menu.modal('Quelle progression ?', `Cet appareil et ton compte n'ont pas la même progression.<br><br><b>Sur cet appareil :</b> ${resume(UT.Save.data)}<br><b>Sur ton compte :</b> ${resume(la)}<br><br>L'autre sera effacée.`, [
-      { label: 'Cet appareil', cls: 'ghost', fn: () => ok('ici') },
-      { label: 'Mon compte', cls: 'blue', fn: () => ok('la') }
-    ]));
+
+  // ---------- Réunir deux progressions : rien n'est perdu ----------
+  // invite : « ici » a été gagné sans compte, donc ça s'ajoute (moins l'argent offert au départ).
+  // Sinon c'est le même compte joué sur deux appareils : on garde le plus grand, pour ne rien compter deux fois.
+  const DEPART = { gold: 1000, coins: 50 };
+  const unis = (a, b) => { const vu = new Set(), r = []; for (const x of (a || []).concat(b || [])) { const k = JSON.stringify(x); if (!vu.has(k)) { vu.add(k); r.push(x); } } return r; };
+  const jour = d => String((d && d.last) || '').split('-').reduce((n, x) => n * 100 + (+x || 0), 0);
+  function mele(a, b) { // l'histoire : tout ce qui est fini d'un côté ou de l'autre reste fini
+    if (a === undefined || a === null) return b;
+    if (b === undefined || b === null) return a;
+    if (Array.isArray(a)) return unis(a, Array.isArray(b) ? b : []);
+    if (typeof a === 'object') { const r = Object.assign({}, a); for (const k in b) if (k !== '__proto__') r[k] = mele(r[k], b[k]); return r; }
+    return typeof a === 'number' ? Math.max(a, +b || 0) : typeof a === 'boolean' ? a || !!b : a;
   }
+  function fusionne(la, ici, invite) {
+    const r = Object.assign({}, ici, la), plus = (a, b) => invite ? (+a || 0) + (+b || 0) : Math.max(+a || 0, +b || 0);
+    for (const k in DEPART) r[k] = plus(la[k], invite ? Math.max(0, (+ici[k] || 0) - DEPART[k]) : ici[k]);
+    r.xp = plus(la.xp, ici.xp);
+    r.stats = {}; for (const k in Object.assign({}, ici.stats, la.stats)) r.stats[k] = plus((la.stats || {})[k], (ici.stats || {})[k]);
+    r.owned = {}; for (const k in Object.assign({}, ici.owned, la.owned)) r.owned[k] = unis((la.owned || {})[k], (ici.owned || {})[k]);
+    r.claimed = unis(la.claimed, ici.claimed);
+    r.daily = jour(ici.daily) > jour(la.daily) ? ici.daily : la.daily;
+    r.equip = Object.assign({}, ici.equip, la.equip, { skin: Object.assign({}, (ici.equip || {}).skin, (la.equip || {}).skin) });
+    r.story = mele(la.story, ici.story);
+    return r;
+  }
+  // l'invité a-t-il quelque chose à garder ? (le Toy offert tout seul ne compte pas)
+  const aJoue = () => { const d = UT.Save.data, s = d.story || {}; return d.xp > 0 || d.stats.matches > 0 || d.owned.legends.length > 1 || d.gold > DEPART.gold || d.coins > DEPART.coins || !!((s.done || []).length || (s.dlc || []).length); };
+  // progression d'un autre compte pas encore envoyée : elle attend ici que ce compte se reconnecte
+  const reserve = id => SAUVE + '_' + id;
+
   // met d'accord l'appareil et le compte ; renvoie true si la progression de l'appareil a changé
   async function accorde() {
-    if (occupe || !C || !C.user || !enMenu()) return false;
+    if (occupe || !C || !C.user) return false;
+    if (!enMenu()) { pret = true; plusTard(5000); return false; } // en plein combat : on s'en occupe juste après
     occupe = true;
     try {
       await C.user.reload();
-      const L = lien(), m = enLigne(), aMoi = L.id === C.user.id;
-      const joue = !UT.Save.needsStarter(), change = !aMoi || L.emp !== empreinte(progression());
-      if (!m) { // premier passage : la progression de l'appareil monte sur le compte
-        if (L.id && !aMoi) UT.Save.reset(); // elle appartenait à un autre compte
-        UT.Save.data.profile = 'account';
-        ecrit(); await envoie(); return true;
+      const id = C.user.id, m = enLigne(); let L = lien(), la = m ? await ouvre(m.s) : null;
+      if (la && !la.owned) throw new Error('sauvegarde illisible');
+      if (L.id && L.id !== id) { // l'appareil servait à un autre compte
+        if (L.emp !== empreinte(progression())) localStorage.setItem(reserve(L.id), progression());
+        const reglages = UT.Save.data.settings; UT.Save.reset(); UT.Save.data.settings = reglages; ecrit();
+        L = { attend: 1 }; note(L);
       }
-      if (aMoi && m.t === L.vu) { if (change) await envoie(); return false; }
-      if (!joue || (aMoi && !change) || (L.id && !aMoi)) { await recoit(m); return true; }
-      const la = await ouvre(m.s);
-      if (await choix(la) === 'la') { await recoit(m); return true; }
-      UT.Save.data.profile = 'account'; ecrit(); await envoie(); return true;
+      const aMoi = L.id === id, change = !aMoi || L.emp !== empreinte(progression());
+      let garde = null; try { garde = JSON.parse(localStorage.getItem(reserve(id))); } catch (e) { /* illisible */ }
+      if (garde) la = la ? fusionne(la, garde, false) : garde;
+      if (aMoi && !garde && m && m.t === L.vu) { if (change) await envoie(); return false; }
+      if (la && !garde && !(aMoi ? change : aJoue())) { pose(la, { vu: m.t }); return true; } // rien de neuf ici : on prend le compte
+      const ici = JSON.parse(progression());
+      // l'appareil d'abord, l'envoi ensuite : si la page se recharge entre les deux, rien n'est perdu ni compté deux fois
+      pose(la ? fusionne(la, ici, !aMoi) : ici, { vu: m ? m.t : 0, emp: '' });
+      if (garde) localStorage.removeItem(reserve(id));
+      await envoie(); return true;
     } finally { occupe = false; pret = true; }
   }
 
@@ -168,7 +198,7 @@ window.UT = window.UT || {};
       .catch(() => { if (z.isConnected) dit('<h4>Pas de connexion</h4><p>Impossible de joindre les comptes. Vérifie ton Internet et réessaie. Tu peux toujours jouer en local.</p>', [['Réessayer', 'blue', () => show(retour)]]); });
 
     function connexion() {
-      z.innerHTML = '<div class="compte-clerk"></div><p class="compte-info">Avec un compte, tes Toys, ton or et ton histoire te suivent sur tous tes appareils. Ton e-mail et ta progression sont gardés par Clerk, notre service de comptes, et ne servent qu\'à ça. Tu peux supprimer ton compte quand tu veux.</p>';
+      z.innerHTML = '<div class="compte-clerk"></div><p class="compte-info">Tu as déjà joué ici ? Tu gardes tout : tes Toys, ton or et ton histoire passent sur ton compte, et te suivent sur tous tes appareils. Ton e-mail et ta progression sont gardés par Clerk, notre service de comptes, et ne servent qu\'à ça. Tu peux supprimer ton compte quand tu veux.</p>';
       monte = z.firstChild;
       if (!lien().id) note({ attend: 1 }); // la page se recharge après la connexion : on saura qu'il faut finir
       C.mountSignIn(monte, { routing: 'hash', withSignUp: true, forceRedirectUrl: location.origin + location.pathname, signUpForceRedirectUrl: location.origin + location.pathname });
@@ -210,6 +240,8 @@ window.UT = window.UT || {};
   UT.Compte = {
     show, charge, accorde, serre, ouvre, progression,
     connecte: () => !!(C && C.user),
+    lie: () => !!lien().id, // cet appareil est-il déjà sur un compte ?
+    fusionne,
     // mon pseudo, brillant si c'est le compte du créateur (moi : ce joueur est bien celui de cet appareil)
     brille: () => brille,
     jeton: async () => { await charge(); return C.session ? C.session.getToken() : null; }, // preuve signée pour le serveur des combats
@@ -222,7 +254,7 @@ window.UT = window.UT || {};
       charge().then(() => {
         if (!C.user) { if (retour) show(UT.Menu.showMain); else if (neuf) note(null); return; }
         return accorde().then(ch => { if (ch) rafraichit(); if (neuf) UT.Menu.toast('Connecté, ta progression est sur ton compte'); });
-      }).catch(() => { pret = true; });
+      }).catch(() => { pret = true; plusTard(60000); });
       window.addEventListener('online', () => plusTard(2000));
     }
   };

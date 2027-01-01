@@ -2,6 +2,7 @@
 //  ULTIMATE TOY - Les Toys de la prochaine mise à jour
 //  La Tige, Rayan Toumi (et sa forme de dragon), Hac3ne et Yac6 Senju : fiche, attaques, pouvoir, Toy Mouv, bot.
 //  Ils restent verrouillés : ils n'existent que sur l'ordinateur de développement, tant que UT.DLC_PRET vaut false.
+//  Hac3ne est en vente dès la sortie (or), sans rien finir.
 //  À la sortie : UT.DLC_PRET = true, retirer « bientot » et mettre le prix de Rayan et de Senju (Toy Coins).
 // ============================================================
 (function () {
@@ -730,7 +731,7 @@
   UT.Audio.VOIX.push('tige'); // l'extrait de la chanson pendant son Toy Mouv
   Object.assign(UT.EQ, { tige: 1.03, rayan: 1.26, hac3ne: 1.09, senju: 1.12 });
   // les deux « deuxièmes versions » coûteront des Toy Coins ; prix pas encore choisi
-  Object.assign(UT.Catalog.legends, { tige: { cur: 'gold', bientot: true }, rayan: { cur: 'coins', bientot: true }, hac3ne: { cur: 'gold', bientot: true }, senju: { cur: 'coins', bientot: true } });
+  Object.assign(UT.Catalog.legends, { tige: { cur: 'gold', bientot: true }, rayan: { cur: 'coins', bientot: true }, hac3ne: { cur: 'gold' }, senju: { cur: 'coins', bientot: true } });
   for (const id of NOUVEAUX) { UT.Catalog.skins.push({ id: id + '_base', char: id, name: 'Classique', price: 0, cur: 'gold', pal: {} }); UT.CHAR_ORDER.push(id); }
   // sur l'ordinateur de développement : tous les Toys et les skins à l'essai sont utilisables, sans toucher à la sauvegarde
   if (ESSAI) UT.ESSAI_TOYS = UT.CHAR_ORDER.concat('yohan_gentleman');
