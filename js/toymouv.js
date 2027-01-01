@@ -26,7 +26,7 @@
   const elsaho = {
     name: 'Erreur de Dev',
     desc: 'Rayon de code géant. Les ennemis touchés ont leurs commandes inversées pendant 3 secondes.',
-    dir: 'assets/Toy/Elsaho/planches/', pre: 'elsaho',
+    dir: 'assets/Toy/elsaho/planches/', pre: 'elsaho',
     // couleurs du nom au lancement : haut et bas des lettres, contour, bande, rayures
     col: ['#e6fbff', '#12d2ff', '#0a3cff', '#101c6b', '#0a5cff'],
     deco(ctx, L, t, fs) { // pixels qui sautent autour des lettres
@@ -104,7 +104,7 @@
   const nasta = {
     name: 'Milky Bang',
     desc: 'Énorme boule de lait qui traverse l\'arène. Les ennemis touchés sont ralentis pendant 4 secondes.',
-    dir: 'assets/Toy/sunday requiem/planches/', pre: 'nasta',
+    dir: 'assets/Toy/nasta/planches/', pre: 'nasta',
     col: ['#ffffff', '#cfa3ff', '#6a11cb', '#3b0a7a', '#8a2be2'],
     deco(ctx, L, t, fs) { // le lait coule sous les lettres
       L.forEach((l, i) => {
@@ -168,7 +168,7 @@
   const banane = {
     name: 'La Sully Squad',
     desc: 'Un portail d\'ombre appelle 6 anciens étudiants de Sully. Ils attaquent les ennemis pendant 10 secondes, mais ont très peu de vie.',
-    dir: 'assets/Toy/banane avion/planches/', pre: 'banane-avion', squad: true,
+    dir: 'assets/Toy/banane-avion/planches/', pre: 'banane-avion', squad: true,
     col: ['#f6dcff', '#b43cff', '#3d0a80', '#1c0b38', '#5316a8'],
     deco(ctx, L, t, fs) { // éclats d'ombre qui montent derrière les lettres
       const r = rnd(91);
@@ -545,7 +545,7 @@
   const mtn = {
     name: 'L\'Art du King of Pigeons',
     desc: 'Une pluie de pigeons s\'abat sur toute l\'arène, puis Bellingham, le pigeon royal, plonge sur l\'ennemi le plus proche et éjecte tous ceux qui sont autour.',
-    dir: 'assets/Toy/unity legendaire/planches/', pre: 'mtn-unity', fxKind: 'pigeons-fx', // 0 Bellingham plonge, 1 il a atterri, 2 impact, 3 pigeon de la pluie
+    dir: 'assets/Toy/unity-legendary/planches/', pre: 'mtn-unity', fxKind: 'pigeons-fx', // 0 Bellingham plonge, 1 il a atterri, 2 impact, 3 pigeon de la pluie
     col: ['#fff3b0', '#ffc21f', '#8f0f33', '#0b2a8f', '#8f1238'],
     deco(ctx, L, t, fs) { // plumes qui tombent
       const r = rnd(33);
@@ -1202,7 +1202,7 @@
   const toyran = {
     name: 'Un Tour de Clé',
     desc: 'Une clé géante transforme tous les ennemis en figurines pendant 2 secondes, puis les fait éclater.',
-    dir: 'assets/Toy/Toyran/planches/', pre: 'toyran',
+    dir: 'assets/Toy/toyran/planches/', pre: 'toyran',
     form: { id: 'toyran_t', pre: 'toyran-transfo', px: 435 }, // poses de sa forme transformée
     col: ['#e9fffb', '#22e6dc', '#081022', '#161f45', '#b57f1c'],
     deco(ctx, L, t, fs) { // engrenages qui tournent
@@ -1273,7 +1273,7 @@
   const tkn = {
     name: 'La Picasso',
     desc: 'Sa Picasso traverse l\'arène deux fois et percute tout le monde, même en l\'air. Le pouvoir de l\'amitié lui rend aussi quelques PV.',
-    dir: 'assets/Toy/tkn/planches/', pre: 'tkn',
+    dir: 'assets/Toy/nadir-tkn/planches/', pre: 'tkn',
     col: ['#fff6c2', '#ffae00', '#3a1400', '#2b2f3a', '#e85f00'],
     deco(ctx, L, t, fs) { // écrous qui tournent
       [0.02, 0.3, 0.62, 0.97].forEach((q, i) => {

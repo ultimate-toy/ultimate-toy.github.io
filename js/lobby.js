@@ -244,7 +244,7 @@
     grid.appendChild(hcard('green', 'Tournoi', '8 joueurs · gros gains', 'trophy', () => M().showTournament(), 0.18));
     // bandeau « Histoire » (mode Histoire : js/histoire.js) : l'ombre de Toyran sur Marseille, puis le vrai une fois croisé
     const pr = UT.Story.progress();
-    const st = el('button', 'hcard story', `<span class="face"><span class="st-illu"><img src="assets/ui/histoire-ciel.svg" alt=""><img class="ty" src="${UT.Story.vuToyran() ? 'assets/Toy/Toyran/toyran-buste.webp' : 'assets/ui/toyran-ombre.webp'}" alt=""><img src="assets/ui/histoire-ville.svg" alt=""></span><span class="txt"><span class="lb">Histoire</span><span class="sb">${pr.done ? 'Étapes finies : ' + pr.done + ' / ' + pr.total : 'Libère Marseille du Tyran des Jouets'}</span></span></span>`);
+    const st = el('button', 'hcard story', `<span class="face"><span class="st-illu"><img src="assets/ui/histoire-ciel.svg" alt=""><img class="ty" src="${UT.Story.vuToyran() ? 'assets/Toy/toyran/toyran-buste.webp' : 'assets/ui/toyran-ombre.webp'}" alt=""><img src="assets/ui/histoire-ville.svg" alt=""></span><span class="txt"><span class="lb">Histoire</span><span class="sb">${pr.done ? 'Étapes finies : ' + pr.done + ' / ' + pr.total : 'Libère Marseille du Tyran des Jouets'}</span></span></span>`);
     st.style.animationDelay = '0.2s';
     on(st, () => { UT.Audio.play('select'); UT.Story.map(); });
     grid.appendChild(st);

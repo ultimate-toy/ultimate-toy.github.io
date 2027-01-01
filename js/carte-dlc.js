@@ -41,7 +41,7 @@
   }
 
   // ---------------- La carte ----------------
-  // l'image (assets/histoire/dlc-carte.webp), et la route d'un lieu au suivant, en pixels de l'image
+  // l'image (assets/histoire/dlc/carte.webp), et la route d'un lieu au suivant, en pixels de l'image
   const CARTE = { w: 1248, h: 832, gauche: 120, droite: 780, haut: 112, bas: 800 };
   const ROUTE = [[[270, 752], [310, 764], [350, 760], [400, 742]], [[490, 742], [540, 762], [590, 745], [615, 722]], [[641, 680], [610, 650], [577, 628], [567, 606], [585, 588], [620, 570], [670, 550]], [[680, 510], [640, 488], [590, 474]],
     [[470, 483], [430, 475], [385, 450], [372, 430], [390, 405], [450, 388], [520, 370]], [[520, 370], [450, 388], [390, 405], [372, 430], [385, 450], [430, 478], [380, 510], [260, 528], [170, 508], [130, 485], [105, 440], [130, 418]], [[210, 385], [245, 370], [280, 375], [296, 358], [265, 335], [250, 310], [275, 290], [320, 278]], [[450, 275], [520, 266], [560, 250], [564, 225], [540, 206]]];
@@ -62,13 +62,13 @@
     if (!ouverte()) { C.actif = false; return ferme(); }
     C.actif = true; cours = null; UT.Audio.music('menu'); UT.App.menuBg.mode = 'dim'; let cur = CH.findIndex((_, c) => chOuvert(c) && !chFait(c)); if (cur < 0) cur = CH.length - 1; if (sel < 0 || !chOuvert(sel)) sel = cur;
     const sc = M().screen('Les Origines', () => { C.actif = false; sel = -1; marche = null; M().showMain(); }, 'story-map dlc-map'), c = CH[sel], monde = el('div', 'st-monde'), plan = el('div', 'st-plan'), wrap = el('div', 'st-map'), info = el('div', 'st-info');
-    plan.innerHTML = '<img src="assets/histoire/dlc-carte.webp" alt=""><img class="suite" src="assets/histoire/dlc-carte.webp" alt="">';
+    plan.innerHTML = '<img src="assets/histoire/dlc/carte.webp" alt=""><img class="suite" src="assets/histoire/dlc/carte.webp" alt="">';
     CH.forEach((q, i) => {
       const o = chOuvert(i), f = chFait(i), b = el('button', 'st-lieu dl-lieu' + (o ? '' : ' lock') + (f ? ' done' : '') + (i === sel ? ' sel' : ''), `<span>${f ? '✔' : i + 1}</span>${o ? `<b>${q[0]}</b>` : ''}`); b.dataset.key = 'dl' + i; b.setAttribute('aria-label', `Chapitre ${i + 1} : ${o ? q[0] : 'fermé'}`); b.style.cssText = `left:${q[3][0] / CARTE.w * 100}%;top:${q[3][1] / CARTE.h * 100}%;width:${72 / CARTE.w * 100}%`;
       on(b, () => { if (!o) { UT.Audio.play('back'); return M().toast('Finis d\'abord le lieu d\'avant.'); } UT.Audio.play('select'); sel = i; ouvre(); }); plan.appendChild(b);
     });
     const gens = el('canvas', 'st-gens'); plan.appendChild(gens); monde.appendChild(plan); sc.s.insertBefore(monde, sc.s.firstChild);
-    const photo = el('div', 'dl-photo'); photo.style.backgroundImage = `url("assets/histoire/${c[2]}.webp")`; info.appendChild(photo); info.appendChild(el('div', 'st-kick', `Chapitre ${sel + 1} · ${c[1]}`)); info.appendChild(el('h2', '', c[0])); info.appendChild(el('p', '', c[4])); const list = el('div', 'st-fights'), nx = reste(sel);
+    const photo = el('div', 'dl-photo'); photo.style.backgroundImage = `url("${UT.imgHistoire(c[2])}")`; info.appendChild(photo); info.appendChild(el('div', 'st-kick', `Chapitre ${sel + 1} · ${c[1]}`)); info.appendChild(el('h2', '', c[0])); info.appendChild(el('p', '', c[4])); const list = el('div', 'st-fights'), nx = reste(sel);
     c[5].forEach((m, k) => {
       const ok = fait(cle(sel, k)), can = ok || k === nx || libre(), b = el('button', 'st-f' + (ok ? ' ok' : can ? ' now' : ' lock'), `<b>${ok ? '✔' : k + 1}</b><span>${can ? m.t : '???'}</span>`); b.dataset.key = 'dlm' + k; if (can) on(b, () => { UT.Audio.play('select'); joue(sel, k); }); else b.disabled = true; list.appendChild(b);
       if (m.jeu && ok) { const r = el('button', 'st-f ok', `<b>★</b><span>Rejouer : ${nomJeu(m.jeu)}</span>`); r.dataset.key = 'dlj' + k; on(r, () => { UT.Audio.play('select'); const f = () => { UT.Audio.music('menu'); ouvre(); }; UT.Origines.jeuDe(m.jeu).lance({ suite: f, retour: f }, true); }); list.appendChild(r); }

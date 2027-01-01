@@ -2,7 +2,7 @@
 // et vérifie chaque fichier (empreinte git). principal.js le fait avant d'ouvrir le jeu. Sans Internet, elle joue avec ce qu'elle a.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const API = 'https://api.github.com/repos/ultimate-toy/ultimate-toy.github.io', BRUT = 'https://raw.githubusercontent.com/ultimate-toy/ultimate-toy.github.io/';
-const DU_JEU = p => /^(index\.html|manifest\.json|(js|css|assets)\/.+)$/.test(p) && !/\/sources\//.test(p) && !p.includes('..');
+const DU_JEU = p => /^(index\.html|manifest\.json|(js|css|assets)\/.+)$/.test(p) && !/\/sources\/|^assets\/Toy\/[^/]+\/skins\/|\.md$/.test(p) && !p.includes('..');
 const empreinte = b => crypto.createHash('sha1').update('blob ' + b.length + '\0').update(b).digest('hex');
 const lis = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
 

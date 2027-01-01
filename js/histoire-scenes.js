@@ -15,7 +15,9 @@
   let cur = null; // scène en cours
   // images du mode Histoire : chargées seulement quand on lance une scène
   const IMGS = {};
-  const img = n => { if (!IMGS[n]) { IMGS[n] = new Image(); IMGS[n].src = `assets/histoire/${n}.webp`; } return IMGS[n]; };
+  // où est une image de l'histoire : celles du DLC (« dlc-… ») ont leur dossier
+  UT.imgHistoire = n => 'assets/histoire/' + (n.startsWith('dlc-') ? 'dlc/' + n.slice(4) : n) + '.webp';
+  const img = n => { if (!IMGS[n]) { IMGS[n] = new Image(); IMGS[n].src = UT.imgHistoire(n); } return IMGS[n]; };
   const pret = n => { const i = img(n); return i.complete && i.naturalWidth ? i : null; };
   const attend = noms => Promise.all(noms.map(n => new Promise(ok => { const i = img(n); if (i.complete) return ok(); i.addEventListener('load', ok); i.addEventListener('error', ok); setTimeout(ok, 8000); })));
   // les images de combat de Toyran sont les dernières à se charger
@@ -606,7 +608,7 @@
   }
   // la vidéo est créée tout de suite, dans l'appui du joueur : sans ça, un iPhone refuse de la lancer avec le son
   function videoFilm(n) {
-    const v = document.createElement('video'); v.className = 'sc-film'; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.src = `assets/histoire/${n}.mp4`; if (UT.Audio.sortieId && v.setSinkId) v.setSinkId(UT.Audio.sortieId).catch(() => { }); return v;
+    const v = document.createElement('video'); v.className = 'sc-film'; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.src = `assets/histoire/films/${n}.mp4`; if (UT.Audio.sortieId && v.setSinkId) v.setSinkId(UT.Audio.sortieId).catch(() => { }); return v;
   }
   function prepareFilm(n) {
     const v = videoFilm(n), p = v.play(); if (p) p.catch(() => { }); v.pause(); return v;

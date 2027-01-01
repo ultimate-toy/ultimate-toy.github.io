@@ -504,7 +504,7 @@
       if (!l) { l = document.createElement('link'); l.rel = rel; if (sizes) l.sizes = sizes; document.head.appendChild(l); }
       l.type = 'image/png'; l.href = url;
     };
-    // icône officielle (assets/*.png, faite à partir de assets/ui/sources/icone-app.png)
+    // icône officielle (assets/*.png, faite à partir de Images histoire/Originaux/ui-sources/icone-app.png)
     set('icon', 'assets/favicon-64.png');
     set('apple-touch-icon', 'assets/apple-touch-icon.png');
   }

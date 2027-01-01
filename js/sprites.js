@@ -545,14 +545,14 @@
   // V2 « chibi » complète (21/12) : les 16 planches de chaque Toy (la planche fx = effets, pas encore utilisée)
   const ALL = Object.keys(GRID_KINDS).filter(k => k !== 'planche6' && k !== 'solo' && k !== 'transformation' && k !== 'ko8' && !k.startsWith('toymouv'));
   S.GRIDS = {
-    elsaho: { dir: 'assets/Toy/Elsaho/planches/', pre: 'elsaho', has: ALL, v: 2 },
-    banane: { dir: 'assets/Toy/banane avion/planches/', pre: 'banane-avion', has: ALL, v: 2 },
+    elsaho: { dir: 'assets/Toy/elsaho/planches/', pre: 'elsaho', has: ALL, v: 2 },
+    banane: { dir: 'assets/Toy/banane-avion/planches/', pre: 'banane-avion', has: ALL, v: 2 },
     branlyx: { dir: 'assets/Toy/branlyx/planches/', pre: 'branlyx', has: ALL, v: 2 },
     tyzus: { dir: 'assets/Toy/tyzus/planches/', pre: 'tyzus', has: ALL, v: 2 },
     // lot 2 (21/12). Bena et YAC6 : leur planche fx d'origine montre le Toy avec l'effet ;
     // la planche fx du jeu n'en garde que l'effet (isolé par sa couleur, l'original est dans sources/)
-    nasta: { dir: 'assets/Toy/sunday requiem/planches/', pre: 'nasta', has: ALL, v: 2 },
-    mtn: { dir: 'assets/Toy/unity legendaire/planches/', pre: 'mtn-unity', has: ALL, v: 2 },
+    nasta: { dir: 'assets/Toy/nasta/planches/', pre: 'nasta', has: ALL, v: 2 },
+    mtn: { dir: 'assets/Toy/unity-legendary/planches/', pre: 'mtn-unity', has: ALL, v: 2 },
     bena: { dir: 'assets/Toy/bena/planches/', pre: 'bena', has: ALL, v: 3 },
     yac6: { dir: 'assets/Toy/yac6/planches/', pre: 'yac6', has: ALL, v: 3 },
     // lot 3 (21/12) : Dadil, et Toumi complété ensuite (17 planches).
@@ -562,14 +562,14 @@
     toumi: { dir: 'assets/Toy/toumi/planches/', pre: 'spider-toumi', has: ALL, v: 2 },
     yohan: { dir: 'assets/Toy/manoxlababy/planches/', pre: 'manoxlababy', has: ALL, v: 1 },
     ngako: { dir: 'assets/Toy/ngako/planches/', pre: 'ngako', has: ALL, v: 1 },
-    tkn: { dir: 'assets/Toy/tkn/planches/', pre: 'tkn', has: ALL, v: 1 },
+    tkn: { dir: 'assets/Toy/nadir-tkn/planches/', pre: 'tkn', has: ALL, v: 1 },
     // Toyran : forme normale (masque ivoire) et transformation (cornes, 6 poses)
     // forme normale : les 16 planches + fx, comme les autres Toys, + la séquence de transformation
     // (21/12) provocation = talismans tournants (8 images), K.O. = effondrement en 8 images (ko8)
-    toyran: { dir: 'assets/Toy/Toyran/planches/', pre: 'toyran', has: ALL.filter(k => k !== 'ko').concat('ko8', 'transformation'), v: 6 },
+    toyran: { dir: 'assets/Toy/toyran/planches/', pre: 'toyran', has: ALL.filter(k => k !== 'ko').concat('ko8', 'transformation'), v: 6 },
     // forme transformée (cornes) : ses 16 planches V2 (21/12). Pas de planche fx.
-    // (l'ancienne planche de 6 poses, toyran-transfo-planche6, reste dans le dossier mais ne sert plus)
-    toyran_t: { dir: 'assets/Toy/Toyran/planches/', pre: 'toyran-transfo', v: 3, has: ALL.filter(k => k !== 'fx') }
+    // (l'ancienne planche de 6 poses, toyran-transfo-planche6, est rangée dans « Images histoire/Originaux »)
+    toyran_t: { dir: 'assets/Toy/toyran/planches/', pre: 'toyran-transfo', v: 3, has: ALL.filter(k => k !== 'fx') }
   };
   S.GRID_KINDS = GRID_KINDS;
   // attaques jouées d'un bout à l'autre sur toutes les images de leur planche
@@ -1277,7 +1277,7 @@
     const json = { v: Date.now(), chars: {} }, sheets = [];
     for (const id in S.chars) {
       const C = S.chars[id];
-      if (!UT.CHARS[id] || C.baked) continue;
+      if (!(UT.CHARS[id] || S.GRIDS[id]) || C.baked) continue;
       const list = [], index = new Map();
       for (const a in C.anims) for (const fr of C.anims[a]) if (!index.has(fr)) { index.set(fr, list.length); list.push(fr); }
       const items = list.map(fr => { const q = C.scale * (fr.ds || 1) * D; return { fr, q, w: Math.max(1, Math.round(fr.w * q)), h: Math.max(1, Math.round(fr.h * q)) }; });

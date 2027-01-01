@@ -8,7 +8,7 @@
   const L = Math.round(IW * K), H = Math.round(IH * K), haut = -Math.round(H * SOL);
 
   const ims = {};
-  const im = n => { if (!ims[n]) { ims[n] = new Image(); ims[n].decoding = 'async'; ims[n].src = 'assets/histoire/' + n + '.webp'; } return ims[n]; };
+  const im = n => { if (!ims[n]) { ims[n] = new Image(); ims[n].decoding = 'async'; ims[n].src = UT.imgHistoire(n); } return ims[n]; };
   const pret = n => { const i = im(n); return i.complete && i.naturalWidth ? i : null; };
 
   // [image, milieu, dessus, largeur, début et fin du plancher, hauteur du plancher dans l'image]

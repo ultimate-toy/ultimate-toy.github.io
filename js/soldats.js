@@ -9,7 +9,7 @@
 //  - rat          : petit et rapide ; il saute, mord et reste accroché. Un coup le décroche
 //  - sanglier     : il gratte le sol puis charge tout droit. S'il se cogne au bout, il est sonné
 //  Chacun existe en version élite (masque ivoire) : plus solide et plus rapide.
-//  Images : assets/Toy/Soldats (découpées depuis « Images histoire/Soldats »)
+//  Images : assets/Toy/soldats (découpées depuis « Images histoire/Soldats »)
 // ============================================================
 (function () {
   const INK = '#120d1a', TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -42,7 +42,7 @@
   const REPOS = { h: [0], g: [0, 2, 1, 2], c: [0, 0, 1, 1], k: [0], r: [0], s: [0] };
   const ACTIFS = ['arme', 'frappe', 'retour', 'pend', 'plante', 'mord'];
   const IMG = {};
-  const image = k => { if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = `assets/Toy/Soldats/${TYPES[k].img}.webp`; } return IMG[k]; };
+  const image = k => { if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = `assets/Toy/soldats/${TYPES[k].img}.webp`; } return IMG[k]; };
   const charge = codes => Promise.all((codes ? [...new Set(codes.map(c => c.toLowerCase()))] : Object.keys(TYPES)).map(k => new Promise(ok => { const i = image(k); if (i.complete) return ok(); i.addEventListener('load', ok); i.addEventListener('error', ok); setTimeout(ok, 8000); })));
 
   // code : 'h', 'g', 'c', 'v' (gabian), 'k' (contrôleur), 'r' (rat) ou 's' (sanglier) ; en majuscule = élite. o.a / o.b : il ne sort pas de cette zone. o.ciel : il tombe du ciel

@@ -22,3 +22,7 @@ desktop.ini
 # appli PC : copie du jeu et installateur (trop lourds, refaits par refaire.sh)
 Appli PC/jeu/
 Appli PC/sortie/
+
+# pages enregistrées (infos de connexion) et images brutes trop lourdes : seulement sur le PC
+A-trier/
+Images de travail/

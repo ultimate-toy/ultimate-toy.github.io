@@ -734,7 +734,7 @@
   const CHARS = {
     elsaho: {
       id: 'elsaho', name: 'Elsaho', title: 'El...', style: 'boxer',
-      img: 'assets/Toy/Elsaho/elsaho.webp',
+      img: 'assets/Toy/elsaho/elsaho.webp',
       desc: 'On raconte qu\'Elsaho fut le tout premier homme à entrer dans le Toyverse. Avant, il était développeur… Et s\'il était à l\'origine de tout, depuis le début ?',
       specials: { nspec: 'Boule d\'Énergie', sspec: 'Tir de Foot', uspec: 'Uppercut Éclair', dspec: 'Écrans de Code' },
       bars: { force: 3, vitesse: 3, defense: 3, saut: 3 },
@@ -749,7 +749,7 @@
     },
     nasta: {
       id: 'nasta', name: 'Nasta', title: 'Sunday Requiem', style: 'kicker',
-      img: 'assets/Toy/sunday requiem/nasta-planche-2.webp',
+      img: 'assets/Toy/nasta/nasta-planche-2.webp',
       desc: 'Tout le Toyverse l\'appelle « le détraqué ». Dans le vrai monde, ce jeune homme a fait beaucoup d\'erreurs, et personne n\'a cherché à le comprendre, pas même ses amis. Il s\'est réfugié ici pour exprimer son art. Et son art, c\'est le lait.',
       specials: { nspec: 'Jet de Lait', sspec: 'Ruée Violette', uspec: 'Geyser de Lait', dspec: 'Manga Maudit' },
       bars: { force: 2, vitesse: 5, defense: 2, saut: 4 },
@@ -764,7 +764,7 @@
     },
     banane: {
       id: 'banane', name: 'Banane Avion', title: 'ZKN', style: 'dark',
-      img: 'assets/Toy/banane avion/banane.webp',
+      img: 'assets/Toy/banane-avion/banane.webp',
       desc: 'Sous ses airs d\'homme mûr se cache le plus grand gamin de tous les Toys. En public, il adore jouer les mystérieux… mais une fois les regards détournés, il finit toujours par révéler son vrai visage.',
       specials: { nspec: 'Orbe Sombre', sspec: 'L\'Éponge', uspec: 'Croissant Sombre', dspec: 'Flammes Abyssales' },
       bars: { force: 5, vitesse: 2, defense: 4, saut: 2 },
@@ -809,7 +809,7 @@
     },
     mtn: {
       id: 'mtn', name: 'Unity Legendary', title: 'King of Pigeons', style: 'boxer',
-      img: 'assets/Toy/unity legendaire/mtn-planche-assemblee.webp',
+      img: 'assets/Toy/unity-legendary/mtn-planche-assemblee.webp',
       desc: 'Unity Legendary, qu\'on appelle aussi le King of Pigeons ou l\'Homme du Barça. La rumeur dit qu\'il aurait pactisé avec les hautes instances pour obtenir tous ses privilèges… Mais malgré tout ça, il n\'aura peut-être jamais ce qu\'il veut vraiment : sa bien-aimée Fatima Boost.',
       specials: { nspec: 'Lancer de Pigeon', sspec: 'Charge Royale', uspec: 'Envol du Pigeon', dspec: 'Cercle Doré' },
       bars: { force: 4, vitesse: 3, defense: 3, saut: 3 },
@@ -914,7 +914,7 @@
     },
     tkn: {
       id: 'tkn', name: 'Nadir TKN', title: 'Naandis', style: 'boxer', noHD: true,
-      img: 'assets/Toy/tkn/planches/tkn-idle.webp',
+      img: 'assets/Toy/nadir-tkn/planches/tkn-idle.webp',
       desc: 'Le Toy aimé de tous. On raconte aussi qu\'il est l\'avocat de tout le Toyverse : il se bat pour le pouvoir de l\'amitié… à bord de sa Picasso.',
       specials: { nspec: 'Paume Bouclier', sspec: 'Ruée Dorée', uspec: 'Coup de Pied Montant', dspec: 'Balayage Doré' },
       bars: { force: 3, vitesse: 4, defense: 4, saut: 3 },
@@ -930,7 +930,7 @@
     // ---- personnage caché : n'apparaît dans la liste des Toys qu'une fois battu (voir js/toyran.js) ----
     toyran: {
       id: 'toyran', name: 'Toyran', title: 'Le Tyran des Jouets', style: 'dark', hidden: true, noHD: true,
-      img: 'assets/Toy/Toyran/planches/toyran-solo.webp',
+      img: 'assets/Toy/toyran/planches/toyran-solo.webp',
       desc: '« Vous m\'avez brisé dans vos rues ; maintenant, vous obéirez sur mon plateau. » Le maître de la magie toyesque : il contrôle le terrain de loin avec ses talismans, ses anneaux runiques et ses cercles de clé. À mi-vie, il se transforme.',
       // transformation : une fois par combat, quand il a perdu la moitié de ses PV (ou une vie)
       // séquence (planche « transformation », 8 images) : il se fige, intouchable, puis repart transformé.
@@ -1075,21 +1075,21 @@
     CHARS[id].splash = dir + id + '-splash.webp';
   }
   // Toyran : sa planche est dans planches/, ses illustrations à la racine de son dossier
-  CHARS.toyran.face = { img: 'assets/Toy/Toyran/toyran-buste.webp', rect: [0, 0, 512] };
-  CHARS.toyran.splash = 'assets/Toy/Toyran/toyran-splash.webp';
+  CHARS.toyran.face = { img: 'assets/Toy/toyran/toyran-buste.webp', rect: [0, 0, 512] };
+  CHARS.toyran.splash = 'assets/Toy/toyran/toyran-splash.webp';
   // Ngako : pas d'ancienne planche, seulement ses planches V2 ; illustrations à la racine de son dossier
   // Bena : buste carré en 1024×1024
   CHARS.bena.face = { img: 'assets/Toy/bena/bena-buste.webp', rect: [0, 0, 1024] };
   CHARS.ngako.face = { img: 'assets/Toy/ngako/ngako-buste.webp', rect: [0, 0, 512] };
   CHARS.ngako.splash = 'assets/Toy/ngako/ngako-splash.webp';
-  CHARS.tkn.face = { img: 'assets/Toy/tkn/tkn-buste.webp', rect: [0, 0, 512] };
-  CHARS.tkn.splash = 'assets/Toy/tkn/tkn-splash.webp';
+  CHARS.tkn.face = { img: 'assets/Toy/nadir-tkn/tkn-buste.webp', rect: [0, 0, 512] };
+  CHARS.tkn.splash = 'assets/Toy/nadir-tkn/tkn-splash.webp';
   // autres formes d'un Toy (sprites et portrait à part, mêmes attaques) : Toyran transformé (version à cornes)
   UT.TOYRAN_TRANSFO_T = 56; // durée de la séquence de transformation (8 images x 7)
   UT.FORMS = {
     toyran_t: { of: 'toyran', name: 'Toyran transformé', pal: CHARS.toyran.pal,
-      face: { img: 'assets/Toy/Toyran/toyran-transfo-buste.webp', rect: [0, 0, 512] },
-      splash: 'assets/Toy/Toyran/toyran-transfo-splash.webp' },
+      face: { img: 'assets/Toy/toyran/toyran-transfo-buste.webp', rect: [0, 0, 512] },
+      splash: 'assets/Toy/toyran/toyran-transfo-splash.webp' },
     // Yac6 en golem de bois (son Toy Mouv) : images chargées au combat (UT.Sprites.chargeForme)
     yac6_golem: { of: 'yac6', name: 'Yac6 en golem', pal: CHARS.yac6.pal, face: { img: 'assets/Toy/yac6/yac6-golem-buste.webp', rect: [0, 0, 512] } }
   };

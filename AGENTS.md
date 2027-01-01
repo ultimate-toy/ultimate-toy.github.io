@@ -11,7 +11,7 @@ Le créateur te donne le nom du Toy et une image de la tenue. S'il en manque une
 ### Où sont les choses
 - `assets/Toy/<dossier>/skins/modele-NN.webp` : les vraies poses du jeu. 1536 x 1024, 4 colonnes x 3 lignes, 12 poses par planche (parfois moins sur la dernière), fond magenta #FF00FF.
 - Noms pour le vérificateur : `mtn` = Unity Legendary, `yohan` = Manoxlababy, `tkn` = Nadir TKN, `banane` = Banane Avion ; les autres ont leur nom en minuscules.
-- Dossiers à part : Nasta = `sunday requiem`, Unity Legendary = `unity legendaire`, Nadir TKN = `tkn`, Elsaho = `Elsaho` ; les autres ont leur nom en minuscules.
+- Dossiers à part : Nadir TKN = `nadir-tkn`, Unity Legendary = `unity-legendary`, Banane Avion = `banane-avion` ; les autres ont leur nom en minuscules, sans espace.
 - `assets/Toy/<dossier>/skins/PROMPT-SKIN.md` : les messages que le créateur copie. Tu n'as pas besoin de l'ouvrir.
 
 ### Comment faire, en consommant le moins possible

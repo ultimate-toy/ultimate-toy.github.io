@@ -44,7 +44,7 @@
   }
   const AXE = [84, 79, 50, 87, 93, 95]; // le milieu de chaque flacon dans son image, sans la poire
   const PLACE = n => -400 + n * 97;
-  function flacon(ctx, n, x, y, rot, choisi) { // posé sur son pied (assets/histoire/dlc-flacon-0 à 5)
+  function flacon(ctx, n, x, y, rot, choisi) { // posé sur son pied (assets/histoire/dlc/flacon-0 à 5)
     const i = pret('dlc-flacon-' + n), h = 122; if (!i) return; ctx.save(); ctx.translate(x, y); if (rot) { ctx.translate(0, -50); ctx.rotate(rot); ctx.translate(0, 50); }
     if (choisi) { ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-17, -h - 42); ctx.lineTo(17, -h - 42); ctx.lineTo(0, -h - 18); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 2, 52, 12, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
     const k = h / i.naturalHeight; ctx.drawImage(i, -AXE[n] * k, -h + 3, i.naturalWidth * k, h); ctx.restore();

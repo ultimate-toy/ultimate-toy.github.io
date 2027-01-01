@@ -1570,7 +1570,7 @@ html.compact .net-tour .footer .btn { font-size: 15px; padding: 7px 14px; min-he
 /* le DLC « Les Origines Ancestrales » : sa carte (js/carte-dlc.js) et sa case au menu */
 .hgrid.avec-dlc .hcard.story { grid-column: span 2; }
 .hcard.dlc { --c: #3f7d43; --c2: #24502c; } .hcard.dlc > .face { justify-content: flex-end; }
-.hcard.dlc .dl-img { position: absolute; inset: 0; background: url("../assets/histoire/dlc-arbre.webp") 50% 42% / cover; } .hcard.dlc .txt { z-index: 1; } .hcard.dlc .lb { font-size: clamp(18px, calc(var(--vw) * 2.3), 33px); }
+.hcard.dlc .dl-img { position: absolute; inset: 0; background: url("../assets/histoire/dlc/arbre.webp") 50% 42% / cover; } .hcard.dlc .txt { z-index: 1; } .hcard.dlc .lb { font-size: clamp(18px, calc(var(--vw) * 2.3), 33px); }
 .hcard.dlc.lock .dl-img { filter: grayscale(.9) brightness(.45); } .hcard.dlc .dl-cad { position: absolute; right: 14px; top: 10px; z-index: 1; width: 30px; height: 34px; }
 .screen.dlc-map > .st-monde { background: #8ccbe4; }
 .dl-lieu { aspect-ratio: 1.63; } .dl-lieu::after { content: ''; position: absolute; inset: -40% -12%; } .dl-lieu::before { inset: 0; border-width: calc(5px * var(--k)); box-shadow: 0 calc(5px * var(--k)) 0 #120d1a; } .dl-lieu span { font-size: calc(30px * var(--k)); }

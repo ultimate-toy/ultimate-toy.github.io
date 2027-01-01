@@ -203,7 +203,7 @@
     M().clear();
     UT.App.menuBg.mode = 'none';
     const root = el('div', 'screen story-dial' + (s.nuit ? ' nuit' : ''));
-    const decor = `url("${fond ? `assets/histoire/${fond}.webp` : UT.STAGES[s.lieu].img.src}")`;
+    const decor = `url("${fond ? UT.imgHistoire(fond) : UT.STAGES[s.lieu].img.src}")`;
     const bg = el('div', 'sd-bg'); bg.style.backgroundImage = decor;
     root.appendChild(bg);
     const slots = [el('div', 'sd-slot l'), el('div', 'sd-slot r')];
@@ -253,8 +253,8 @@
     const montre = (w, t, o3) => {
       const pic = o3 && o3.img !== undefined, opt = pic || (o3 && (o3.fond || o3.noir || o3.pose !== undefined)) ? null : o3;
       if (o3 && (o3.fond || pic)) bg.style.background = ''; // après un écran noir, le décor revient
-      if (o3 && o3.fond) { root.classList.remove('img'); bg.style.backgroundImage = `url("assets/histoire/${o3.fond}.webp")`; } // autre décor, avec les Toys devant
-      if (pic) { root.classList.toggle('img', !!o3.img); bg.style.backgroundImage = o3.img ? `url("assets/histoire/${o3.img}.webp")` : decor; }
+      if (o3 && o3.fond) { root.classList.remove('img'); bg.style.backgroundImage = `url("${UT.imgHistoire(o3.fond)}")`; } // autre décor, avec les Toys devant
+      if (pic) { root.classList.toggle('img', !!o3.img); bg.style.backgroundImage = o3.img ? `url("${UT.imgHistoire(o3.img)}")` : decor; }
       if (o3 && o3.vide) { at[0] = at[1] = null; slots.forEach(x => { x.innerHTML = ''; }); } // plus personne devant le décor
       if (o3 && o3.noir) { root.classList.add('img'); bg.style.background = '#06050a'; }
       const seul = !!(o3 && o3.seul), rang = i; box.style.visibility = seul ? 'hidden' : ''; bg.style.backgroundPosition = seul ? 'center bottom' : o3 && o3.haut ? 'center top' : ''; // l'image toute seule, un instant, puis la suite arrive
@@ -782,7 +782,7 @@
     skip.dataset.nolaunch = '1'; [fonds, ombres, noms, skip].forEach(x => root.appendChild(x)); document.getElementById('ui').appendChild(root);
     const DUREE = 3800, FONDU = 0.2; // temps de chaque Toy, et part de ce temps pour apparaître (autant pour disparaître)
     let pos = 0, cur = -1, ombre = null, avant = performance.now(), vite = 0, appui = false, over = false, bilan = 0;
-    const url = n => `assets/histoire/${n}.webp`, titre = t => UT.Lettres.titre(el('h2', '', t));
+    const url = UT.imgHistoire, titre = t => UT.Lettres.titre(el('h2', '', t));
     const fondu = (boite, x) => { for (const v of [...boite.children]) if (!v.classList.contains('part')) { v.classList.add('part'); setTimeout(() => v.remove(), 1200); } boite.appendChild(x); }; // le nouveau décor arrive par-dessus l'ancien
     const decor = n => { const im = new Image(), f = el('div', 'sg-bg'); im.onload = () => { if (over || !root.isConnected || f.vieux) return; f.style.backgroundImage = `url("${im.src}")`; fondu(fonds, f); }; im.src = url(n); return f; };
     let dernier = null; const change = n => { if (dernier) dernier.vieux = true; dernier = decor(n); };

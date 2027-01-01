@@ -36,15 +36,17 @@
         im.src = src;
         return im;
       };
-      for (const id in UT.CHARS) {
-        const bk = B && B.chars && B.chars[id];
-        if (bk && bk.sig === S.sig(id)) {
+      // pré-découpé (assets/sprites) : rien à calculer au lancement
+      const cuit = id => {
+        const bk = B && B.chars && B.chars[id]; if (!bk || bk.sig !== S.sig(id)) return false;
           const urls = bk.files.map(f => 'assets/sprites/' + f + '?v=' + B.v);
           const b = this.baked[id] = { data: bk, imgs: [], urls: urls.map(u => new URL(u, location.href).href) }, att = { ok: false };
           list.push(att);
           S.decoupe(b).then(ok => { if (!ok) b.imgs = urls.map(u => img(u)); att.ok = true; done(); });
-          continue;
-        }
+        return true;
+      };
+      for (const id in UT.CHARS) {
+        if (cuit(id)) continue;
         // pas (ou plus) pré-découpé : ancienne planche + planches en grille, découpées au lancement
         const G = S.GRIDS[id];
         if (G) {
@@ -67,6 +69,7 @@
       // autres formes d'un Toy (ex. Toyran transformé) : seulement des planches en grille
       for (const id in S.GRIDS) {
         if (UT.CHARS[id]) continue;
+        if (cuit(id)) continue;
         const G = S.GRIDS[id];
         this.gridImgs[id] = {};
         for (const kind of G.has) {

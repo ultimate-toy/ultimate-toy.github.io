@@ -55,7 +55,7 @@
     specials: { nspec: 'KRkrkrrkrrr', sspec: 'Coup de Tige', uspec: 'Grandes Jambes', dspec: 'Tige Plantée' },
     bars: { force: 3, vitesse: 4, defense: 3, saut: 4 },
     pal: { skin: '#7a4a2c', hair: '#1c1410', hairTip: '#2c201a', hairStyle: 'cap', beard: 'none', shirt: '#26242a', shirtDark: '#17161a', sleeves: 'long', pants: '#201f24', shoe: '#efe6d2', energy: '#ffd21f', energy2: '#fff3b0' }
-  }, { pv: 80, vit: 85, atk: 75, def: 75, atkSpe: 90, defSpe: 75 }, 'assets/Toy/la tige/', 'brams');
+  }, { pv: 80, vit: 85, atk: 75, def: 75, atkSpe: 90, defSpe: 75 }, 'assets/Toy/la-tige/', 'brams');
   allonge(tige, ['jab1', 'jab2', 'jab3', 'ftilt'], 18);
   UT.VOIX.tige = '#2b8a1e';
   UT.VFX.tige = { punch: 3, burst: 3, terre: 4, plante: 2, proj: { rire: [1, 3.2], tige: [0, 4.4, 'spin'] } };
@@ -193,7 +193,7 @@
   const mTige = {
     name: 'J\'aime ma pays', // le nom voulu par le créateur, écrit exactement comme ça
     desc: 'Il joue du djembé : les ennemis autour de lui sont forcés de danser et ne peuvent plus rien faire. Puis il éclate de rire, un énorme KRkrkrrkrrr qui les envoie très loin.',
-    dir: 'assets/Toy/la tige/planches/', pre: 'brams', px: 405,
+    dir: 'assets/Toy/la-tige/planches/', pre: 'brams', px: 405,
     col: ['#fff7b0', '#ffd21f', '#0d2a12', '#137a34', '#0e5f28'],
     deco(ctx, L, t, fs) { // confettis vert, jaune, rouge
       const r = rnd(61), K = ['#1fb14a', '#ffd21f', '#e3203c'];
@@ -524,7 +524,7 @@
     specials: { nspec: 'Clone de Bois', sspec: 'Racines Traçantes', uspec: 'Pilier', dspec: 'Substitution' },
     bars: { force: 3, vitesse: 3, defense: 4, saut: 3 },
     pal: { skin: '#e0a066', hair: '#1c1a1c', hairTip: '#2e2a2c', hairStyle: 'afro', beard: 'goatee', shirt: '#c81e1e', shirtDark: '#8c1212', sleeves: 'long', pants: '#232124', shoe: '#2a2a2c', energy: '#8fd42a', energy2: '#eaffc0' }
-  }, { pv: 85, vit: 75, atk: 70, def: 85, atkSpe: 90, defSpe: 75 }, 'assets/Toy/yac6 senju/', 'senju');
+  }, { pv: 85, vit: 75, atk: 70, def: 85, atkSpe: 90, defSpe: 75 }, 'assets/Toy/yac6-senju/', 'senju');
   UT.VOIX.senju = '#8a4a14';
   UT.VFX.senju = { punch: 4, burst: 4, feuilles: 5, cage: 2, buche: 0, eclat: 4, ronde: 'ronde-feuilles', casse: 'arbre-casse', proj: {} };
   S.PLUS.senju = 1;
@@ -684,7 +684,7 @@
   const mSenju = {
     name: 'Le Gardien aux Mille Bras',
     desc: 'Une immense statue de bois sort du sol derrière lui et fait pleuvoir des coups de poing devant elle. Le dernier écrase tout, et ses arbres éclatent en même temps.',
-    dir: 'assets/Toy/yac6 senju/planches/', pre: 'senju', px: 405,
+    dir: 'assets/Toy/yac6-senju/planches/', pre: 'senju', px: 405,
     col: ['#f4ffb0', '#8fd42a', '#2a1206', '#8a1a14', '#6a100c'],
     deco: M.DEF.yac6.deco,
     ai: (me, dx, dy) => Math.abs(dx) > 40 && Math.abs(dx) < 430 && Math.abs(dy) < 150,
