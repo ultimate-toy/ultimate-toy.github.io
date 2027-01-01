@@ -425,6 +425,7 @@
   };
 
   UT.MiniJeux = {
+    outils: { decor, FIXE, toy, tour, mot, jauge, dis, temps, bulle, haut, touches, cache, finir, diff, pioche, alea, balle, rejoue: v => { rejoue = v; } }, // pour les mini-jeux rangés dans leur propre fichier (js/tronc.js)
     chante, liste: [['tirs', 'Les tirs au but', 'c2d'], ['gabiangeant', 'Le roi des gabians', 'c4e'], ['vol', 'Le vol sur Parrot', 'c7a'], ['chanson', 'Dadil chante', 'c8c', ' %'], ['bouffe', 'La bataille de bouffe', 'c8e']],
     lance(id, o) { rejoue = true; UT.Scenes.lance(id, o); }
   };

@@ -883,7 +883,7 @@
       special: specialsToumi
     },
     yac6: {
-      id: 'yac6', name: 'Yac6', title: 'Tob Toad Bob', style: 'boxer',
+      id: 'yac6', name: 'Yac6', title: 'Todd Bob Tobb', style: 'boxer',
       img: 'assets/Toy/yac6/yac6.webp',
       desc: 'Il prend tout très au sérieux, surtout lui-même. Mais tout le monde sait qu\'il est aussi immature que les autres… il pète en vocal, sérieusement.',
       specials: { nspec: 'Pet Chargé', sspec: 'Paume Bleue', uspec: 'Halo Protecteur', dspec: 'Riposte Bleue' },

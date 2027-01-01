@@ -97,6 +97,7 @@
   }
   let sel = -1;
   function map() {
+    if (UT.CarteDLC && UT.CarteDLC.actif) return UT.CarteDLC.ouvre(); // on est dans le DLC : il a sa propre carte
     const st = data();
     if ((st.toyverse || 0) < 2) { // « Bienvenue dans le Toyverse » : la toute première fois (deux essais si la vidéo ne se lit pas)
       M().clear(); UT.App.menuBg.mode = 'none';
@@ -256,7 +257,7 @@
       if (pic) { root.classList.toggle('img', !!o3.img); bg.style.backgroundImage = o3.img ? `url("assets/histoire/${o3.img}.webp")` : decor; }
       if (o3 && o3.vide) { at[0] = at[1] = null; slots.forEach(x => { x.innerHTML = ''; }); } // plus personne devant le décor
       if (o3 && o3.noir) { root.classList.add('img'); bg.style.background = '#06050a'; }
-      const seul = !!(o3 && o3.seul), rang = i; box.style.visibility = seul ? 'hidden' : ''; bg.style.backgroundPosition = seul ? 'center bottom' : ''; // l'image toute seule, un instant, puis la suite arrive
+      const seul = !!(o3 && o3.seul), rang = i; box.style.visibility = seul ? 'hidden' : ''; bg.style.backgroundPosition = seul ? 'center bottom' : o3 && o3.haut ? 'center top' : ''; // l'image toute seule, un instant, puis la suite arrive
       if (seul) fige = performance.now() + 1000;
       if (seul) setTimeout(() => { if (i === rang && !over && root.isConnected) step(); }, 2800);
       box.className = 'sd-box' + (w ? '' : ' narr');
@@ -268,7 +269,7 @@
         slots[k].classList.add('on'); slots[1 - k].classList.remove('on');
       } else { who.textContent = ''; slots.forEach(x => x.classList.remove('on')); }
       full = t; shown = 0; txt.textContent = '';
-      UT.Audio.play(opt === 'prout' ? 'fart' : opt ? 'parry' : 'hover');
+      UT.Audio.play(opt === 'prout' || o3 && o3.prout ? 'fart' : opt ? 'parry' : 'hover');
       root.classList.remove('choc'); void root.offsetWidth;
       if (opt) root.classList.add('choc');
       write();
@@ -348,11 +349,12 @@
         char: f.c, skin: f.copie ? 'copie_' + f.c : f.c + '_base', name: f.nom ? f.nom : f.copie ? 'Copie' : UT.CHARS[f.c].name, team: 1, emote: 'facile', ko: 'classique'
       });
       if (f.mannequin) p.kind = 'dummy';
+      if (f.vies) p.vies = f.vies;
       players.push(p);
     }
     const cfg = {
       mode: team ? 'teams' : 'ffa', stocks: c.vies || 2, time: 0, stage: c.lieu || s.lieu, kind: 'story', players, night: !!(s.nuit || c.nuit || c.secret), triste: TRISTES.includes(c.id), chef: CHEFS.includes(c.id),
-      calme: !!(/^p/.test(c.id) || TRISTES.includes(c.id) || c.tuto || c.bosses || c.girouette || c.clash || c.reflets || c.pluie || c.soldats || c.retenir || c.dispute || c.aubin || c.chariots || c.regles || c.perdu || c.renforts || c.transfo || c.doux || c.secret), // ces combats ont déjà leur propre idée
+      calme: !!(/^p/.test(c.id) || TRISTES.includes(c.id) || c.tuto || c.bosses || c.girouette || c.clash || c.reflets || c.pluie || c.soldats || c.retenir || c.dispute || c.aubin || c.chariots || c.regles || c.perdu || c.renforts || c.transfo || c.doux || c.secret || c.essai), // ces combats ont déjà leur propre idée
       story: { si, ci, hero, marche, diff: data().diff }, back: map, onStart: g => { begin(g, c); if (c.renforts || c.cle || c.pluie || c.chariots || c.aubin || c.matelas) cfg.dessous = ctx => { if (c.matelas) UT.Scenes.matelas(ctx, c.matelas, g._st.mat); if (c.aubin) UT.Scenes.aubin(ctx, 0, -70, g._st.aub); if (c.renforts) UT.Scenes.potes.dessine(ctx, g._st.pot); if (c.pluie) UT.Scenes.lait.dessine(ctx, g._st.lait); if (c.cle) for (const f of g.fighters.slice(1, c.cle === 2 ? 3 : 2)) UT.Scenes.cleDos(ctx, f, g._st.tour); if (c.chariots) UT.Scenes.chariot.dessine(ctx, g._st.ch); }; if (cfg.entree) UT.Scenes.arrive(cfg.entree, g); }, tick: g => { if (!UT.Scenes.tick(g)) tick(g, c); }, entree
     };
     if (c.soldats) UT.Soldats.charge(c.soldats);
@@ -410,7 +412,7 @@
     if (c.perdu || c.doux) T.infinite = true; if (c.boss) T.stocks = c.boss; // un boss a plus de vies que nous
     if (g.fighters[0].charId === 'toyran') g.fighters[0].ch = Object.assign(Object.create(g.fighters[0].ch), { onTick: null }); // son passé : il vient de mettre le masque, il ne se transforme pas encore
     if (c.perdu || c.sansTransfo) T.ch = Object.assign(Object.create(T.ch), { onTick: null }); // il garde sa transformation pour la fin de l'histoire
-    if (T.ch.invite && T.ctrl) UT.Invites.poings(T);
+    if (T.ch.invite && !T.ch.speciaux && T.ctrl) UT.Invites.poings(T);
     if (c.matelas) g._st.mat = g.cfg.entree ? 0 : 1; // déroulé pendant la cinématique ; déjà là si on recommence
     if (c.retenir) { g.fighters[1].infinite = true; g._st.cle = 55; g._st.motT = 330; g._st.dit = '<em>Touche-le pour la ralentir !</em>'; }
     if (c.fragiles) for (const f of g.fighters) if (f.team === 1) f.stocks = 1; // des souvenirs : une seule vie chacun
@@ -438,7 +440,8 @@
     if (c.aubin && g.countdown <= 20) equilibre(g, S);
     if (c.chariots && g.countdown <= 20) chariots(g, S);
     if (c.regles && g.countdown <= 20) regles(g, S, c.code);
-    if (c.perdu && g.countdown <= 20) (c.matelas ? sommeil : perdu)(g, S, c);
+    if (c.idee && g.countdown <= 0) c.idee(g, S, band, unband);
+    if (c.perdu && !c.idee && g.countdown <= 20) (c.matelas ? sommeil : perdu)(g, S, c);
     if (c.renforts && g.countdown <= 20) renforts(g, S);
     if (c.tour && g.countdown <= 20) tourDeCle(g, S);
     if (c.doux && g.countdown <= 20) doux(g, S);
@@ -735,6 +738,7 @@
   // or de l'histoire : seulement la première fois
   function reward(won, cfg) {
     const s = STEPS[cfg.story.si], c = s.combats[cfg.story.ci], st = data();
+    if (c.essai) return { gold: 0, coins: 0, xp: 0 }; // DLC à l'essai : rien n'est écrit dans la sauvegarde
     if (c.perdu) won = true; // perdu d'avance : l'histoire continue
     const r = { gold: 0, coins: 0, xp: won ? 50 : 15 };
     if (!won) return r;
@@ -762,6 +766,7 @@
     const secret = s.debloque && UT.FinSecrete.ouverte(data());
     dialogue(nuitDe(s, c), c.cachee && cfg.story.diff === 'tyran' && !secret ? c.apres.concat(c.cachee) : c.apres, () => {
       if (c.secret) return gagneSecret(r);
+      if (c.essai) return c.suite ? c.pont ? c.pont({ suite: () => play(si, c.suite), retour: map }) : play(si, c.suite) : UT.CarteDLC && UT.CarteDLC.actif ? UT.CarteDLC.gagne() : (UT.Audio.music('menu'), map());
       if (s.debloque && ci === s.combats.length - 1) return generique(() => fini ? finished(si, r) : secret && !data().secret ? play(si, 'secret') : (UT.Audio.music('menu'), map())); // la toute fin
       if (fini) return finished(si, r);
       if (r.gold) M().toast(`${c.perdu ? 'Tu as tenu bon.' : 'Combat gagné !'} <b>+${r.gold} or</b>`);

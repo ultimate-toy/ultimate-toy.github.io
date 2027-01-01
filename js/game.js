@@ -52,7 +52,7 @@
         const f = new UT.Fighter({
           id: i, slot: i, name: pl.name, ctrl, bot: pl.kind !== 'human' && !net, team: this.teams ? pl.team : i,
           pcolor: this.teams ? TEAMCOLORS[pl.team] : PCOLORS[i], char: pl.char, skin: pl.skin,
-          stocks: cfg.stocks || 3, emote: pl.emote, ko: pl.ko, infinite: this.training
+          stocks: pl.vies || cfg.stocks || 3, emote: pl.emote, ko: pl.ko, infinite: this.training
         });
         if (ctrl.bind) ctrl.bind(f);
         f.or = !!pl.or;
@@ -438,6 +438,11 @@
       this.cam.z += (z - this.cam.z) * kz;
       this.cam.x += (cx - this.cam.x) * kp;
       this.cam.y += (cy - this.cam.y) * kp;
+      if (vw) { // pendant le mouvement aussi, jamais plus loin que le bord du décor
+        const c = this.cam; c.z = Math.max(c.z, this.W / (vw.r - vw.l), this.H / (vw.b - vw.t));
+        const hw = this.W / (2 * c.z), hh = this.H / (2 * c.z);
+        c.x = Math.max(vw.l + hw, Math.min(vw.r - hw, c.x)); c.y = Math.max(vw.t + hh, Math.min(vw.b - hh, c.y));
+      }
     }
 
     // ---------------- Rendu ----------------
@@ -569,13 +574,14 @@
       let alpha = 1;
       if (f.invuln > 0 && Math.floor(f.invuln / 4) % 2 === 0) alpha = 0.45;
       if (f.intangible > 0 && (f.state === 'dodge' || f.state === 'airdodge')) alpha = 0.55;
+      if (f.fumee !== undefined) alpha *= f.fumee; // le Petit Sournois, presque invisible (js/origines.js)
       let sqx = 1, sqy = 1;
       if (f.state === 'land') { const k = 1 - f.stateT / Math.max(1, f.landT); sqx = 1 + 0.12 * k; sqy = 1 - 0.12 * k; }
       else if (f.state === 'air' && f.airT < 8 && f.vy < 0) { const k = 1 - f.airT / 8; sqx = 1 - 0.1 * k; sqy = 1 + 0.12 * k; }
       const glow = f.state === 'attack' && f.move && /spec|mouv/.test(f.move.id);
       // halo doux pour bien voir chaque Toy, même sur une arène sombre
       if (!nu && UT.Mouv.ready(f)) ctx.drawImage(halo('#ffd23f'), f.x - 130, f.y - 190, 260, 260); // jauge pleine
-      if (!nu) ctx.drawImage(halo(f.pcolor), f.x - 95, f.y - 155, 190, 190);
+      if (!nu && !(f.fumee < 0.9)) ctx.drawImage(halo(f.pcolor), f.x - 95, f.y - 155, 190, 190);
       const o = { x: f.x + ox, y: f.y, facing: f.facing, pose: f.pose, pal: f.pal, vy: f.vy, expr: f.expr, blink: f.blinkT < 8, glow, alpha, sqx, sqy };
       const coup = f.state === 'attack' && f.move;
       UT.Pouvoirs.dessous(ctx, f, this);
@@ -665,7 +671,7 @@
           this.drawStar(ctx, f.x + Math.cos(a) * 30, f.y - f.ch.h - 18 + Math.sin(a) * 8, 8, '#ffe14d');
         }
       }
-      if (this.cfg.scene || (f.state === 'taunt' && f.stateT > 4)) return; // emote, couloir ou cinématique : pas d'étiquette
+      if (this.cfg.scene || (f.state === 'taunt' && f.stateT > 4) || f.fumee < 0.5) return; // emote, couloir ou cinématique : pas d'étiquette
       // indicateur joueur
       const iy = f.y - f.ch.h - 40 + (f.state === 'crouch' ? 25 : 0) - (f.state === 'attack' && f.move && f.move.hausse ? f.move.hausse(f) * 0.8 : 0) - (f.state === 'attack' && f.move && f.move.haut ? f.move.haut(f) : 0);
       ctx.fillStyle = f.pcolor; ctx.strokeStyle = UT.Draw.OUT; ctx.lineWidth = 3;

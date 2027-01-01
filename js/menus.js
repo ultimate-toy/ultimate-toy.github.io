@@ -487,8 +487,8 @@
   function mouvLine(id, full) {
     const D = UT.Mouv.DEF[id];
     if (!D) return '';
-    const K = UT.Duo && Object.values(UT.Duo.COMBOS).find(k => k.t.includes(id));
-    return `<br><b>Toy Mouv :</b> ${D.name}${full ? ' — ' + D.desc : ''}${full && K ? `<br><b>Attaque en duo avec ${UT.CHARS[K.t.find(t => t !== id)].name} :</b> ${K.nom}, en lançant ton Toy Mouv pendant le sien <small class="tech">${K.d}</small>` : ''}`;
+    const L = UT.Duo ? Object.values(UT.Duo.COMBOS).filter(k => k.t.includes(id)) : [];
+    return `<br><b>Toy Mouv :</b> ${D.name}${full ? ' — ' + D.desc : ''}${full ? L.map(K => `<br><b>Attaque en duo avec ${UT.CHARS[K.t.find(t => t !== id)].name} :</b> ${K.nom}, en lançant ton Toy Mouv pendant le sien <small class="tech">${K.d}</small>`).join('') : ''}`;
   }
 
   function trainingPanel(match) {

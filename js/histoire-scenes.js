@@ -521,6 +521,7 @@
       const v = g.stage.view, c = this.cam, me = this.me;
       if (!this.cine) { c.x = me.x + me.facing * 110; c.y = Math.min(-215, me.y - 130); c.larg = this.def.larg || 1420; c.vite = 1; }
       if (this.def.fixe) Object.assign(c, this.def.fixe); // la caméra ne bouge pas (la course en Picasso)
+      if (this.camW && this.camW !== g.W) g.cam.z *= g.W / this.camW; this.camW = g.W; // la netteté de l'image vient de changer : le cadrage, lui, ne bouge pas
       const z = Math.max(g.W / c.larg, g.H / (v.b - v.t)), hw = g.W / 2 / z, hh = g.H / 2 / z;
       const x = clamp(c.x, v.l + hw, v.r - hw), y = clamp(this.cine && !c.haut ? Math.max(c.y, -0.5 * hh) : c.y, v.t + hh, v.b - hh); // en cinématique, les pieds restent au-dessus de la bulle
       const s = this.camOk ? (g.camStep || 1) : 999, k = 1 - Math.pow(1 - 0.075 * c.vite, s);

@@ -247,6 +247,12 @@
     st.style.animationDelay = '0.2s';
     on(st, () => { UT.Audio.play('select'); UT.Story.map(); });
     grid.appendChild(st);
+    if (UT.CarteDLC) { // le DLC « Les Origines Ancestrales » (js/carte-dlc.js) : fermé tant que l'histoire n'est pas finie
+      UT.CarteDLC.actif = false; // de retour à l'accueil : « Histoire » ouvre bien la carte de l'histoire
+      const ok = UT.CarteDLC.ouverte(), [fait, tout] = ok ? UT.CarteDLC.progres() : [0, 0];
+      const d = el('button', 'hcard dlc' + (ok ? '' : ' lock'), `<span class="face"><span class="dl-img"></span>${ok ? '' : '<svg class="dl-cad" viewBox="0 0 30 34" aria-hidden="true"><path d="M8 15V10a7 7 0 0 1 14 0v5" fill="none" stroke="#120d1a" stroke-width="9"/><path d="M8 15V10a7 7 0 0 1 14 0v5" fill="none" stroke="#f3ecd8" stroke-width="4"/><rect x="2" y="14" width="26" height="18" fill="#ffd23f" stroke="#120d1a" stroke-width="3"/><path d="M15 20v6" stroke="#120d1a" stroke-width="4"/></svg>'}<span class="txt"><span class="lb">Les Origines</span><span class="sb">${ok ? (fait ? 'Lieux finis : ' + fait + ' / ' + tout : 'L\'histoire de Yac6') : 'Finis d\'abord l\'Histoire'}</span></span></span>`);
+      d.style.animationDelay = '0.24s'; on(d, () => { if (ok) UT.Audio.play('select'); UT.CarteDLC.ouvre(); }); grid.classList.add('avec-dlc'); grid.appendChild(d);
+    }
     body.appendChild(grid);
     const daily = S().daily.last !== UT.Save.today();
     const dockItems = [

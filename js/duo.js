@@ -25,7 +25,7 @@
     peut(f, g) {
       const a = g.fighters[g.cutF];
       return !!(g.teams && g.cutT > 0 && !(g.cutD >= 0) && a && f !== a && f.team === a.team && combo(a.charId, f.charId) && !f.out && !(f.respawnT > 0) && !f.locked && M.ready(f)
-        && (LIBRE.has(f.state) || (f.state === 'attack' && f.move && f.move.id !== 'mouv' && f.move.id !== 'duo' && !f.grabbed)));
+        && (LIBRE.has(f.state) || (f.state === 'attack' && f.move && f.move.id !== 'mouv' && !/^duo/.test(f.move.id) && !f.grabbed)));
     },
     // un bot à la jauge pleine attend un peu son duo, si la jauge de celui-ci est déjà bien remplie
     patiente(f, g) {
@@ -119,8 +119,9 @@
   // ================ Attaques à deux ================
   // Les deux Toys se mettent côte à côte au sol et jouent chacun leur rôle dans le coup « duo ». Le chef porte l'attaque (coups, dessin).
   // Images : assets/duo/<duo>-poses (3 poses par Toy) et <duo>-fx (4 effets, appelés « <duo>-0 » à « <duo>-3 »).
+  // Un Toy qui a deux duos : le deuxième met coup: 'duo2' (voir js/duo-melange.js). Un chef n'a qu'un seul duo.
   const ATT = D.ATT = {}, charge = {};
-  const actif = f => !f.out && !(f.respawnT > 0) && f.state === 'attack' && f.move && f.move.id === 'duo' && f.move.duo;
+  const actif = f => !f.out && !(f.respawnT > 0) && f.state === 'attack' && f.move && /^duo/.test(f.move.id) && f.move.duo;
   function enPlace(a, b, c, g) {
     const A = ATT[c], m = g.stage.main, chef = a.charId === A.chef ? a : b, autre = chef === a ? b : a, E = ennemis(a, g);
     let d = a.facing; const place = s => s > 0 ? m.x + m.w - a.x : a.x - m.x;
@@ -128,7 +129,7 @@
     const av = Math.min(A.avant || 0, m.w / 2 - 70); // place qu'il faut devant eux
     const x = clamp(a.x, m.x + 70 + (d > 0 ? A.ecart : av), m.x + m.w - 70 - (d < 0 ? A.ecart : av));
     chef.duoX = x; autre.duoX = x - d * A.ecart;
-    for (const f of [chef, autre]) { f.facing = d; f.startMove('duo', g); f.intangible = Math.max(f.intangible, 2); }
+    for (const f of [chef, autre]) { f.facing = d; f.startMove(A.coup || 'duo', g); f.intangible = Math.max(f.intangible, 2); }
   }
   // les premières images : chacun rejoint sa place au sol
   function rejoint(me, g, f, n) {
@@ -175,7 +176,7 @@
         charge[c] = 1; const A = ATT[c], S = UT.Sprites;
         S.planche('assets/duo/' + c + '-fx', 'toymouv-fx', 2, 2).then(fr => fr.forEach((z, i) => z && S.ajouteEffet(c + '-' + i, z.c))).catch(e => console.warn('Duo ' + c + ' : effets introuvables', e));
         for (const n of A.plus || []) { const im = new Image(); im.onload = () => S.ajouteEffet(c + '-' + n, im); im.src = 'assets/duo/' + c + '-' + n + '.webp'; }
-        S.planche('assets/duo/' + c + '-poses', 'toymouv', 3, 2).then(fr => A.poses.forEach((id, l) => {
+        if (A.poses) S.planche('assets/duo/' + c + '-poses', 'toymouv', 3, 2).then(fr => A.poses.forEach((id, l) => {
           const put = () => {
             const Q = S.ready && S.chars[id]; if (!Q) return setTimeout(put, 200);
             Q.anims.duo = [0, 1, 2].map(i => { const z = fr[l * 3 + i]; z.ds = 140 / A.px / Q.scale; z.ax = A.pieds[l][i]; z.ay = z.h - 3; return z; });
@@ -192,6 +193,8 @@
     dessine2: p => Object.keys(ATT).some(c => ATT[c].chef === p.vfxId), // projectile d'un duo (wave 9 : dessiné derrière les Toys, 8 : devant)
     dessineProj(ctx, p) { for (const c in ATT) if (ATT[c].chef === p.vfxId) return ATT[c].proj(ctx, p); return false; }
   });
+
+  D.outils = { ATT, rejoint, ennemis, coup, attrape, tient, souffle, IMG, clamp }; // pour les duos rangés dans un autre fichier
 
   // ---------------- Nasta + Elsaho : Milky Survolté ----------------
   // Nasta forme un énorme Milky Bang, Elsaho y met le courant, ils le poussent à deux :

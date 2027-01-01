@@ -1566,3 +1566,15 @@ html.compact .net-tour .footer .btn { font-size: 15px; padding: 7px 14px; min-he
 .pslot button.camp { cursor: pointer; } .pslot button.camp:hover, .pslot button.camp.focus { outline: 3px solid #fff; }
 .pslot.robot { justify-content: center; } .pslot.robot .bot-nom { flex: 1; display: grid; place-items: center; font-family: var(--display); font-size: 17px; opacity: .85; }
 .pslot .camp.niv { background: #2b3580; color: #fff; }
+
+/* le DLC « Les Origines Ancestrales » : sa carte (js/carte-dlc.js) et sa case au menu */
+.hgrid.avec-dlc .hcard.story { grid-column: span 2; }
+.hcard.dlc { --c: #3f7d43; --c2: #24502c; } .hcard.dlc > .face { justify-content: flex-end; }
+.hcard.dlc .dl-img { position: absolute; inset: 0; background: url("../assets/histoire/dlc-arbre.webp") 50% 42% / cover; } .hcard.dlc .txt { z-index: 1; } .hcard.dlc .lb { font-size: clamp(18px, calc(var(--vw) * 2.3), 33px); }
+.hcard.dlc.lock .dl-img { filter: grayscale(.9) brightness(.45); } .hcard.dlc .dl-cad { position: absolute; right: 14px; top: 10px; z-index: 1; width: 30px; height: 34px; }
+.screen.dlc-map > .st-monde { background: #8ccbe4; }
+.dl-lieu { aspect-ratio: 1.63; } .dl-lieu::after { content: ''; position: absolute; inset: -40% -12%; } .dl-lieu::before { inset: 0; border-width: calc(5px * var(--k)); box-shadow: 0 calc(5px * var(--k)) 0 #120d1a; } .dl-lieu span { font-size: calc(30px * var(--k)); }
+.dl-lieu b { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 22%); padding: 1px 7px; background: #f3ecd8; color: #120d1a; border: 2px solid #120d1a; font-weight: 900; font-size: max(9px, calc(14px * var(--k))); line-height: 1.2; white-space: nowrap; z-index: 1; } .dl-lieu.sel b { background: #ffd23f; }
+.dl-photo { flex: none; height: clamp(90px, 22vh, 190px); margin-bottom: 9px; border: 3px solid var(--ink); background-size: cover; background-position: center; } html.compact .dl-photo { display: none; }
+.hgrid.avec-dlc .hcard.story .sb { display: inline-block; padding: 3px 9px; background: #120d1a; text-shadow: none; } html.compact .hgrid.avec-dlc .hcard.story .sb { display: none; }
+html.compact .hcard.dlc .dl-cad { width: 18px; height: 20px; top: 4px; right: 8px; }
